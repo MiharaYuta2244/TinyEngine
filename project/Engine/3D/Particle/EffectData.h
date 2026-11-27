@@ -70,6 +70,7 @@ struct EmitterData {
 	std::string texture = "white.png";
 	TinyEngine::ParticleMeshType mesh = TinyEngine::ParticleMeshType::Square;
 	TinyEngine::ParticleBlendMode blend = TinyEngine::ParticleBlendMode::Additive;
+	std::string model;
 
 	// 発生設定
 	bool burst = true;     // trueのときcount個を1回だけ発生
@@ -83,7 +84,7 @@ struct EmitterData {
 	std::string moduleType = "Generic"; // 既存モジュール名
 	ParticleParams params;
 };
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(EmitterData, name, texture, mesh, blend, burst, loop, duration, count, frequency, offset, extent, moduleType, params)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(EmitterData, name, texture, mesh, blend, model, burst, loop, duration, count, frequency, offset, extent, moduleType, params)
 
 /// <summary>
 /// エフェクトデータ

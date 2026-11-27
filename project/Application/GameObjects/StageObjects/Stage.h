@@ -10,6 +10,7 @@
 #include "TreasureChest/TreasureChest.h"
 #include "Goal/Goal.h"
 #include "Ground/Ground.h"
+#include "Particle.h"
 #include "Scene/SceneContext.h"
 #include "Wall/Wall.h"
 #include "TransformationMatrix.h"
@@ -41,6 +42,7 @@ public:
 
 	// 不透明オブジェクトの描画
 	void Draw(Camera* camera);
+	void DrawItemHighlights(Camera& camera, const ThrowableItem* heldItem);
 
 	// 半透明オブジェクトの描画
 	void DrawTransparent();
@@ -83,6 +85,11 @@ private:
 	std::unique_ptr<TreasureChestManager> treasureChestManager_;
 	std::unique_ptr<SoapManager> soapManager_;
 	std::unique_ptr<MolotovManager> molotovManager_;
+	std::unique_ptr<TinyEngine::Particle> itemLightBeam_;
+	std::unique_ptr<TinyEngine::Particle> itemLightSpark_;
+	std::vector<TinyEngine::Particle::RenderInstance> itemLightBeams_;
+	std::vector<TinyEngine::Particle::RenderInstance> itemLightSparks_;
+	float itemHighlightTime_ = 0.0f;
 	std::unique_ptr<Ground> ground_;
 	std::unique_ptr<Goal> goal_;
 	std::string goalPositionPath_;

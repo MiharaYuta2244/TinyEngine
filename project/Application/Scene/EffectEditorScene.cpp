@@ -54,6 +54,7 @@ void EffectEditorScene::Initialize(const SceneContext& ctx) {
 	floorTransform_.translate = {0.0f, 0.0f, 0.0f};
 
 	RefreshTextureList();
+	modelNames_ = ctx_.engineContext->modelManager->GetStaticModelNames();
 
 	// 先頭のエフェクトを選択
 	auto names = EffectLibrary::Get().GetNames();
@@ -353,6 +354,27 @@ bool EffectEditorScene::TextureCombo(EmitterData& e) {
 	return changed;
 }
 
+bool EffectEditorScene::ModelCombo(EmitterData& e) {
+	bool changed = false;
+	if (ImGui::BeginCombo("Model", e.model.empty() ? "モデルを選択" : e.model.c_str())) {
+		for (const auto& name : modelNames_) {
+			if (ImGui::Selectable(name.c_str(), name == e.model)) {
+				e.model = name;
+				changed = true;
+			}
+		}
+		ImGui::EndCombo();
+	}
+
+	if (modelNames_.empty()) {
+		ImGui::TextWrapped("使用できる静的モデルがありません。");
+	} else if (!e.model.empty() && !std::binary_search(modelNames_.begin(), modelNames_.end(), e.model)) {
+		ImGui::TextWrapped("このモデルは利用できません。一覧から選び直してください。");
+	}
+
+	return changed;
+}
+
 bool EffectEditorScene::DrawEmitterSettings(EmitterData& e) {
 	bool c = false;
 
@@ -363,13 +385,16 @@ bool EffectEditorScene::DrawEmitterSettings(EmitterData& e) {
 		c = true;
 	}
 
-	c |= TextureCombo(e);
-
-	static const char* kMeshNames[] = {"Square", "Ring", "Cylinder"};
+	static const char* kMeshNames[] = {"Square", "Ring", "Cylinder", "Model"};
 	int mesh = static_cast<int>(e.mesh);
 	if (ImGui::Combo("Mesh", &mesh, kMeshNames, IM_ARRAYSIZE(kMeshNames))) {
 		e.mesh = static_cast<ParticleMeshType>(mesh);
 		c = true;
+	}
+	if (e.mesh == ParticleMeshType::Model) {
+		c |= ModelCombo(e);
+	} else {
+		c |= TextureCombo(e);
 	}
 
 	static const char* kBlendNames[] = {"Additive", "Alpha"};

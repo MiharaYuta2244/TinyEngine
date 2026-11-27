@@ -421,6 +421,8 @@ void GamePlayScene::Draw() {
 	// プレイヤーの描画処理
 	player_->Draw();
 
+	stage_->DrawItemHighlights(*ctx_.currentCamera, player_->GetHeldItem());
+
 	// パーティクルの描画
 	for (auto& particle : enemyDeathEffect_) {
 		particle->Draw();

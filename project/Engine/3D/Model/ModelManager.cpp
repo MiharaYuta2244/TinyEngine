@@ -43,6 +43,18 @@ std::vector<std::string> ModelManager::GetObjModelNames() const {
 			names.push_back(name);
 		}
 	}
+
+	return names;
+}
+
+std::vector<std::string> ModelManager::GetStaticModelNames() const {
+	std::vector<std::string> names;
+	for (const auto& [name, model] : models) {
+		if (model->GetModelData().skinClusterData.empty()) {
+			names.push_back(name);
+		}
+	}
+
 	return names;
 }
 

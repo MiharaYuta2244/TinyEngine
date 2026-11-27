@@ -35,6 +35,7 @@ private:
 	bool DrawEmitterSettings(EmitterData& e);
 	bool DrawParams(ParticleParams& p);
 	bool TextureCombo(EmitterData& e);
+	bool ModelCombo(EmitterData& e);
 #endif
 	void SelectEffect(const std::string& name);
 	void MarkDirty();
@@ -59,5 +60,6 @@ private:
 	Transform floorTransform_{};
 
 	std::vector<std::string> textureNames_;
+	std::vector<std::string> modelNames_;
 	char nameBuf_[64] = "";
 };

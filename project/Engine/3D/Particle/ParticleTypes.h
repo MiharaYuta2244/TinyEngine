@@ -10,6 +10,7 @@ enum class ParticleMeshType {
 	Square,
 	Ring,
 	Cylinder,
+	Model,
 };
 
 /// <summary>
@@ -25,6 +26,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM(
                           {ParticleMeshType::Square,   "Square"  },
                           {ParticleMeshType::Ring,     "Ring"    },
                           {ParticleMeshType::Cylinder, "Cylinder"},
+                          {ParticleMeshType::Model,    "Model"   },
 })
 
 NLOHMANN_JSON_SERIALIZE_ENUM(

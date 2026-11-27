@@ -20,8 +20,10 @@ Particle::~Particle() {
 	}
 }
 
-void Particle::Initialize(EngineContext* ctx, Vector3 emitterPos, const std::string& texturePath, std::unique_ptr<ParticleModule> module, const Emitter* customEmitter, ParticleMeshType meshType) {
+void Particle::Initialize(
+    EngineContext* ctx, Vector3 emitterPos, const std::string& texturePath, std::unique_ptr<ParticleModule> module, const Emitter* customEmitter, ParticleMeshType meshType, Model* model) {
 	ctx_ = ctx;
+	model_ = meshType == ParticleMeshType::Model ? model : nullptr;
 
 	// モジュールのセット
 	module_ = std::move(module);
@@ -34,32 +36,26 @@ void Particle::Initialize(EngineContext* ctx, Vector3 emitterPos, const std::str
 	Logger::Log("Particle Initialized. Texture: " + texturePath + ", SRV Index: " + std::to_string(srvIndex_), LogLevel::Info);
 	CreateInstancingSRV(srvIndex_);
 
-	// 指定されたメッシュタイプに応じてモデルデータを作成
-	switch (meshType) {
-	case TinyEngine::ParticleMeshType::Square:
-		modelData_ = CreatePrimitive(texturePath);
-		break;
-	case TinyEngine::ParticleMeshType::Ring:
-		modelData_ = CreateRingPrimitive(texturePath);
-		break;
-	case TinyEngine::ParticleMeshType::Cylinder:
-		modelData_ = CreateCylinderPrimitive(texturePath);
-		break;
-	default:
-		break;
-	}
+	// 静的モデルは読み込み済みの頂点・インデックスとテクスチャを共有する
+	if (!model_) {
+		switch (meshType) {
+		case ParticleMeshType::Ring:
+			modelData_ = CreateRingPrimitive(texturePath);
+			break;
+		case ParticleMeshType::Cylinder:
+			modelData_ = CreateCylinderPrimitive(texturePath);
+			break;
+		default:
+			modelData_ = CreatePrimitive(texturePath);
+			break;
+		}
 
-	// 頂点データの初期化
-	CreateVertexData();
+		CreateVertexData();
+		ctx_->textureManager->LoadTexture(texturePath);
+	}
 
 	// マテリアルの初期化
 	CreateMaterialData();
-
-	// テクスチャ読み込み
-	ctx_->textureManager->LoadTexture(texturePath);
-
-	// テクスチャ番号を取得して、メンバ変数に書き込む
-	modelData_.materials[0].textureIndex = ctx_->textureManager->GetSrvIndex(texturePath);
 
 	// カメラをセットする
 	camera_ = ctx_->particleCommon->GetDefaultCamera();
@@ -127,8 +123,11 @@ void Particle::Update() {
 		UpdateParticle(it);
 
 		if (numInstance_ < kNumMaxInstance) {
-			// インスタンシング用データへ書き込み
-			WriteParticleToGPU(*it, numInstance_);
+			Vector4 color = it->color;
+			if (!module_) {
+				color.w = 1.0f - (it->currentTime / it->lifeTime);
+			}
+			WriteParticleToGPU(color, numInstance_);
 			++numInstance_;
 		}
 
@@ -138,6 +137,18 @@ void Particle::Update() {
 	// ループ再生ではなく、新規発生も止まっており、画面上のパーティクルも全て消滅したら終了
 	if (!isLoop_ && !isActive && particles_.empty()) {
 		isFinished_ = true;
+	}
+}
+
+void Particle::SetRenderInstances(std::span<const RenderInstance> instances) {
+	numInstance_ = 0;
+	for (const auto& instance : instances) {
+		if (numInstance_ == kNumMaxInstance) {
+			break;
+		}
+		CoordinateTransformation(instance.transform);
+		WriteParticleToGPU(instance.color, numInstance_);
+		++numInstance_;
 	}
 }
 
@@ -158,13 +169,17 @@ void Particle::Draw() {
 	// wvp用のBufferの場所を設定
 	commandList->SetGraphicsRootDescriptorTable(1, instancingSrvHandleGPU_);
 
-	// VertexBufferViewを設定
-	commandList->IASetVertexBuffers(0, 1, &vertexBufferView_); // VBVを設定
-
 	// マテリアルCBufferの場所を設定
 	commandList->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
 
-	// SRVのDescriptorTableの先頭を設定。3はrootParameter[3]（Pixel用テクスチャ）である。
+	if (model_) {
+		model_->Draw("", nullptr, numInstance_);
+		return;
+	}
+
+	commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
+
+	// Pixel Shader用テクスチャを設定
 	commandList->SetGraphicsRootDescriptorTable(2, ctx_->textureManager->GetSrvHandleGPU(modelData_.materials[0].textureFilePath));
 
 	// 描画!(DrawCall/ドローコール)。
@@ -430,22 +445,25 @@ std::list<ParticleState> Particle::Emit(const Emitter& emitter, Vector3 translat
 	return particles;
 }
 
-void Particle::CoordinateTransformation(std::list<ParticleState>::iterator particleIterator) {
+void Particle::CoordinateTransformation(const Transform& transform) {
 	// ビルボードマトリックスの作成
 	Matrix4x4 billboardmatrix = MathUtility::MakeIdentity4x4();
 
 	// スケール・回転・平行移動の行列を作成
-	Matrix4x4 scaleMatrix = MathUtility::MakeScaleMatrix((*particleIterator).transform.scale);
+	Matrix4x4 scaleMatrix = MathUtility::MakeScaleMatrix(transform.scale);
 
 	Matrix4x4 rotateMatrix = MathUtility::Multiply(
-	    MathUtility::MakePitchRotateMatrix((*particleIterator).transform.rotate.x),
-	    MathUtility::Multiply(MathUtility::MakeYawRotateMatrix((*particleIterator).transform.rotate.y), MathUtility::MakeRollRotateMatrix((*particleIterator).transform.rotate.z)));
+	    MathUtility::MakePitchRotateMatrix(transform.rotate.x),
+	    MathUtility::Multiply(MathUtility::MakeYawRotateMatrix(transform.rotate.y), MathUtility::MakeRollRotateMatrix(transform.rotate.z)));
 
-	Matrix4x4 translateMatrix = MathUtility::MakeTranslateMatrix((*particleIterator).transform.translate);
+	Matrix4x4 translateMatrix = MathUtility::MakeTranslateMatrix(transform.translate);
 
 	// 行列の乗算（スケール * 回転 * ビルボード * 平行移動）
 	Matrix4x4 srMatrix = MathUtility::Multiply(scaleMatrix, rotateMatrix);
 	worldMatrix_ = MathUtility::Multiply(MathUtility::Multiply(srMatrix, billboardmatrix), translateMatrix);
+	if (model_) {
+		worldMatrix_ = model_->GetModelData().rootNode.localMatrix * worldMatrix_;
+	}
 
 	if (camera_) {
 		const Matrix4x4& viewProjectionMatrix = camera_->GetViewProjectionMatrix();
@@ -501,22 +519,13 @@ void Particle::UpdateParticle(std::list<ParticleState>::iterator& itr) {
 		module_->Update(*itr, timeManager_->GetDeltaTime(), ctx_);
 	}
 
-	CoordinateTransformation(itr);
+	CoordinateTransformation(itr->transform);
 }
 
-void Particle::WriteParticleToGPU(const ParticleState& p, uint32_t index) {
-	// モジュールがある場合はモジュール側のアルファを優先する
-	float alpha;
-	if (module_) {
-		alpha = p.color.w;
-	} else {
-		alpha = 1.0f - (p.currentTime / p.lifeTime);
-	}
-
+void Particle::WriteParticleToGPU(const Vector4& color, uint32_t index) {
 	instancingData_[index].WVP = worldViewProjectionMatrix_;
 	instancingData_[index].World = worldMatrix_;
-	instancingData_[index].color = p.color;
-	instancingData_[index].color.w = alpha;
+	instancingData_[index].color = color;
 }
 
 void Particle::UpdateTranslate(const Vector3& newPos) {

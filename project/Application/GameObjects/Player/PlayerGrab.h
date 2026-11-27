@@ -72,6 +72,7 @@ public:
 
 	// 掴んでいる敵
 	Enemy* GetHeldEnemy() const { return heldEnemy_; }
+	const ThrowableItem* GetHeldItem() const { return heldItem_; }
 
 private:
 	// 掴める一番近い敵・投擲アイテムを探す

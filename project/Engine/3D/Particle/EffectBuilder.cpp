@@ -62,8 +62,16 @@ std::vector<std::unique_ptr<Particle>> EffectBuilder::Build(EngineContext* ctx, 
 		Particle::Emitter emitter{};
 		emitter.transform.scale = e.extent;
 
+		Model* model = nullptr;
+		if (e.mesh == ParticleMeshType::Model) {
+			model = ctx->modelManager->FindModel(e.model);
+			if (!model || !model->GetModelData().skinClusterData.empty()) {
+				continue;
+			}
+		}
+
 		auto particle = std::make_unique<Particle>();
-		particle->Initialize(ctx, pos + e.offset, e.texture, CreateModule(e), &emitter, e.mesh);
+		particle->Initialize(ctx, pos + e.offset, e.texture, CreateModule(e), &emitter, e.mesh, model);
 		particle->SetBlendMode(e.blend);
 		particle->SetBurst(e.burst);
 		particle->SetEmitMode(e.loop, e.duration);

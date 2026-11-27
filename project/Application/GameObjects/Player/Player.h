@@ -100,6 +100,7 @@ public:
 
 	// 掴んでいる敵のポインタGetter
 	Enemy* GetGrabbedEnemy() { return grab_->GetHeldEnemy(); }
+	const ThrowableItem* GetHeldItem() const { return grab_->GetHeldItem(); }
 
 	// 攻撃フラグGetter
 	bool GetIsAttack() const { return isAttackTriggered_; }

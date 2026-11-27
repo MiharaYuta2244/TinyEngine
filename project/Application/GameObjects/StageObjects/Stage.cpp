@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+#include <numbers>
 #include "JsonManager.h"
 #include "MathUtility.h"
 #include "MathOperator.h"
@@ -105,6 +106,12 @@ void Stage::Initialize(const SceneContext& ctx, TinyEngine::DecalManager* decalM
 	molotovManager_->Initialize(ctx.engineContext, "MolotovEditor", stagePath + "Molotovs.json",
 	    Transform{{1, 1, 1}, {0, 0, 0}, {0, 0, 0}});
 
+	itemLightBeam_ = std::make_unique<Particle>();
+	itemLightBeam_->Initialize(engineContext_, {}, "ItemLightBeam.png", nullptr, nullptr, ParticleMeshType::Square);
+	itemLightSpark_ = std::make_unique<Particle>();
+	itemLightSpark_->Initialize(engineContext_, {}, "SolarGlow.png", nullptr, nullptr, ParticleMeshType::Square);
+	itemHighlightTime_ = 0.0f;
+
 	// 地面の生成&初期化
 	ground_ = std::make_unique<Ground>();
 	ground_->Initialize(ctx.engineContext);
@@ -146,6 +153,7 @@ void Stage::Update(float deltaTime, const Vector3& playerPos, Camera* camera) {
 	treasureChestManager_->Update();
 	soapManager_->Update(deltaTime);
 	molotovManager_->Update(deltaTime);
+	itemHighlightTime_ = std::fmod(itemHighlightTime_ + deltaTime, 8.0f);
 	ground_->Update();
 	goal_->Update(deltaTime);
 }
@@ -249,6 +257,69 @@ void Stage::DrawDecorations(Camera& camera) {
 		byteOffset += batchBytes;
 	}
 	decorationInstanceBuffer_->Unmap(0, nullptr);
+}
+
+void Stage::DrawItemHighlights(Camera& camera, const ThrowableItem* heldItem) {
+	itemLightBeams_.clear();
+	itemLightSparks_.clear();
+
+	constexpr float turn = 2.0f * std::numbers::pi_v<float>;
+	constexpr int sparksPerItem = 5;
+	const Vector3 cameraRotation = camera.GetEuler();
+	const float yaw = cameraRotation.y;
+
+	// 見下ろし時も光柱が見えるよう、カメラの上方向へ少し傾ける。
+	const float lean = std::clamp(cameraRotation.x - 1.22f, 0.0f, 0.62f);
+	const Vector3 beamOffset{4.5f * std::sin(lean) * std::sin(yaw), 4.5f * std::cos(lean), 4.5f * std::sin(lean) * std::cos(yaw)};
+	const auto addHighlight = [&](const Vector3& center) {
+		const float phase = center.x * 0.31f + center.z * 0.71f;
+		const float pulse = 0.88f + 0.12f * std::sin(itemHighlightTime_ * (turn / 4.0f) + phase);
+
+		itemLightBeams_.push_back({
+		    {{0.7f, 4.85f, 1.0f}, {lean, yaw, 0.0f}, center + beamOffset},
+		    {pulse, 0.72f * pulse, 0.25f * pulse, pulse},
+		});
+
+		for (int i = 0; i < sparksPerItem; ++i) {
+			const float index = static_cast<float>(i);
+			const float life = itemHighlightTime_ * (5.0f / 8.0f) + index / sparksPerItem + phase;
+			const float progress = life - std::floor(life);
+			const float angle = phase + index * 2.4f + progress * 1.6f;
+			const float radius = 0.2f + 0.07f * index + progress * 0.18f;
+			const Vector3 offset{radius * std::cos(angle), 0.12f + progress * (1.5f + 0.23f * index), radius * std::sin(angle)};
+			const float size = 0.08f + 0.012f * index;
+			const float brightness = 0.8f * std::sin(progress * turn * 0.5f);
+			itemLightSparks_.push_back({
+			    {{size, size, size}, cameraRotation, center + offset},
+			    {brightness, 0.80f * brightness, 0.38f * brightness, brightness},
+			});
+		}
+	};
+
+	for (const auto& chest : treasureChestManager_->GetObjects()) {
+		if (!chest->IsOpen()) {
+			addHighlight(chest->GetTransform().translate);
+		}
+	}
+
+	for (const auto& soap : soapManager_->GetObjects()) {
+		if (soap.get() != heldItem && soap->CanGrab() && !soap->IsThrown()) {
+			addHighlight(soap->GetPos());
+		}
+	}
+
+	for (const auto& molotov : molotovManager_->GetObjects()) {
+		if (molotov.get() != heldItem && molotov->CanGrab()) {
+			addHighlight(molotov->GetPos());
+		}
+	}
+
+	itemLightBeam_->SetCamera(&camera);
+	itemLightBeam_->SetRenderInstances(itemLightBeams_);
+	itemLightBeam_->Draw();
+	itemLightSpark_->SetCamera(&camera);
+	itemLightSpark_->SetRenderInstances(itemLightSparks_);
+	itemLightSpark_->Draw();
 }
 
 void Stage::DrawTransparent() {

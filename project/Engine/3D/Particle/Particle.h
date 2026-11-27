@@ -13,6 +13,7 @@
 #include "modules/ParticleModuleHeader.h"
 #include <d3d12.h>
 #include <memory>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <wrl.h>
@@ -23,6 +24,11 @@ namespace TinyEngine {
 /// </summary>
 class Particle {
 public:
+	struct RenderInstance {
+		Transform transform;
+		Vector4 color;
+	};
+
 	struct Emitter {
 		Transform transform; // エミッタのトランスフォーム
 		uint32_t count;      // 発生数
@@ -50,12 +56,15 @@ public:
 	/// <param name="customEmitter">カスタムエミッタ設定（nullptrでデフォルト）</param>
 	void Initialize(
 	    EngineContext* ctx, Vector3 emitterPos, const std::string& texturePath, std::unique_ptr<ParticleModule> module = nullptr, const Emitter* customEmitter = nullptr,
-	    ParticleMeshType meshType = ParticleMeshType::Ring);
+	    ParticleMeshType meshType = ParticleMeshType::Ring, Model* model = nullptr);
 
 	/// <summary>
 	/// 更新関数
 	/// </summary>
 	void Update();
+
+	// シミュレーションを使わず、外部で計算した粒子を描画バッファへ書き込む
+	void SetRenderInstances(std::span<const RenderInstance> instances);
 
 	/// <summary>
 	/// 描画関数
@@ -131,7 +140,7 @@ private:
 	std::list<ParticleState> Emit(const Emitter& emitter, Vector3 translate);
 
 	// 座標変換
-	void CoordinateTransformation(std::list<ParticleState>::iterator particleIterator);
+	void CoordinateTransformation(const Transform& transform);
 
 	// SRV作成
 	void CreateInstancingSRV(UINT srvIndex);
@@ -149,7 +158,7 @@ private:
 	void UpdateParticle(std::list<ParticleState>::iterator& itr);
 
 	// GPU転送データへ書き込み
-	void WriteParticleToGPU(const ParticleState& p, uint32_t index);
+	void WriteParticleToGPU(const Vector4& color, uint32_t index);
 
 private:
 	// バッファリソース
@@ -180,6 +189,7 @@ private:
 
 	// モデルデータ
 	ModelData modelData_;
+	Model* model_ = nullptr; // ModelManagerが所有する静的モデル
 
 	// VertexBufferView
 	D3D12_VERTEX_BUFFER_VIEW vertexBufferView_;

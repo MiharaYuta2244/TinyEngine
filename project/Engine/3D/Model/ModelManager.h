@@ -35,9 +35,12 @@ public:
 	// 読み込み済みの静的モデルを配置エディターに表示する
 	std::vector<std::string> GetObjModelNames() const;
 
+	std::vector<std::string> GetStaticModelNames() const;
+
 private:
 	std::unique_ptr<ModelCommon> modelCommon_ = nullptr;
 	TextureManager* textureManager_ = nullptr;
+
 	// モデルデータ
 	std::map<std::string, std::unique_ptr<Model>> models;
 };
