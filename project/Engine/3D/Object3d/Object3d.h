@@ -54,6 +54,8 @@ public:
 	/// <param name="animation">アニメーション</param>
 	/// <param name="blendDuration">補間にかける時間</param>
 	void PlayAnimation(const Animation& animation, float blendDuration = 0.1f);
+	// 同名のボーンに別のモデルのポーズをコピーする
+	void CopyJointTransforms(const Skeleton& pose);
 
 	// setter
 	void SetModel(const std::string& filePath);

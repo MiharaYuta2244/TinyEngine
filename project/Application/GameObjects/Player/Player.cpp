@@ -14,8 +14,20 @@
 using namespace TinyEngine;
 
 namespace {
-constexpr float kHatFlightDuration = 0.85f;
+constexpr float kAccessoryFlightDuration = 0.85f;
 constexpr Vector4 kHealthHatColor = {1.0f, 0.78f, 0.36f, 1.0f};
+
+Transform GetAccessoryFlightTransform(const Transform& launch, float timeRemaining, float lateralDirection) {
+	const float time = kAccessoryFlightDuration - timeRemaining;
+	const float yaw = launch.rotate.y;
+	const Vector3 right = {std::cos(yaw), 0.0f, -std::sin(yaw)};
+	Transform flight = launch;
+	flight.translate += right * (lateralDirection * 4.5f * time);
+	flight.translate.y += (5.5f - 9.5f * time) * time;
+	flight.rotate += Vector3{8.0f, 5.0f, 7.0f} * time;
+	flight.scale = flight.scale * std::min(1.0f, timeRemaining / 0.2f);
+	return flight;
+}
 }
 
 void Player::Initialize(EngineContext* ctx, TinyEngine::DecalManager* bloodDecalManager) {
@@ -48,6 +60,10 @@ void Player::Initialize(EngineContext* ctx, TinyEngine::DecalManager* bloodDecal
 	healthHat_.flying.SetColor(kHealthHatColor);
 	healthHat_.flightTimeRemaining = 0.0f;
 	healthHat_.launchPending = false;
+	vestFlight_.render.Initialize(ctx, "PlayerHealthVest.gltf");
+	vestFlight_.render.SetIsSkinning(true);
+	vestFlight_.timeRemaining = 0.0f;
+	vestFlight_.launchPending = false;
 
 	// 入力用インスタンス生成
 	input_ = std::make_unique<PlayerInput>();
@@ -135,6 +151,7 @@ void Player::Update(
 	// HP管理インスタンス更新
 	hp_->Update(deltaTime);
 	healthHat_.flightTimeRemaining = std::max(0.0f, healthHat_.flightTimeRemaining - deltaTime);
+	vestFlight_.timeRemaining = std::max(0.0f, vestFlight_.timeRemaining - deltaTime);
 
 	// 掴み、攻撃の入力フラグ
 	PlayerGrab::Input grabInput;
@@ -240,8 +257,9 @@ void Player::PostUpdate() {
 		ctx_->object3dCommon->SetPointLightParam(pointLight);
 	}
 
-	// 最後に描画用の更新を行う
-	const bool clothed = hp_->GetCurrentHP() >= 2.0f;
+	// 服が外れるときは、モデル切り替え前のポーズを使う
+	UpdateVestFlight();
+	const bool clothed = HasVest();
 	animator_->SetClothed(clothed);
 	render_->SetColor(clothed ? Vector4{1, 1, 1, 1} : color_);
 	render_->Update(transform_);
@@ -283,21 +301,37 @@ void Player::UpdateHealthHat() {
 
 		if (hat.launchPending) {
 			hat.launchTransform = wornTransform;
-			hat.flightTimeRemaining = kHatFlightDuration;
+			hat.flightTimeRemaining = kAccessoryFlightDuration;
 			hat.launchPending = false;
 		}
 	}
 
 	if (hat.flightTimeRemaining > 0.0f) {
-		const float time = kHatFlightDuration - hat.flightTimeRemaining;
-		const float yaw = hat.launchTransform.rotate.y;
-		const Vector3 right = {std::cos(yaw), 0.0f, -std::sin(yaw)};
-		Transform flight = hat.launchTransform;
-		flight.translate += right * (4.5f * time);
-		flight.translate.y += (5.5f - 9.5f * time) * time;
-		flight.rotate += Vector3{8.0f, 5.0f, 7.0f} * time;
-		flight.scale = flight.scale * std::min(1.0f, hat.flightTimeRemaining / 0.2f);
-		hat.flying.Update(flight);
+		hat.flying.Update(GetAccessoryFlightTransform(hat.launchTransform, hat.flightTimeRemaining, 1.0f));
+	}
+}
+
+void Player::UpdateVestFlight() {
+	auto& vest = vestFlight_;
+	if (vest.launchPending) {
+		auto* playerModel = render_->GetObject3d();
+		vest.render.GetObject3d()->CopyJointTransforms(playerModel->GetSkeleton());
+		vest.launchTransform = transform_;
+		auto torso = playerModel->GetBonePos(L"ボーン.002", true);
+		auto inverseWorld = MathUtility::Inverse(playerModel->GetWorldMatrix());
+		vest.pivot = MathUtility::Transform(torso, inverseWorld);
+		auto launchWorld = MathUtility::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
+		vest.launchTransform.translate = MathUtility::Transform(vest.pivot, launchWorld);
+		vest.timeRemaining = kAccessoryFlightDuration;
+		vest.launchPending = false;
+	}
+
+	if (vest.timeRemaining > 0.0f) {
+		Transform flight = GetAccessoryFlightTransform(vest.launchTransform, vest.timeRemaining, -1.0f);
+		// プレイヤーの原点ではなく、ベストのある胴体を中心に回転・縮小させる
+		auto flightMatrix = MathUtility::MakeAffineMatrix(flight.scale, flight.rotate, {});
+		flight.translate = flight.translate - MathUtility::Transform(vest.pivot, flightMatrix);
+		vest.render.Update(flight);
 	}
 }
 
@@ -321,6 +355,9 @@ void Player::Draw() {
 	if (healthHat_.flightTimeRemaining > 0.0f) {
 		healthHat_.flying.Draw();
 	}
+	if (vestFlight_.timeRemaining > 0.0f) {
+		vestFlight_.render.Draw();
+	}
 }
 
 bool Player::IsDead() const { return hp_->IsDead(); }
@@ -342,6 +379,7 @@ void Player::Damage(float value) {
 	// ダメージ前のHPを保存
 	const float beforeHP = hp_->GetCurrentHP();
 	const bool hadHat = HasHat();
+	const bool hadVest = HasVest();
 
 	// ダメージ処理
 	hp_->Damage(value);
@@ -351,6 +389,9 @@ void Player::Damage(float value) {
 	}
 	if (hadHat && !HasHat()) {
 		healthHat_.launchPending = true;
+	}
+	if (hadVest && !HasVest()) {
+		vestFlight_.launchPending = true;
 	}
 
 	// ヒットエフェクト生成

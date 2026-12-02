@@ -276,6 +276,15 @@ void TinyEngine::Object3d::PlayAnimation(const Animation& animation, float blend
 	}
 }
 
+void Object3d::CopyJointTransforms(const Skeleton& pose) {
+	for (auto& joint : skeleton_.joints) {
+		const auto source = pose.jointMap.find(joint.name);
+		if (source != pose.jointMap.end()) {
+			joint.transform = pose.joints[source->second].transform;
+		}
+	}
+}
+
 void Object3d::SetModel(const std::string& filePath) {
 	model_ = ctx_->modelManager->FindModel(filePath);
 	currentFilepath_ = filePath;

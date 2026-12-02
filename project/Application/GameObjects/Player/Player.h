@@ -140,6 +140,8 @@ private:
 	// HPに応じた帽子と、被弾で飛んだ帽子の描画位置を更新
 	void UpdateHealthHat();
 	bool HasHat() const { return hp_->GetCurrentHP() >= hp_->GetMaxHP(); }
+	void UpdateVestFlight();
+	bool HasVest() const { return hp_->GetCurrentHP() >= 2.0f; }
 
 private:
 	Vector2 velocity_;
@@ -176,6 +178,14 @@ private:
 		bool launchPending = false;
 	};
 	HealthHat healthHat_;
+	struct VestFlight {
+		ObjectRender render;
+		Transform launchTransform{};
+		Vector3 pivot{};
+		float timeRemaining = 0.0f;
+		bool launchPending = false;
+	};
+	VestFlight vestFlight_;
 
 	// 現在移動中かどうかを保持するフラグ
 	bool isMoving_ = false;
