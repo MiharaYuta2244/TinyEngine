@@ -15,6 +15,7 @@ public:
 	void Draw();
 
 	bool IsDead() const { return deathTimer_ >= kLifeTime; }
+	const Vector3& GetMuzzle() const { return muzzle_; }
 	const Vector3& GetDirection() const { return direction_; }
 	std::uint64_t GetShooterId() const { return shooterId_; }
 	Vector3 GetTip() const;

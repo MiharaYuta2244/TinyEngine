@@ -1,6 +1,5 @@
 #pragma once
 #include "AABB.h"
-#include "DecalManager.h"
 #include "GameObjects/ObjectRender/ObjectRender.h"
 #include "GameObjects/PlaceableObject.h"
 
@@ -11,7 +10,7 @@ public:
 
 	Glass();
 
-	void Initialize(EngineContext* ctx, const Transform& transform, TinyEngine::DecalManager* decalManager);
+	void Initialize(EngineContext* ctx, const Transform& transform);
 
 	void Update();
 
@@ -28,9 +27,6 @@ public:
 
 	// ギズモ用
 	std::string GetName() const override { return "Glass(" + std::to_string(id_) + ")"; }
-
-	// ガラスの破片を生成
-	void AddGlassesDecal(Vector3 scale);
 
 private:
 	// 当たり判定の更新
@@ -49,7 +45,4 @@ private:
 	// オブジェクト数カウント用
 	static int index;
 	int id_ = 0;
-
-	// ガラスの破片の管理インスタンスポインタ
-	TinyEngine::DecalManager* glassesDecalManager_ = nullptr;
 };

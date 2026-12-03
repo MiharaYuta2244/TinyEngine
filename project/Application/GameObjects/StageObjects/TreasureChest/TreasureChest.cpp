@@ -1,12 +1,15 @@
 #include "TreasureChest.h"
+#include "Effect/EffectGenerator.h"
 #include "GameObjects/Player/Player.h"
 #include "MathOperator.h"
 #include "MathUtility.h"
 #include <cmath>
 
 void TreasureChest::Initialize(EngineContext* ctx, const Transform& transform) {
+	ctx_ = ctx;
 	transform_ = transform;
 	isOpen_ = false;
+	openEffects_.clear();
 	render_.Initialize(ctx, "TreasureChest.obj");
 	Update();
 }
@@ -14,11 +17,22 @@ void TreasureChest::Initialize(EngineContext* ctx, const Transform& transform) {
 void TreasureChest::Update() {
 	UpdateCollision();
 	render_.Update(transform_);
+
+	for (auto& effect : openEffects_) {
+		effect->Update();
+	}
+	std::erase_if(openEffects_, [](const auto& effect) { return effect->IsFinished(); });
 }
 
 void TreasureChest::Draw() {
 	outline_.Apply(render_, !IsOpen());
 	render_.Draw();
+}
+
+void TreasureChest::DrawOpenEffect() {
+	for (auto& effect : openEffects_) {
+		effect->Draw();
+	}
 }
 
 void TreasureChest::OnCollisionEnter(const CollisionEvent& event, const CollisionContext&) {
@@ -34,13 +48,15 @@ void TreasureChest::Open(Player& player) {
 	isOpen_ = true;
 	render_.SetModel("TreasureChestOpen.obj");
 	render_.Update(transform_);
+	const Vector3 effectPosition = transform_.translate + collision_.orientations[1] * (0.15f * transform_.scale.y);
+	EffectGenerator::CreateTreasureChestOpenEffect(ctx_, effectPosition, openEffects_);
 
 	// 開封時のHPで中身を決める。回復した段階に対応する装備はその場で身に着ける
 	const float hp = player.GetCurrentHP();
 	if (hp < 2.0f) {
-		player.Heal(2.0f - hp); // 服
+		player.Heal(2.0f - hp, false); // 服
 	} else if (hp < player.GetMaxHP()) {
-		player.Heal(player.GetMaxHP() - hp); // 帽子
+		player.Heal(player.GetMaxHP() - hp, false); // 帽子
 	} else {
 		// HP満タン時の宝箱は空
 	}

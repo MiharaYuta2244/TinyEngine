@@ -14,8 +14,10 @@
 #include "GameObjects/StageObjects/Stage.h"
 #include "GameObjects/Enemy/Weapon/EnemyWeaponManager.h"
 #include "Particle.h"
+#include "Sprite.h"
 #include "TextSprite.h"
 #include "Effect/StageClearCutIn.h"
+#include <array>
 #include <memory>
 
 // ゲーム開始時カメラ演出用
@@ -79,6 +81,11 @@ private:
 
 	// フラッシュエフェクト
 	std::unique_ptr<FlashEffect> flashEffect_;
+
+	// 低HP時の警告枠
+	std::array<TinyEngine::Sprite, 4> lowHealthBorder_;
+	float lowHealthBlinkPhase_ = 0.0f;
+	bool isLowHealthBorderVisible_ = false;
 
 	// レターボックス
 	std::unique_ptr<LetterBox> letterBox_;

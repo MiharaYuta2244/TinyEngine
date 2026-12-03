@@ -1,8 +1,11 @@
 #pragma once
+#include "Particle.h"
 #include "GameObjects/ObjectRender/InteractionOutline.h"
 #include "GameObjects/ObjectRender/ObjectRender.h"
 #include "GameObjects/PlaceableObject.h"
 #include "OBB.h"
+#include <memory>
+#include <vector>
 
 class Player;
 
@@ -23,6 +26,7 @@ public:
 
 	// 描画関数
 	void Draw() override;
+	void DrawOpenEffect();
 	void DrawExtraImGui() override { outline_.DrawImGui(); }
 	void ToExtraJson(Json& j) const override { outline_.Save(j); }
 	void FromExtraJson(const Json& j) override { outline_.Load(j); }
@@ -37,6 +41,8 @@ private:
 private:
 	ObjectRender render_;
 	InteractionOutline outline_;
+	EngineContext* ctx_ = nullptr;
+	std::vector<std::unique_ptr<TinyEngine::Particle>> openEffects_;
 	OBB collision_{};
 	bool isOpen_ = false;
 };

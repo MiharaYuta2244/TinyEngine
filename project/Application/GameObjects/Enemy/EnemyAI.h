@@ -13,7 +13,7 @@ class EnemyWeaponManager;
 class Player;
 
 using DoorManager = GameObjectManager<Door>;
-using GlassManager = GameObjectManager<Glass, TinyEngine::DecalManager*>;
+using GlassManager = GameObjectManager<Glass>;
 
 struct Visionparam {
 	float radius;

@@ -363,9 +363,13 @@ void Player::Draw() {
 bool Player::IsDead() const { return hp_->IsDead(); }
 
 bool Player::BlocksWithShield(const Vector3& towardAttack) const {
-	if (!grab_->IsHoldingShield() || hp_->IsDead()) {
+	const auto* heldEnemy = grab_->GetHeldEnemy();
+	const bool hasEnemyShield = heldEnemy && !heldEnemy->IsDead() && !heldEnemy->IsBurning();
+
+	if (hp_->IsDead() || (!grab_->IsHoldingShield() && !hasEnemyShield)) {
 		return false;
 	}
+
 	// 前方の左右60度をガード範囲にする
 	const float dot = lastMoveDirection_.x * towardAttack.x + lastMoveDirection_.y * towardAttack.z;
 	const float lengthSq = towardAttack.x * towardAttack.x + towardAttack.z * towardAttack.z;
@@ -407,7 +411,7 @@ void Player::Damage(float value) {
 	rumbleManager_->TriggerPlayerDamage();
 }
 
-void Player::Heal(float value) {
+void Player::Heal(float value, bool showEffect) {
 	// 回復前のHPを保存
 	float beforeHP = hp_->GetCurrentHP();
 
@@ -418,8 +422,9 @@ void Player::Heal(float value) {
 	float afterHP = hp_->GetCurrentHP();
 
 	if (beforeHP != afterHP) {
-		// エフェクト生成
-		GenerateHealEffect();
+		if (showEffect) {
+			GenerateHealEffect();
+		}
 
 		// 音声再生
 		TinyEngine::AudioManager::Get().PlaySE(GameAudio::SE::Heal, 1.0f);

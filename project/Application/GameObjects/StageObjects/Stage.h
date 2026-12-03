@@ -25,7 +25,7 @@ using BarricadeManager = GameObjectManager<Barricade>;
 using DoorManager = GameObjectManager<Door>;
 using CageManager = GameObjectManager<Cage>;
 using TreasureChestManager = GameObjectManager<TreasureChest>;
-using GlassManager = GameObjectManager<Glass, TinyEngine::DecalManager*>;
+using GlassManager = GameObjectManager<Glass>;
 using SoapManager = GameObjectManager<Soap>;
 using MolotovManager = GameObjectManager<Molotov>;
 

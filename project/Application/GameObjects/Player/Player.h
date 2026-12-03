@@ -60,7 +60,7 @@ public:
 	bool BlocksWithShield(const Vector3& towardAttack) const;
 
 	// 回復処理
-	void Heal(float value);
+	void Heal(float value, bool showEffect = true);
 
 	// 全回復処理
 	void AllHeal();

@@ -390,10 +390,19 @@ void CollisionManager::CheckEnemyBeams(
 			testCharacter(player, kPlayerModelHeight);
 		}
 
+		auto* heldEnemy = player.GetGrabbedEnemy();
+
+		// 掴んだ敵の当たり判定を外れても、正面からプレイヤーに届くビームは盾で受ける。
+		if (hitObject == &player && heldEnemy && heldEnemy->GetCollisionId() != bullet->GetShooterId() &&
+		    player.BlocksWithShield(bullet->GetMuzzle() - player.GetPosition())) {
+			hitObject = heldEnemy;
+		}
+
 		bullet->Extend(hitObject ? distance * closestHit : distance, hitObject != nullptr);
+
 		if (hitObject == &player) {
 			NotifyContact(player, CollisionPart::Body, *bullet, CollisionPart::Body, context);
-		} else if (hitObject && hitObject == player.GetGrabbedEnemy()) {
+		} else if (hitObject && hitObject == heldEnemy) {
 			NotifyContact(*hitObject, CollisionPart::Body, *bullet, CollisionPart::Body, context);
 			player.ReleaseGrabbedEnemy();
 		}

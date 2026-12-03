@@ -32,6 +32,7 @@ void OptionMenu::Initialize(EngineContext* ctx, PostEffectSettings* effects, std
 
 	// チェック項目は共有設定を直接参照し、変更をゲーム側にも反映する
 	auto& pfx = Menu(Page::Effects);
+	pfx.AddToggleItem(L"低HP警告", &effects->lowHealthWarningEnabled);
 	pfx.AddToggleItem(L"周辺減光", &effects->vignetteEnabled);
 	pfx.AddToggleItem(L"放射状ぼかし", &effects->radialBlurEnabled);
 	pfx.AddToggleItem(L"ノイズ", &effects->glitchEnabled);

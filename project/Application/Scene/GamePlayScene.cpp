@@ -4,8 +4,17 @@
 #include "MathUtility.h"
 #include "Effect/EffectGenerator.h"
 #include "SceneManager.h"
+#include "WinApp.h"
+#include <cmath>
 
 using namespace TinyEngine;
+
+namespace {
+constexpr float kLowHealthThreshold = 2.0f;
+constexpr float kCriticalHealthThreshold = 1.0f;
+constexpr float kLowHealthBlinkPeriod = 1.0f;
+constexpr float kCriticalHealthBlinkPeriod = 0.5f;
+}
 
 void GamePlayScene::Initialize(const SceneContext& ctx) {
 	ctx_ = ctx;
@@ -62,6 +71,30 @@ void GamePlayScene::Initialize(const SceneContext& ctx) {
 	// フラッシュエフェクトの生成&初期化
 	flashEffect_ = std::make_unique<FlashEffect>();
 	flashEffect_->Initialize(ctx_.engineContext);
+
+	// 画面の四辺に警告枠を配置
+	constexpr float width = static_cast<float>(WinApp::kClientWidth);
+	constexpr float height = static_cast<float>(WinApp::kClientHeight);
+	constexpr float thickness = 8.0f;
+	constexpr Vector2 positions[] = {
+	    {0.0f, 0.0f}, {0.0f, height - thickness}, {0.0f, thickness}, {width - thickness, thickness},
+	};
+
+	constexpr Vector2 sizes[] = {
+	    {width, thickness}, {width, thickness}, {thickness, height - 2.0f * thickness}, {thickness, height - 2.0f * thickness},
+	};
+
+	for (size_t i = 0; i < lowHealthBorder_.size(); ++i) {
+		auto& edge = lowHealthBorder_[i];
+		edge.Initialize(ctx_.engineContext, "white.png");
+		edge.SetPosition(positions[i]);
+		edge.SetSize(sizes[i]);
+		edge.SetColor({1.0f, 0.0f, 0.0f, 1.0f});
+		edge.Update();
+	}
+
+	lowHealthBlinkPhase_ = 0.0f;
+	isLowHealthBorderVisible_ = false;
 
 	// レターボックスの生成&初期化
 	letterBox_ = std::make_unique<LetterBox>();
@@ -400,6 +433,21 @@ void GamePlayScene::Update() {
 	ImGui::DragFloat("speed", &tiltSpeed_, 0.01f);
 	ImGui::End();
 #endif
+
+	// 枠が点灯するフレームで警告音を一度鳴らす。
+	const float health = player_->GetCurrentHP();
+	const bool wasBorderVisible = isLowHealthBorderVisible_;
+	isLowHealthBorderVisible_ = false;
+	if (commonData_->postEffectSettings.lowHealthWarningEnabled && !player_->IsDead() && health <= kLowHealthThreshold) {
+		const float period = health <= kCriticalHealthThreshold ? kCriticalHealthBlinkPeriod : kLowHealthBlinkPeriod;
+		lowHealthBlinkPhase_ = std::fmod(lowHealthBlinkPhase_ + deltaTime / period, 1.0f);
+		isLowHealthBorderVisible_ = lowHealthBlinkPhase_ < 0.5f;
+		if (isLowHealthBorderVisible_ && !wasBorderVisible) {
+			AudioManager::Get().PlaySE(GameAudio::SE::LowHealth, 0.3f);
+		}
+	} else {
+		lowHealthBlinkPhase_ = 0.0f;
+	}
 }
 
 void GamePlayScene::Draw() {
@@ -454,6 +502,13 @@ void GamePlayScene::Draw() {
 
 	// ガラスの描画
 	stage_->DrawTransparent();
+
+	// 画面の手前に低HPの警告枠を描画
+	if (commonData_->postEffectSettings.lowHealthWarningEnabled && isLowHealthBorderVisible_) {
+		for (auto& edge : lowHealthBorder_) {
+			edge.Draw();
+		}
+	}
 }
 
 void GamePlayScene::Finalize() {

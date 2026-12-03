@@ -103,6 +103,10 @@ void EffectGenerator::CreateHealEffect(EngineContext* ctx, const Vector3& pos, s
 	container.push_back(std::move(ringWave));
 }
 
+void EffectGenerator::CreateTreasureChestOpenEffect(EngineContext* ctx, const Vector3& pos, std::vector<std::unique_ptr<Particle>>& container) {
+	EffectLibrary::Get().Spawn(ctx, "TreasureChestOpen", pos, container);
+}
+
 void EffectGenerator::CreateGlassBreakEffect(EngineContext* ctx, const Vector3& pos, const Vector3& extent, std::list<std::unique_ptr<Particle>>& container) {
 	// 破片の発生範囲はエミッタのscaleで指定する
 	Particle::Emitter emitter{};

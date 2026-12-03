@@ -71,8 +71,7 @@ void Stage::Initialize(const SceneContext& ctx, TinyEngine::DecalManager* decalM
 	        {1, 50, 1},
             {0, 0,  0},
             {0, 0,  0}
-    },
-	    decalManager_);
+    });
 
 	// ガラスの破片クラス生成&初期化
 	glassShardScatter_ = std::make_unique<GlassShardScatter>();
@@ -324,6 +323,9 @@ void Stage::DrawItemHighlights(Camera& camera, const ThrowableItem* heldItem) {
 
 void Stage::DrawTransparent() {
 	glassManager_->Draw();
+	for (const auto& chest : treasureChestManager_->GetObjects()) {
+		chest->DrawOpenEffect();
+	}
 }
 
 void Stage::DrawImGui() {
