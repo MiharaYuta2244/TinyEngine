@@ -178,7 +178,7 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 		for (const auto& obstacle : obstacles) {
 			AABB bounds = obstacle.bounds;
 
-			// 高さのない移動用判定を、飛んでいる装備にも当たるように広げる。
+			// 高さのない移動用判定を、飛んでいる装備にも当たるように広げる
 			if (bounds.min.y == bounds.max.y) {
 				const float halfHeight = std::abs(obstacle.object.GetTransform().scale.y);
 				bounds.min.y -= halfHeight;
@@ -265,7 +265,7 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 #pragma endregion プレイヤーと爆発範囲の当たり判定
 
 #pragma region 投げた石鹸と障害物の当たり判定
-	// 石鹸と障害物の接触は高さを除いて判定する。
+	// 石鹸と障害物の接触は高さを除いて判定する
 	for (const auto& soap : soaps) {
 		if (!soap->IsThrown()) {
 			continue;
@@ -382,7 +382,7 @@ void CollisionManager::CheckEnemyBeams(
 			}
 		};
 		const auto testCharacter = [&](auto& character, float modelHeight) {
-			// 移動用の判定は足元にあるため、ビームには胴体と頭部の高さも含める。
+			// 移動用の判定は足元にあるため、ビームには胴体と頭部の高さも含める
 			test(character, GetCharacterHitBounds(character, modelHeight));
 		};
 
@@ -423,7 +423,7 @@ void CollisionManager::CheckEnemyBeams(
 
 		auto* heldEnemy = player.GetGrabbedEnemy();
 
-		// 掴んだ敵の当たり判定を外れても、正面からプレイヤーに届くビームは盾で受ける。
+		// 掴んだ敵の当たり判定を外れても、正面からプレイヤーに届くビームは盾で受ける
 		if (hitObject == &player && heldEnemy && heldEnemy->GetCollisionId() != bullet->GetShooterId() &&
 		    player.BlocksWithShield(bullet->GetMuzzle() - player.GetPosition())) {
 			hitObject = heldEnemy;

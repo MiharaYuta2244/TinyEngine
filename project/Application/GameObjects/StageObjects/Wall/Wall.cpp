@@ -12,14 +12,12 @@ void Wall::Initialize(EngineContext* ctx, const Transform& transform) {
 	render_ = std::make_unique<ObjectRender>();
 	render_->Initialize(ctx, "Cube.obj");
 	render_->SetTransform(transform_);
-	render_->SetColor(color_);
+	render_->SetColor({0.022f, 0.027f, 0.047f, 1.0f});
 	render_->SetEnableLighting(false);
+	render_->GetObject3d()->SetEnableWallPattern(true);
 }
 
-void Wall::Update(float deltaTime) {
-	time_ += deltaTime;
-	render_->SetTime(time_);
-
+void Wall::Update(float) {
 	// 当たり判定更新
 	collision_ = AABB::FromCenterAndHalfExtentsXZ(transform_.translate, transform_.scale);
 

@@ -16,7 +16,7 @@ public:
 	void Initialize(EngineContext* ctx, const Transform& transform);
 
 	// 更新処理
-	void Update(float deltaTime);
+	void Update(float);
 
 	// 描画処理
 	void Draw() override;
@@ -29,8 +29,6 @@ public:
 
 private:
 	AABB collision_{}; // 当たり判定
-	Vector4 color_ = {0.1f, 0.1f, 0.2f, 1.0f};
-	float time_ = 0.0f;
 
 	// オブジェクト数カウント用
 	static int index;

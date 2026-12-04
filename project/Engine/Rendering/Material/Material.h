@@ -17,5 +17,6 @@ struct Material {
 	int32_t enableNoise;
 	int32_t enableLaser;
 	float chargeProgress;
-	float padding[2];
+	int32_t enableWallPattern = 0;
+	float padding;
 };

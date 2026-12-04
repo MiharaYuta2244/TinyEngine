@@ -80,6 +80,7 @@ public:
 	void SetIsSkinning(bool isSkinning) { isSkinning_ = isSkinning; }
 	bool GetIsSkinning() const { return isSkinning_; }
 	void SetEnableLaser(bool isEnable) { material_.enableLaser = isEnable ? 1 : 0; }
+	void SetEnableWallPattern(bool isEnable) { material_.enableWallPattern = isEnable ? 1 : 0; }
 	void SetEnableOutline(bool isEnable) { enableOutline_ = isEnable; }
 
 	// getter

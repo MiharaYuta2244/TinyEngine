@@ -12,7 +12,8 @@ struct Material
     int enableNoise;
     int enableLaser;
     float shotProgress;
-    float2 padding;
+    int enableWallPattern;
+    float padding;
 };
 
 struct DirectionalLight
@@ -82,6 +83,43 @@ float random(float2 p)
     return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
 }
 
+// 符号付き距離でパネルの境界をアンチエイリアスする
+float WallPatternMask(float distance, float pixelWidth)
+{
+    return 1.0f - smoothstep(-pixelWidth, pixelWidth, distance);
+}
+
+float3 DrawWallPattern(float3 position, float3 normal, float3 baseColor)
+{
+    // 側面に沿った横方向と高さを使用し、壁の拡縮で模様が伸びないようにする
+    float3 horizontal = cross(float3(0.0f, 1.0f, 0.0f), normal);
+    float sideWeight = saturate(length(horizontal));
+    horizontal /= max(sideWeight, 0.001f);
+    float2 wallUV = float2(dot(position, horizontal), position.y);
+    if (sideWeight < 0.001f)
+    {
+        wallUV = position.xz;
+    }
+
+    const float2 panelSize = float2(5.0f, 3.0f);
+    float2 pixelSize = fwidth(wallUV) * 0.5f;
+    float pixelWidth = max(max(pixelSize.x, pixelSize.y), 0.001f);
+    float row = floor(wallUV.y / panelSize.y);
+    wallUV.x += frac(row * 0.5f) * panelSize.x;
+    float column = floor(wallUV.x / panelSize.x);
+    float2 panel = frac(wallUV / panelSize) * panelSize;
+    float2 edge = min(panel, panelSize - panel);
+    float inset = min(edge.x, edge.y);
+    float seam = WallPatternMask(inset - 0.045f, pixelWidth);
+    float bevel = WallPatternMask(inset - 0.14f, pixelWidth) - seam;
+    float detail = 1.0f - smoothstep(0.08f, 0.3f, pixelWidth);
+
+    float panelVariation = 0.9f + 0.20f * frac(column * 0.37f + row * 0.19f);
+    float3 metal = baseColor * panelVariation * (0.93f + 0.14f * panel.y / panelSize.y);
+    metal = lerp(metal, baseColor * 0.32f, seam * detail);
+    return metal + float3(0.015f, 0.024f, 0.041f) * bevel * detail;
+}
+
 PixelShaderOutput main(VertexShaderOutput input)
 {
     float4 transformedUV = mul(float4(input.texcoord, 0.0f, 1.0f), gMaterial.uvTransform);
@@ -91,6 +129,14 @@ PixelShaderOutput main(VertexShaderOutput input)
     if (textureColor.a < 0.5)
     {
         discard;
+    }
+
+    if (gMaterial.enableWallPattern)
+    {
+        PixelShaderOutput wall;
+        wall.color = float4(DrawWallPattern(input.worldPosition, normalize(input.normal), gMaterial.color.rgb),
+                            gMaterial.color.a * textureColor.a);
+        return wall;
     }
     
     // Cameraへの方向を算出
