@@ -227,6 +227,18 @@ void Object3d::Draw() {
 	}
 }
 
+void Object3d::DrawBloomMask() {
+	if (!model_) {
+		return;
+	}
+
+	ctx_->object3dCommon->DrawSettingBloomMask();
+	auto cmd = ctx_->object3dCommon->GetDxCommon()->GetCommandList();
+	cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
+	cmd->SetGraphicsRootConstantBufferView(1, wvpResource_->GetGPUVirtualAddress());
+	model_->Draw(textureFilePath_, isSkinning_ ? &skinCluster_ : nullptr);
+}
+
 void TinyEngine::Object3d::DrawGizmo(const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, ImGuizmo::OPERATION operation, ImGuizmo::MODE mode) {
 #ifdef USE_IMGUI
 	float* v = const_cast<float*>(&viewMatrix.m[0][0]);

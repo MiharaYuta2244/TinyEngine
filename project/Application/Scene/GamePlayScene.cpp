@@ -484,6 +484,8 @@ void GamePlayScene::Draw() {
 		particle->Draw();
 	}
 
+	player_->DrawHealthBloom();
+
 	// フラッシュエフェクト描画
 	flashEffect_->Draw();
 

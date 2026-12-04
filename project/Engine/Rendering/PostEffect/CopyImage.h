@@ -27,6 +27,7 @@ enum class PostEffectType {
 	Distortion,
 	BarrelDistortion,
 	DeathEffect,
+	Bloom,
 };
 
 struct EffectMeta {
@@ -91,6 +92,7 @@ public:
 
 	// DeathEffectのIntensity設定
 	void SetDeathEffectIntensity(float intensity) { deathEffectParam_.intensity = intensity; }
+	void SetBloomColor(const Vector4& color) { bloomColor_ = color; }
 
 	// Smoothingのパラメータ設定
 	void SetSmoothingParam(const SmoothingParam& param) { smoothingParam_ = param; }
@@ -143,6 +145,7 @@ private:
 	DistortionParam distortionParam_;
 	BarrelDistortionParam BarrelDistortionParam_;
 	DeathEffectParam deathEffectParam_;
+	Vector4 bloomColor_{};
 
 	// メタデータマップ
 	std::unordered_map<PostEffectType, EffectMeta> effectMetaMap_ = {
@@ -162,6 +165,7 @@ private:
 	    {PostEffectType::Distortion,       {L"Distortion", sizeof(DistortionParam), &distortionParam_}                  },
 	    {PostEffectType::BarrelDistortion, {L"BarrelDistortion", sizeof(BarrelDistortionParam), &BarrelDistortionParam_}},
 	    {PostEffectType::DeathEffect,      {L"DeathEffect", sizeof(DeathEffectParam), &deathEffectParam_}               },
+	    {PostEffectType::Bloom,            {L"Bloom", sizeof(Vector4), &bloomColor_}                                   },
 	};
 
 	// CB

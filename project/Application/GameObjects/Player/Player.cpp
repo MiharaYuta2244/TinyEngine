@@ -1,13 +1,14 @@
 #include "Player.h"
-#include "Game/GameAudio.h"
-#include "DebugCamera.h"
-#include "GameObjects/Enemy/Weapon/EnemyBomb.h"
 #include "ColorPalette.h"
+#include "DebugCamera.h"
 #include "Effect/EffectGenerator.h"
+#include "Game/GameAudio.h"
 #include "GameObjects/Enemy/EnemyManager.h"
+#include "GameObjects/Enemy/Weapon/EnemyBomb.h"
 #include "GameObjects/PlayTestConfig.h"
 #include "MathOperator.h"
 #include "MathUtility.h"
+#include "PostEffectPipeline.h"
 #include <algorithm>
 #include <cmath>
 
@@ -28,7 +29,7 @@ Transform GetAccessoryFlightTransform(const Transform& launch, float timeRemaini
 	flight.scale = flight.scale * std::min(1.0f, timeRemaining / 0.2f);
 	return flight;
 }
-}
+} // namespace
 
 void Player::Initialize(EngineContext* ctx, TinyEngine::DecalManager* bloodDecalManager) {
 	ctx_ = ctx;
@@ -84,11 +85,13 @@ void Player::Initialize(EngineContext* ctx, TinyEngine::DecalManager* bloodDecal
 
 	// 振動マネージャーの生成
 	rumbleManager_ = std::make_unique<GameRumbleController>();
+
+	// ブルームの強度設定
+	SetBloomIntensity(0.2f);
 }
 
 void Player::Update(
-    float deltaTime, DirectInput* input, GamePad* gamePad, EnemyManager* enemyManager, const std::list<std::unique_ptr<Soap>>& soaps,
-    const std::list<std::unique_ptr<Molotov>>& molotovs,
+    float deltaTime, DirectInput* input, GamePad* gamePad, EnemyManager* enemyManager, const std::list<std::unique_ptr<Soap>>& soaps, const std::list<std::unique_ptr<Molotov>>& molotovs,
     const std::list<std::unique_ptr<Barricade>>& barricades) {
 	// RumbleManagerの初期化と更新
 	rumbleManager_->Initialize(gamePad);
@@ -278,8 +281,7 @@ void Player::UpdateHealthHat() {
 
 		if (head != skeleton.jointMap.end()) {
 			// スキニング済みの頂点と同じように、モデルのルート変換も適用する
-			auto headWorld = skeleton.joints[head->second].skeletonSpaceMatrix *
-			    skeleton.joints[skeleton.root].localMatrix * playerModel->GetWorldMatrix();
+			auto headWorld = skeleton.joints[head->second].skeletonSpaceMatrix * skeleton.joints[skeleton.root].localMatrix * playerModel->GetWorldMatrix();
 			crown = MathUtility::Transform(hat.localPosition, headWorld);
 		} else {
 			// 頭ボーンがない場合は、従来の頭上位置を基準に編集分を反映する
@@ -358,6 +360,39 @@ void Player::Draw() {
 	if (vestFlight_.timeRemaining > 0.0f) {
 		vestFlight_.render.Draw();
 	}
+}
+
+void Player::DrawHealthBloom() {
+	if (IsDead() || bloomIntensity_ <= 0.0f) {
+		return;
+	}
+
+	// HPに応じた色の変更
+	constexpr Vector3 green = {0.03f, 1.0f, 0.03f};
+	constexpr Vector3 yellow = {1.0f, 0.85f, 0.01f};
+	constexpr Vector3 red = {1.0f, 0.01f, 0.01f};
+	const float currentHP = hp_->GetCurrentHP();
+
+	Vector3 color;
+	if (currentHP >= 3.0f) {
+		color = green;
+	} else if (currentHP >= 2.0f) {
+		color = yellow;
+	} else {
+		color = red;
+	}
+
+	const Vector4 bloomParam = {color.x, color.y, color.z, bloomIntensity_};
+	ctx_->postEffectPipeline->DrawBloom(bloomParam, [this]() {
+		render_->GetObject3d()->DrawBloomMask();
+		if (HasHat()) {
+			healthHat_.worn.GetObject3d()->DrawBloomMask();
+		}
+	});
+}
+
+void Player::SetBloomIntensity(float intensity) {
+	bloomIntensity_ = std::max(0.0f, intensity);
 }
 
 bool Player::IsDead() const { return hp_->IsDead(); }
@@ -590,7 +625,7 @@ void Player::OnCollisionEnter(const CollisionEvent& event, const CollisionContex
 	// 敵の爆弾攻撃をくらったら
 	if (event.other.CompareTag(CollisionTag::EnemyBomb) && event.otherPart == CollisionPart::Explosion) {
 		const auto& bomb = static_cast<const EnemyBomb&>(event.other);
-		
+
 		// カメラのシェイク開始処理
 		if (!context.camera.GetIsShake()) {
 			context.camera.StartShake(0.1f, 0.1f);

@@ -66,7 +66,7 @@ void Framework::Initialize() {
 
 	// PostEffectPipeline
 	postEffectPipeline_ = std::make_unique<PostEffectPipeline>();
-	postEffectPipeline_->Inititlize(dxCommon_.get(), srvManager_.get(), textureManager_.get());
+	postEffectPipeline_->Inititlize(dxCommon_.get(), srvManager_.get(), textureManager_.get(), renderTexture_.get());
 	postEffectPipeline_->SetEffects({PostEffectType::FullScreen});
 
 	// FontCommon

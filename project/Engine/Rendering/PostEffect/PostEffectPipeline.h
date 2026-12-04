@@ -5,11 +5,16 @@
 #include "RenderTexture.h"
 #include "SrvManager.h"
 #include "TextureManager.h"
+#include <functional>
 #include <unordered_set>
 
 class PostEffectPipeline {
 public:
-	void Inititlize(DirectXCommon* dxCommon, SrvManager* srvManager, TextureManager* textureManager);
+	~PostEffectPipeline();
+
+	void Inititlize(DirectXCommon* dxCommon, SrvManager* srvManager, TextureManager* textureManager, RenderTexture* sceneTarget);
+
+	void DrawBloom(const Vector4& color, const std::function<void()>& drawMask);
 
 	void SetEffects(const std::vector<PostEffectType>& types);
 
@@ -27,6 +32,12 @@ private:
 	DirectXCommon* dxCommon_ = nullptr;
 	SrvManager* srvManager_ = nullptr;
 	TextureManager* textureManager_ = nullptr;
+
+	RenderTexture* sceneTarget_ = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12Resource> bloomMask_;
+	uint32_t bloomMaskRtv_ = 0;
+	uint32_t bloomMaskSrv_ = 0;
+	TinyEngine::CopyImage bloom_;
 
 	// 無効なポストエフェクト
 	std::unordered_set<PostEffectType> disabledTypes_;

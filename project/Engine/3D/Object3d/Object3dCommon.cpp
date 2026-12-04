@@ -24,6 +24,13 @@ void Object3dCommon::DrawSettingCommon(TextureManager* textureManager, bool inst
 	dxCommon_->GetCommandList()->SetGraphicsRootDescriptorTable(10, textureManager->GetSrvHandleGPU("Resources/Textures/rostock_laage_airport_4k.dds"));
 }
 
+void Object3dCommon::DrawSettingBloomMask() {
+	auto cmd = dxCommon_->GetCommandList();
+	cmd->SetGraphicsRootSignature(rootSignature_.Get());
+	cmd->SetPipelineState(bloomMaskPipelineState_.Get());
+	cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+}
+
 void Object3dCommon::DrawSettingOutline() {
 	dxCommon_->GetCommandList()->SetGraphicsRootSignature(rootSignature_.Get());
 	dxCommon_->GetCommandList()->SetPipelineState(outlinePipelineState_.Get()); // アウトライン用PSO
@@ -287,6 +294,20 @@ void Object3dCommon::CreateGraphicsPipeline() {
 	graphicsPipelineStateDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 	// 実際に生成
 	hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&graphicsPipelineStateDesc, IID_PPV_ARGS(&graphicsPipelineState_));
+	assert(SUCCEEDED(hr));
+
+	ComPtr<IDxcBlob> bloomMaskPS;
+	bloomMaskPS.Attach(DirectXUtils::CompileShader(
+	    L"Resources/Shaders/BloomMask.PS.hlsl", L"ps_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get()));
+	assert(bloomMaskPS);
+	auto bloomMaskDesc = graphicsPipelineStateDesc;
+	bloomMaskDesc.PS = {bloomMaskPS->GetBufferPointer(), bloomMaskPS->GetBufferSize()};
+	bloomMaskDesc.BlendState.RenderTarget[0].BlendEnable = false;
+
+	// 通常描画でシーン深度に残ったピクセルを発光マスクに描く
+	bloomMaskDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+	bloomMaskDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_EQUAL;
+	hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&bloomMaskDesc, IID_PPV_ARGS(&bloomMaskPipelineState_));
 	assert(SUCCEEDED(hr));
 
 	ComPtr<IDxcBlob> instancedVS;

@@ -39,6 +39,7 @@ public:
 	/// 描画関数
 	/// </summary>
 	void Draw();
+	void DrawBloomMask();
 
 	/// <summary>
 	/// ギズモの描画

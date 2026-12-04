@@ -94,6 +94,17 @@ void CopyImage::CreateGraphicsPipeline(DirectXCommon* dx) {
 		psoDesc.BlendState.RenderTarget[i].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
 	}
 
+	if (postEffectType_ == PostEffectType::Bloom) {
+		auto& blend = psoDesc.BlendState.RenderTarget[0];
+		blend.BlendEnable = true;
+		blend.SrcBlend = D3D12_BLEND_ONE;
+		blend.DestBlend = D3D12_BLEND_ONE;
+		blend.BlendOp = D3D12_BLEND_OP_ADD;
+		blend.SrcBlendAlpha = D3D12_BLEND_ZERO;
+		blend.DestBlendAlpha = D3D12_BLEND_ONE;
+		blend.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+	}
+
 	psoDesc.DepthStencilState.DepthEnable = false;
 	psoDesc.DepthStencilState.StencilEnable = false;
 

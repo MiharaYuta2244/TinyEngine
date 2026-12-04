@@ -18,6 +18,7 @@ public:
 	/// 共通描画設定
 	/// </summary>
 	void DrawSettingCommon(TextureManager* textureManager, bool instanced = false);
+	void DrawSettingBloomMask();
 
 	/// <summary>
 	/// アウトライン用の設定を適用する関数
@@ -107,6 +108,7 @@ private:
 	// Root Signature / Pipeline
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> bloomMaskPipelineState_;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> instancedPipelineState_;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> outlinePipelineState_;
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> skinningRootSignature_;

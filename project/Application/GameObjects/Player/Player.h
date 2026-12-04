@@ -44,6 +44,8 @@ public:
 
 	// 描画処理
 	void Draw();
+	void DrawHealthBloom();
+	void SetBloomIntensity(float intensity);
 
 	// 座標のGetter
 	Vector3 GetPosition() const { return transform_.translate; }
@@ -216,6 +218,9 @@ private:
 
 	// プレイヤーの生存時間
 	float aliveTImer_ = 0.0f;
+
+	// HPに応じた発光色に共通のブルーム強度
+	float bloomIntensity_ = 0.85f;
 
 	// ポイントライト調整用パラメータ
 	float pointLightHeightOffset_ = 2.0f;                // プレイヤー中心からの高さ

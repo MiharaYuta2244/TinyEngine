@@ -1,14 +1,56 @@
 #include "PostEffectPipeline.h"
+#include <d3dx12.h>
 
 using namespace TinyEngine;
 
-void PostEffectPipeline::Inititlize(DirectXCommon* dxCommon, SrvManager* srvManager, TextureManager* textureManager) {
+PostEffectPipeline::~PostEffectPipeline() {
+	if (bloomMask_) {
+		dxCommon_->FreeRTV(bloomMaskRtv_);
+		srvManager_->Free(bloomMaskSrv_);
+	}
+}
+
+void PostEffectPipeline::Inititlize(DirectXCommon* dxCommon, SrvManager* srvManager, TextureManager* textureManager, RenderTexture* sceneTarget) {
 	dxCommon_ = dxCommon;
 	srvManager_ = srvManager;
 	textureManager_ = textureManager;
+	sceneTarget_ = sceneTarget;
 
 	fallbackCopy_ = std::make_unique<TinyEngine::CopyImage>();
 	fallbackCopy_->Initialize(dxCommon_, PostEffectType::FullScreen, textureManager_);
+
+	const auto format = dxCommon_->GetRtvFormat();
+	bloomMask_ = dxCommon_->CreateRenderTextureResource(
+	    dxCommon_->GetDevice(), WinApp::kClientWidth, WinApp::kClientHeight, format, {0.0f, 0.0f, 0.0f, 0.0f});
+	bloomMaskRtv_ = dxCommon_->AllocateRTV();
+	dxCommon_->CreateRTV(bloomMask_.Get(), bloomMaskRtv_);
+	bloomMaskSrv_ = srvManager_->Allocate();
+	srvManager_->CreateSRVforTexture2D(bloomMaskSrv_, bloomMask_.Get(), format, 1);
+	bloom_.Initialize(dxCommon_, PostEffectType::Bloom, textureManager_);
+}
+
+void PostEffectPipeline::DrawBloom(const Vector4& color, const std::function<void()>& drawMask) {
+	auto cmd = dxCommon_->GetCommandList();
+	const auto maskRtv = dxCommon_->GetRTVHandle(bloomMaskRtv_);
+	const auto sceneRtv = sceneTarget_->GetRTV();
+	const auto sceneDsv = sceneTarget_->GetDSV();
+
+	auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
+	    bloomMask_.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+	cmd->ResourceBarrier(1, &barrier);
+	cmd->OMSetRenderTargets(1, &maskRtv, false, &sceneDsv);
+	const float clearColor[4] = {};
+	cmd->ClearRenderTargetView(maskRtv, clearColor, 0, nullptr);
+	drawMask();
+
+	cmd->OMSetRenderTargets(1, &sceneRtv, false, nullptr);
+	barrier = CD3DX12_RESOURCE_BARRIER::Transition(
+	    bloomMask_.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+	cmd->ResourceBarrier(1, &barrier);
+	bloom_.SetBloomColor(color);
+	bloom_.Draw(dxCommon_, srvManager_, bloomMaskSrv_, 0);
+
+	cmd->OMSetRenderTargets(1, &sceneRtv, false, &sceneDsv);
 }
 
 void PostEffectPipeline::SetEffects(const std::vector<PostEffectType>& types) {

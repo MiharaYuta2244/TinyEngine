@@ -13,6 +13,8 @@ public:
 
 	uint32_t GetSRVIndexColor() const { return srvIndexColor_; }
 	uint32_t GetSRVIndexDepth() const { return srvIndexDepth_; }
+	D3D12_CPU_DESCRIPTOR_HANDLE GetRTV() const { return rtvHandle_; }
+	D3D12_CPU_DESCRIPTOR_HANDLE GetDSV() const { return dsvHandle_; }
 
 private:
 	DirectXCommon* dxCommon_ = nullptr;
