@@ -14,6 +14,9 @@ constexpr float kGripHeight = 1.44f;
 constexpr float kGripDepth = 2.0f;
 constexpr float kThrowSpeed = 30.0f;
 constexpr float kThrowRange = 24.0f;
+constexpr float kDroppedLifetime = 2.0f;
+constexpr float kDroppedBlinkDuration = 1.0f;
+constexpr float kDroppedBlinkPeriod = 0.25f;
 
 Vector3 GetGripOffset(const Transform& pose, float side) {
 	auto matrix = MathUtility::MakeAffineMatrix(pose.scale, pose.rotate, Vector3{});
@@ -57,12 +60,21 @@ void Barricade::Update(float deltaTime) {
 		throwDistanceLeft_ -= step;
 		render_->Update(shieldPose_);
 	} else if (state_ == State::Dropped) {
+		droppedTime_ += deltaTime;
 		// 落下位置を保ったまま、現在のカメラで描画行列を更新する
 		render_->Update(shieldPose_);
 	}
 
 	// ギズモ用当たり判定更新
 	UpdateAABBForGizmo();
+}
+
+bool Barricade::IsExpired() const {
+	if(state_ == State::Dropped && droppedTime_ >= kDroppedLifetime){
+		return true;
+	}
+
+	return false;
 }
 
 bool Barricade::CheckBeamHit(const Segment& segment, float& hitTime) const {
@@ -168,12 +180,20 @@ void Barricade::LandThrow(float hitTime) {
 
 void Barricade::DropShield() {
 	state_ = State::Dropped;
+	droppedTime_ = 0.0f;
 	shieldPose_.translate.y -= 0.8f;
 	shieldPose_.rotate.x = std::numbers::pi_v<float> / 2.0f;
 	render_->Update(shieldPose_);
 }
 
 void Barricade::Draw() {
+	if (state_ == State::Dropped) {
+		const float blinkTime = droppedTime_ - (kDroppedLifetime - kDroppedBlinkDuration);
+		if (blinkTime >= 0.0f && std::fmod(blinkTime, kDroppedBlinkPeriod) < kDroppedBlinkPeriod * 0.5f) {
+			return;
+		}
+	}
+
 	outline_.Apply(*render_, CanGrab() || IsPulling());
 
 	// 描画

@@ -20,6 +20,7 @@ public:
 
 	// 更新処理
 	void Update(float deltaTime);
+	bool IsExpired() const;
 
 	// 描画処理
 	void Draw() override;
@@ -67,6 +68,7 @@ private:
 	Transform shieldPose_{{1.0f, 1.25f, 0.18f}, {}, {}};
 	Vector2 throwDirection_{};
 	float throwDistanceLeft_ = 0.0f;
+	float droppedTime_ = 0.0f;
 	Segment throwStep_{};
 	AABB collision_{}; // 当たり判定
 	const Model* model_ = nullptr;

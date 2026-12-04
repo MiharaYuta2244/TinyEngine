@@ -180,6 +180,7 @@ bool Stage::LoadGoalPosition(Vector3& position) const {
 void Stage::Update(float deltaTime, const Vector3& playerPos, Camera* camera) {
 	wallManager_->Update(deltaTime);
 	barricadeManager_->Update(deltaTime);
+	barricadeManager_->RemoveObjectsIf([](const Barricade& barricade) { return barricade.IsExpired(); });
 	doorManager_->Update(deltaTime, playerPos);
 	glassManager_->Update();
 	glassShardScatter_->Update(deltaTime);
