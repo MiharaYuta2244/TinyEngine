@@ -25,6 +25,7 @@ public:
 	bool CanGrab() const override { return !inFlight_ && !broken_; }
 	void Grab() override {}
 	void Throw(const Vector3& direction) override;
+	float GetThrowRange() const;
 
 	bool IsInFlight() const { return inFlight_; }
 	bool CheckThrowHit(const AABB& obstacle, float& time) const;
@@ -39,12 +40,18 @@ public:
 
 private:
 	void Ignite();
+	float GetThrowStartHeight() const;
+	static float GetTimeToGround(float height, float verticalSpeed);
 
 private:
 	// アウトライン
 	InteractionOutline outline_;
 
 	static constexpr float kGroundY = 0.0f;
+	static constexpr float kThrowSpeed = 16.0f;
+	static constexpr float kThrowVerticalSpeed = 8.0f;
+	static constexpr float kThrowHeightOffset = 0.8f;
+	static constexpr float kGravity = 22.0f;
 	static constexpr float kFireRadius = 4.0f;
 	static constexpr float kFireDuration = 5.0f;
 	static constexpr float kDamageDelay = 1.0f;

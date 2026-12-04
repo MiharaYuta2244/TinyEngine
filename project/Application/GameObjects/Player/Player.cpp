@@ -598,18 +598,18 @@ void Player::DrawImGui() {
 }
 
 void Player::UpdateThrowPreview(float deltaTime) {
-	Vector3 pos{};
-	float power = 0.0f;
-	float friction = 1.0f;
-
-	// 何も掴んでいなければプレビューを表示しない
-	if (!grab_->GetPreviewParams(enableAttack_, pos, power, friction)) {
+	if (hp_->IsDead()) {
 		throwPreview_->Hide();
 		return;
 	}
 
-	// 軌道プレビューの更新
-	throwPreview_->Update(deltaTime, pos, lastMoveDirection_, power, friction);
+	const auto preview = grab_->GetPreviewParams(transform_.translate, enableAttack_);
+	if (!preview) {
+		throwPreview_->Hide();
+		return;
+	}
+
+	throwPreview_->Update(deltaTime, preview->position, lastMoveDirection_, preview->power, preview->friction, preview->travelDistance);
 }
 
 void Player::OnCollisionEnter(const CollisionEvent& event, const CollisionContext& context) {

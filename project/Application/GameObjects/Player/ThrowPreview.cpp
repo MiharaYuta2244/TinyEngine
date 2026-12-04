@@ -8,18 +8,21 @@ using namespace TinyEngine;
 void ThrowPreview::Initialize(DecalManager* decalManager) {
 	const Vector3 flatRotate = {std::numbers::pi_v<float> / 2.0f, 0.0f, 0.0f};
 
+	const Vector3 position = {0.0f, kHiddenY, 0.0f};
+	const Vector3 scale = {0.15f, 0.15f, 1.0f};
+	const Vector4 color = {color_.x, color_.y, color_.z, 0.0f};
+
 	for (auto& decal : decals_) {
 		// 描画順を100にして、他のデカールより手前に出す
-		decal = decalManager->AddDecal("white.png", {0.0f, kHiddenY, 0.0f}, flatRotate, {0.15f, 0.15f, 1.0f}, {color_.x, color_.y, color_.z, 0.0f}, 0.0f, 0.0f, 100);
+		decal = decalManager->AddDecal("Shard.png", position, flatRotate, scale, color, 0.0f, 0.0f, 100);
 	}
 
 	scrollOffset_ = 0.0f;
 }
 
 void ThrowPreview::Hide() {
-	for (auto& decal : decals_) {
+	for (auto* decal : decals_) {
 		if (decal) {
-			// 透明＆画面外に
 			decal->color.w = 0.0f;
 			decal->transform.translate.y = kHiddenY;
 		}
@@ -29,7 +32,7 @@ void ThrowPreview::Hide() {
 	scrollOffset_ = 0.0f;
 }
 
-void ThrowPreview::Update(float deltaTime, const Vector3& startPos, const Vector2& dir, float power, float friction) {
+void ThrowPreview::Update(float deltaTime, const Vector3& startPos, const Vector2& dir, float power, float friction, std::optional<float> travelDistance) {
 	// 方向の正規化
 	float dirLen = std::sqrt(dir.x * dir.x + dir.y * dir.y);
 	if (dirLen < 0.0001f) {
@@ -39,16 +42,14 @@ void ThrowPreview::Update(float deltaTime, const Vector3& startPos, const Vector
 
 	Vector2 nd = {dir.x / dirLen, dir.y / dirLen};
 
-	// 軌道シミュレーション
-	std::vector<Vector3> points = SimulateTrajectory(startPos, {nd.x * power, nd.y * power}, friction);
-	if (points.empty()) {
-		Hide();
-		return;
-	}
-
-	// 各点の累積距離
+	// 飛距離が決まっている場合は地面に投影した直線、滑る場合は減速する軌道を使う
+	std::vector<Vector3> points;
 	std::vector<float> distances;
-	float totalDistance = BuildAccumulatedDistances(points, distances);
+	float totalDistance = travelDistance.value_or(0.0f);
+	if (!travelDistance) {
+		points = SimulateTrajectory(startPos, {nd.x * power, nd.y * power}, friction);
+		totalDistance = BuildAccumulatedDistances(points, distances);
+	}
 	if (totalDistance <= 0.0001f) {
 		Hide();
 		return;
@@ -58,22 +59,30 @@ void ThrowPreview::Update(float deltaTime, const Vector3& startPos, const Vector
 	scrollOffset_ += scrollSpeed_ * deltaTime;
 	scrollOffset_ = std::fmod(scrollOffset_, totalDistance);
 
-	// 各ドットを配置
+	// Shard.pngの先端（ローカル+Y）を地面に沿わせ、プレイヤーの前方へ向ける
+	const float yaw = std::atan2(nd.x, nd.y);
+	const Vector3 rotation = {std::numbers::pi_v<float> / 2.0f, yaw, 0.0f};
+
+	// 各デカールを配置
 	for (int i = 0; i < kDotCount; ++i) {
+		auto& decal = *decals_[i];
+
 		// 等間隔に並べた基準位置+スクロール分
 		float baseDist = totalDistance * (static_cast<float>(i) / static_cast<float>(kDotCount - 1));
 		float targetDist = std::fmod(baseDist + scrollOffset_, totalDistance);
 
-		Vector3 dotPos = SampleTrajectory(points, distances, targetDist);
+		Vector3 dotPos = travelDistance ? Vector3{startPos.x + nd.x * targetDist, startPos.y, startPos.z + nd.y * targetDist}
+		                                : SampleTrajectory(points, distances, targetDist);
 		dotPos.y = kDotHeight;
-		decals_[i]->transform.translate = dotPos;
+		decal.transform.translate = dotPos;
+		decal.transform.rotate = rotation;
 
 		// 先頭ほど大きく、後ろほど小さく
 		float sizeT = targetDist / totalDistance;
 		float dotScale = MathUtility::Lerp(kMaxDotScale, kMinDotScale, sizeT);
-		decals_[i]->transform.scale = {dotScale, dotScale, 1.0f};
+		decal.transform.scale = {dotScale, dotScale * kShardLengthScale, 1.0f};
 
-		decals_[i]->color = color_;
+		decal.color = color_;
 	}
 }
 

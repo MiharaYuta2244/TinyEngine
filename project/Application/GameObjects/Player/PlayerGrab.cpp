@@ -282,20 +282,22 @@ void PlayerGrab::ReleaseEnemyByGuard() {
 	}
 }
 
-bool PlayerGrab::GetPreviewParams(bool enableAttack, Vector3& outPos, float& outPower, float& outFriction) const {
+std::optional<PlayerGrab::PreviewParams> PlayerGrab::GetPreviewParams(const Vector3& playerPos, bool enableAttack) const {
+	if (IsHoldingShield()) {
+		return PreviewParams{.position = playerPos, .travelDistance = Barricade::GetThrowRange()};
+	}
+
+	if (const auto* molotov = dynamic_cast<const Molotov*>(heldItem_)) {
+		return PreviewParams{.position = molotov->GetPos(), .travelDistance = molotov->GetThrowRange()};
+	}
+
 	if (const auto* soap = dynamic_cast<const Soap*>(heldItem_)) {
-		outPos = soap->GetPos();
-		outPower = soap->GetThrowSpeed();
-		outFriction = soap->GetFriction();
-		return true;
+		return PreviewParams{.position = soap->GetPos(), .power = soap->GetThrowSpeed(), .friction = soap->GetFriction()};
 	}
 
 	if (heldEnemy_ && enableAttack) {
-		outPos = heldEnemy_->GetPos();
-		outPower = heldEnemy_->GetKnockBackPower();
-		outFriction = heldEnemy_->GetKnockBackFriction();
-		return true;
+		return PreviewParams{.position = heldEnemy_->GetPos(), .power = heldEnemy_->GetKnockBackPower(), .friction = heldEnemy_->GetKnockBackFriction()};
 	}
 
-	return false;
+	return std::nullopt;
 }

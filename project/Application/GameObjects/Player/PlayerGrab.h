@@ -3,6 +3,7 @@
 #include "Vector3.h"
 #include <list>
 #include <memory>
+#include <optional>
 
 class Enemy;
 class EnemyManager;
@@ -62,7 +63,13 @@ public:
 	void ReleaseEnemyByGuard();
 
 	// 投げ軌道プレビューに必要な物理パラメータを取得する
-	bool GetPreviewParams(bool enableAttack, Vector3& outPos, float& outPower, float& outFriction) const;
+	struct PreviewParams {
+		Vector3 position{};
+		float power = 0.0f;
+		float friction = 0.0f;
+		std::optional<float> travelDistance;
+	};
+	std::optional<PreviewParams> GetPreviewParams(const Vector3& playerPos, bool enableAttack) const;
 
 	// 何かを掴んでいるか
 	bool IsHolding() const { return heldEnemy_ != nullptr || heldItem_ != nullptr || IsHoldingBarricade(); }

@@ -13,7 +13,6 @@ constexpr float kPullTravel = 0.5f;
 constexpr float kGripHeight = 1.44f;
 constexpr float kGripDepth = 2.0f;
 constexpr float kThrowSpeed = 30.0f;
-constexpr float kThrowRange = 24.0f;
 constexpr float kDroppedLifetime = 2.0f;
 constexpr float kDroppedBlinkDuration = 1.0f;
 constexpr float kDroppedBlinkPeriod = 0.25f;

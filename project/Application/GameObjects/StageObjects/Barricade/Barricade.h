@@ -45,6 +45,7 @@ public:
 	void Release();
 
 	void Throw(const Vector3& playerPos, const Vector2& forward, float yaw);
+	static constexpr float GetThrowRange() { return kThrowRange; }
 	bool IsThrown() const { return state_ == State::Thrown; }
 	bool HasReachedThrowRange() const { return throwDistanceLeft_ <= 0.0f; }
 	bool CheckThrowHit(const AABB& target, float& hitTime) const;
@@ -61,6 +62,7 @@ private:
 	void DropShield();
 
 private:
+	static constexpr float kThrowRange = 24.0f;
 	State state_ = State::Attached;
 	Vector2 pullDirection_{};
 	float gripSide_ = 1.0f;

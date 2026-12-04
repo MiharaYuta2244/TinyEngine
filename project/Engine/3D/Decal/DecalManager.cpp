@@ -42,12 +42,14 @@ void DecalManager::Initialize(EngineContext* ctx) {
 
 DecalManager::DecalData* DecalManager::AddDecal(
     const std::string& texturePath, const Vector3& position, const Vector3& rotation, const Vector3& scale, const Vector4& color, float lifeTime, float fadeTime, int drawOrder) {
-	std::string fullPath = "Resources/Textures/" + texturePath;
+	const auto groupKey = std::make_pair(drawOrder, "Resources/Textures/" + texturePath);
 	ctx_->textureManager->LoadTexture(texturePath);
 
 	// グループが存在しない場合は新規作成し、個別のGPUバッファとSRVを確保する
-	if (decalGroups_.find(fullPath) == decalGroups_.end()) {
-		auto group = std::make_unique<DecalGroup>();
+	auto [groupIt, inserted] = decalGroups_.try_emplace(groupKey);
+	auto& group = groupIt->second;
+	if (inserted) {
+		group = std::make_unique<DecalGroup>();
 		group->decalList.reserve(kNumMaxInstance);
 
 		group->instancingResource = DirectXUtils::CreateBufferResource(ctx_->particleCommon->GetDxCommon()->GetDevice(), sizeof(DecalForGPU) * kNumMaxInstance);
@@ -65,10 +67,7 @@ DecalManager::DecalData* DecalManager::AddDecal(
 
 		group->instancingSrvHandleCPU = ctx_->srvManager->GetCPUDescriptorHandle(group->srvIndex);
 		group->instancingSrvHandleGPU = ctx_->srvManager->GetGPUDescriptorHandle(group->srvIndex);
-		group->drawOrder = drawOrder;
 		ctx_->particleCommon->GetDxCommon()->GetDevice()->CreateShaderResourceView(group->instancingResource.Get(), &srvDesc, group->instancingSrvHandleCPU);
-
-		decalGroups_[fullPath] = std::move(group);
 	}
 
 	DecalData newData;
@@ -80,7 +79,6 @@ DecalManager::DecalData* DecalManager::AddDecal(
 	newData.baseAlpha = color.w;
 	newData.elapsed = 0.0f;
 
-	auto& group = decalGroups_[fullPath];
 	DecalData* createdDecal = nullptr;
 
 	// グループごとのリングバッファ形式で追加・上書き
@@ -148,19 +146,7 @@ void DecalManager::Draw() {
 	// VertexBufferViewを設定
 	commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
 
-	// 描画順のソート
-	std::vector<std::pair<const std::string*, DecalGroup*>> sorted;
-	sorted.reserve(decalGroups_.size());
-	for (auto& pair : decalGroups_) {
-		sorted.emplace_back(&pair.first, pair.second.get());
-	}
-	std::sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) {
-		if (a.second->drawOrder != b.second->drawOrder)
-			return a.second->drawOrder < b.second->drawOrder;
-		return *a.first < *b.first;
-	});
-
-	for (auto& [path, group] : sorted) {
+	for (const auto& [groupKey, group] : decalGroups_) {
 		uint32_t numInstance = static_cast<uint32_t>(group->decalList.size());
 		if (numInstance == 0)
 			continue;
@@ -169,7 +155,7 @@ void DecalManager::Draw() {
 		commandList->SetGraphicsRootDescriptorTable(1, group->instancingSrvHandleGPU);
 
 		// ピクセルシェーダー用テクスチャの設定
-		commandList->SetGraphicsRootDescriptorTable(2, ctx_->textureManager->GetSrvHandleGPU(*path));
+		commandList->SetGraphicsRootDescriptorTable(2, ctx_->textureManager->GetSrvHandleGPU(groupKey.second));
 
 		// 描画
 		commandList->DrawInstanced(UINT(modelData_.vertices.size()), numInstance, 0, 0);

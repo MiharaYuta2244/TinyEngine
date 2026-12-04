@@ -23,23 +23,32 @@ void Molotov::Throw(const Vector3& direction) {
 		return;
 	}
 
-	constexpr float horizontalSpeed = 16.0f;
-	velocity_ = MathUtility::Normalize(direction) * horizontalSpeed;
-	velocity_.y = 8.0f;
-	transform_.translate.y = std::max(transform_.translate.y, kGroundY) + 0.8f;
+	velocity_ = MathUtility::Normalize(direction) * kThrowSpeed;
+	velocity_.y = kThrowVerticalSpeed;
+	transform_.translate.y = GetThrowStartHeight();
 	inFlight_ = true;
+}
+
+float Molotov::GetThrowRange() const {
+	return kThrowSpeed * GetTimeToGround(GetThrowStartHeight() - kGroundY, kThrowVerticalSpeed);
+}
+
+float Molotov::GetThrowStartHeight() const {
+	return std::max(transform_.translate.y, kGroundY) + kThrowHeightOffset;
+}
+
+float Molotov::GetTimeToGround(float height, float verticalSpeed) {
+	return (verticalSpeed + std::sqrt(verticalSpeed * verticalSpeed + 2.0f * kGravity * height)) / kGravity;
 }
 
 void Molotov::Update(float deltaTime) {
 	if (inFlight_) {
-		constexpr float gravity = 22.0f;
-		const float height = transform_.translate.y - kGroundY;
-		const float timeToGround = (velocity_.y + std::sqrt(velocity_.y * velocity_.y + 2.0f * gravity * height)) / gravity;
+		const float timeToGround = GetTimeToGround(transform_.translate.y - kGroundY, velocity_.y);
 		const float step = std::min(deltaTime, timeToGround);
 		previousPos_ = transform_.translate;
 		transform_.translate += velocity_ * step;
-		transform_.translate.y -= 0.5f * gravity * step * step;
-		velocity_.y -= gravity * step;
+		transform_.translate.y -= 0.5f * kGravity * step * step;
+		velocity_.y -= kGravity * step;
 		transform_.rotate.x += 8.0f * step;
 		grounded_ = deltaTime >= timeToGround;
 		if (grounded_) {

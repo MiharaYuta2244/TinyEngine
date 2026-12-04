@@ -6,7 +6,9 @@
 #include "ParticleMaterial.h"
 #include "Transform.h"
 #include <d3d12.h>
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 #include <wrl.h>
 
@@ -91,9 +93,8 @@ private:
 	uint32_t decalIndex_ = 0;          // リングバッファ用のインデックス
 	uint32_t numInstance_ = 0;         // 現在の描画数
 
-	// テクスチャごとの管理グループ
+	// 描画順とテクスチャごとの管理グループ
 	struct DecalGroup {
-		int drawOrder = 0; // 描画優先度（小さいほど奥に描画）
 		std::vector<DecalData> decalList;
 		uint32_t decalIndex = 0;
 
@@ -104,8 +105,8 @@ private:
 		D3D12_GPU_DESCRIPTOR_HANDLE instancingSrvHandleGPU{};
 	};
 
-	// テクスチャパスをキーにしたグループのマップ
-	std::unordered_map<std::string, std::unique_ptr<DecalGroup>> decalGroups_;
+	// 描画順が同じグループはテクスチャパス順に並ぶ
+	std::map<std::pair<int, std::string>, std::unique_ptr<DecalGroup>> decalGroups_;
 
 	Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
 	ParticleMaterial* materialData_ = nullptr;
