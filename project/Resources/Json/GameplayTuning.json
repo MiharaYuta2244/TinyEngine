@@ -1,0 +1,14 @@
+{
+    "player": {
+        "walkSpeed": 7.0,
+        "runSpeed": 9.0,
+        "dashSpeed": 11.0,
+        "grabRange": 3.5,
+        "holdOffset": 1.5
+    },
+    "enemy": {
+        "aimSpreadDegrees": 12.0,
+        "heldShotDelay": 0.9,
+        "thrownHitboxScale": 1.25
+    }
+}

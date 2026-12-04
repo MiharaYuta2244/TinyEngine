@@ -108,7 +108,4 @@ private:
 
 	Enemy* nearEnemy_ = nullptr; // 今フレーム掴める敵
 	ThrowableItem* nearItem_ = nullptr;   // 今フレーム掴める投擲アイテム
-
-	float grabRange_ = 3.0f;  // 掴める距離
-	float holdOffset_ = 1.5f; // 掴んでいる間、プレイヤーの前方に置く距離
 };

@@ -23,9 +23,4 @@ private:
 
 	// 移動速度
 	Vector2 velocity_ = {0.0f, 0.0f};
-
-	// スティックの倒し具合に応じた3段階の最大速度
-	float maxSpeedWalk_ = 7.0f;  // 小さく倒した時
-	float maxSpeedRun_ = 9.0f;   // 中くらい倒した時
-	float maxSpeedDash_ = 11.0f; // 最大まで倒した時
 };

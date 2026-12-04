@@ -1,4 +1,5 @@
 #include "Enemy.h"
+#include "Utility/GameplayTuning.h"
 #include "Game/GameAudio.h"
 #include "EffectLibrary.h"
 #include "MathOperator.h"
@@ -300,6 +301,17 @@ void Enemy::UpdateCollision() {
 	Vector3 pos = transform_.translate;
 	bodyCol_.max = {pos.x + 0.5f, pos.y + 0.5f, pos.z + 0.5f};
 	bodyCol_.min = {pos.x - 0.5f, pos.y - 0.5f, pos.z - 0.5f};
+}
+
+AABB Enemy::GetImpactBounds() const {
+	AABB bounds = GetBodyCol();
+	if (IsKnockBack()) {
+		const float extraScale = (GameplayTuning::Get().enemy.thrownHitboxScale - 1.0f) * 0.5f;
+		const Vector3 padding{(bounds.max.x - bounds.min.x) * extraScale, 0.0f, (bounds.max.z - bounds.min.z) * extraScale};
+		bounds.min -= padding;
+		bounds.max += padding;
+	}
+	return bounds;
 }
 
 void Enemy::GenerateExMark() {

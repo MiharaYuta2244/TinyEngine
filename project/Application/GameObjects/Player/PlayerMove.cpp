@@ -1,10 +1,7 @@
 #include "PlayerMove.h"
+#include "Utility/GameplayTuning.h"
 #include <cmath>
 #include <numbers>
-
-#ifdef USE_IMGUI
-#include "imgui.h"
-#endif
 
 void PlayerMove::Update(Transform* transform, Vector2 inputDir, Vector2 aimDir, float deltaTime, float speedMultiplier, bool isHoldingEnemy) {
 	Vector3& rotate = transform->rotate;
@@ -18,13 +15,14 @@ void PlayerMove::Update(Transform* transform, Vector2 inputDir, Vector2 aimDir, 
 	bool hasAimInput = (aimLength > 0.1f);
 
 	// 移動速度の計算
+	const auto& tuning = GameplayTuning::Get().player;
 	float moveSpeed = 0.0f;
 	if (inputLength > 0.8f) {
-		moveSpeed = maxSpeedDash_;
+		moveSpeed = tuning.dashSpeed;
 	} else if (inputLength > 0.4f) {
-		moveSpeed = maxSpeedRun_;
+		moveSpeed = tuning.runSpeed;
 	} else if (hasInput) {
-		moveSpeed = maxSpeedWalk_;
+		moveSpeed = tuning.walkSpeed;
 	}
 
 	// 入力方向をそのフレームの移動速度に反映する
@@ -70,12 +68,4 @@ void PlayerMove::Update(Transform* transform, Vector2 inputDir, Vector2 aimDir, 
 	// 位置更新
 	transform->translate.x += velocity_.x * deltaTime;
 	transform->translate.z += velocity_.y * deltaTime;
-
-#ifdef USE_IMGUI
-	ImGui::Begin("SpeedParam");
-	ImGui::DragFloat("Walk", &maxSpeedWalk_, 0.01f);
-	ImGui::DragFloat("Run", &maxSpeedRun_, 0.01f);
-	ImGui::DragFloat("Dash", &maxSpeedDash_, 0.01f);
-	ImGui::End();
-#endif
 }

@@ -53,6 +53,7 @@ public:
 
 	// 敵の当たり判定
 	AABB GetBodyCol() const { return bodyCol_; }
+	AABB GetImpactBounds() const;
 
 	// 敵の座標Getter
 	const Vector3& GetPos() { return transform_.translate; }

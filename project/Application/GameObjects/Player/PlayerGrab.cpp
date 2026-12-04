@@ -6,6 +6,7 @@
 #include "GameObjects/StageObjects/Barricade/Barricade.h"
 #include "MathOperator.h"
 #include "MathUtility.h"
+#include "Utility/GameplayTuning.h"
 #include <cfloat>
 #include <algorithm>
 #include <cmath>
@@ -47,9 +48,10 @@ PlayerGrab::Result PlayerGrab::Update(
 
 	const float nearestTarget = FindTargets(ctx, enemyManager, soaps, molotovs);
 	if (!IsHolding() && input.grabPressed) {
-		float nearest = std::min(nearestTarget, grabRange_);
+		const float grabRange = GameplayTuning::Get().player.grabRange;
+		float nearest = std::min(nearestTarget, grabRange);
 		for (const auto& barricade : barricades) {
-			if (!barricade->CanGrab() || std::abs(barricade->GetCollision().min.y - ctx.position.y) > grabRange_) {
+			if (!barricade->CanGrab() || std::abs(barricade->GetCollision().min.y - ctx.position.y) > grabRange) {
 				continue;
 			}
 			const float distance = MathUtility::Length(barricade->GetGrabOffset(ctx.position));
@@ -77,10 +79,11 @@ PlayerGrab::Result PlayerGrab::Update(
 float PlayerGrab::FindTargets(const Context& ctx, EnemyManager* enemyManager, const std::list<std::unique_ptr<Soap>>& soaps, const std::list<std::unique_ptr<Molotov>>& molotovs) {
 	nearEnemy_ = nullptr;
 	nearItem_ = nullptr;
+	const float grabRange = GameplayTuning::Get().player.grabRange;
 
 	// 何かを掴んでいる間は新しいターゲットを探さない
 	if (IsHolding()) {
-		return grabRange_;
+		return grabRange;
 	}
 
 	// 一番近い敵(3D距離)
@@ -91,7 +94,7 @@ float PlayerGrab::FindTargets(const Context& ctx, EnemyManager* enemyManager, co
 		}
 
 		float dist = MathUtility::Length(enemy->GetPos() - ctx.position);
-		if (dist < enemyMinDist && dist < grabRange_) {
+		if (dist < enemyMinDist && dist < grabRange) {
 			enemyMinDist = dist;
 			nearEnemy_ = enemy.get();
 		}
@@ -106,7 +109,7 @@ float PlayerGrab::FindTargets(const Context& ctx, EnemyManager* enemyManager, co
 			Vector3 diff = item->GetPos() - ctx.position;
 			diff.y = 0.0f;
 			const float distance = MathUtility::Length(diff);
-			if (distance < itemMinDist && distance < grabRange_) {
+			if (distance < itemMinDist && distance < grabRange) {
 				itemMinDist = distance;
 				nearItem_ = item.get();
 			}
@@ -187,9 +190,10 @@ void PlayerGrab::UpdateItem(const Input& input, const Context& ctx, Result& resu
 			result.stopMovement = true;
 		} else if (input.grabHeld) {
 			// 掴んでいる間はプレイヤーの前方に固定
+			const float holdOffset = GameplayTuning::Get().player.holdOffset;
 			Vector3 holdPos = heldItem_->GetPos();
-			holdPos.x = ctx.position.x + forward.x * holdOffset_;
-			holdPos.z = ctx.position.z + forward.z * holdOffset_;
+			holdPos.x = ctx.position.x + forward.x * holdOffset;
+			holdPos.z = ctx.position.z + forward.z * holdOffset;
 			heldItem_->SetPos(holdPos);
 		} else {
 			// 掴みボタンを離したらその場に置く
@@ -208,6 +212,7 @@ void PlayerGrab::TryGrabEnemy(const Input& input, const Context& ctx, Result& re
 	}
 
 	heldEnemy_ = nearEnemy_;
+	heldEnemy_->StopKnockback();
 	heldEnemy_->SetEnableAI(false);
 	heldEnemy_->SetShotHoldState(true);
 	heldEnemy_->SetAIState(EnemyAI::State::Hold);
@@ -230,7 +235,8 @@ void PlayerGrab::UpdateHeldEnemy(const Input& input, const Context& ctx) {
 
 	if (input.grabHeld) {
 		// 掴んでいる間はプレイヤーの前方に敵を固定
-		Vector3 holdPos = {ctx.position.x + ctx.forward.x * holdOffset_, ctx.position.y, ctx.position.z + ctx.forward.y * holdOffset_};
+		const float holdOffset = GameplayTuning::Get().player.holdOffset;
+		Vector3 holdPos = {ctx.position.x + ctx.forward.x * holdOffset, ctx.position.y, ctx.position.z + ctx.forward.y * holdOffset};
 		heldEnemy_->SetPos(holdPos);
 		heldEnemy_->SetRotate(ctx.rotate);
 	} else if (input.grabReleased) {

@@ -6,6 +6,7 @@
 #include "MathOperator.h"
 #include "MathUtility.h"
 #include "Random.h"
+#include "Utility/GameplayTuning.h"
 #include <cmath>
 #include <numbers>
 
@@ -295,6 +296,8 @@ void EnemyAI::UpdateVigilance(
 	float distSq = toTarget.x * toTarget.x + toTarget.z * toTarget.z;
 }
 
+float EnemyAI::GetHoldChargeTime() const { return GameplayTuning::Get().enemy.heldShotDelay; }
+
 void EnemyAI::UpdateHold(float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons) {
 	if (!isShotHoldState_ || hasShotInHold_)
 		return;
@@ -472,8 +475,13 @@ std::optional<Vector3> EnemyAI::FirePendingShot(const Vector3& muzzle, std::uint
 
 	// 通常時も掴まれているときと同じく、銃口の高さで水平に撃つ
 	aim.y = 0.0f;
-	const float yaw = transform_->rotate.y;
-	shot.beamDirection = MathUtility::LengthSquared(aim) > 1e-6f ? MathUtility::Normalize(aim) : Vector3{std::sin(yaw), 0.0f, std::cos(yaw)};
+	float yaw = MathUtility::LengthSquared(aim) > 1e-6f ? std::atan2(aim.x, aim.z) : transform_->rotate.y;
+	if (aimPendingShotAtTarget_) {
+		// 通常射撃にだけ照準のばらつきを加える
+		const float spread = GameplayTuning::Get().enemy.aimSpreadDegrees;
+		yaw += MathUtility::DegreeToRadian(RandomUtils::RangeFloat(-spread, spread));
+	}
+	shot.beamDirection = {std::sin(yaw), 0.0f, std::cos(yaw)};
 	behavior_->Shot(shot);
 	return shot.beamDirection;
 }

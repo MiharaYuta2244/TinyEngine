@@ -49,6 +49,7 @@ public:
 		isShotHoldState_ = isShotHoldState;
 		if (isShotHoldState) {
 			// 掴み直した時に状態を初期化する
+			hasShotInHold_ = false;
 			isHoldBursting_ = false;
 			holdBurstElapsed_ = 0.0f;
 			holdBurstShotTimer_ = 0.0f;
@@ -79,7 +80,7 @@ public:
 	float GetShotTimer() const { return shotTimer_; }
 
 	// ホールド時のチャージ時間
-	float GetHoldChargeTime() const { return shotIntervalHold_ * shotTimerMultiPlier_; }
+	float GetHoldChargeTime() const;
 
 	// 弾のインターバルGetter
 	float GetShotInterval() const {
@@ -155,12 +156,10 @@ private:
 	// 射撃用パラメータ
 	float shotTimer_ = 0.0f;          // 射撃までの残り時間タイマー
 	float shotIntervalNormal_ = 1.5f; // 射撃間隔(通常時)
-	float shotIntervalHold_ = 1.0f;   // 射撃間隔(拘束時)
 	bool isShotHoldState_ = true;
 	bool hasShotInHold_ = false; // 拘束時に1度でも射撃したかどうかのフラグ
 	std::optional<ShotContext> pendingShot_;
 	bool aimPendingShotAtTarget_ = true;
-	float shotTimerMultiPlier_ = 0.5f; // 拘束時の発射速度を早めるための変数
 	float shotIntervalFirst_ = 1.5f;   // 1発目の射撃間隔
 	bool isFirstShot_ = true;          // 警戒開始後まだ撃っていないか
 	bool canSeePlayer_ = false;        // 直近のフレームでプレイヤーが見えていたか

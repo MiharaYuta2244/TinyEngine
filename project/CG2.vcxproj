@@ -322,6 +322,7 @@ xcopy /Y "$(windowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDi
     <ClCompile Include="Application\GameObjects\Item\Soap.cpp" />
     <ClCompile Include="Application\Utility\GameRumbleController.cpp" />
     <ClCompile Include="Application\Utility\SettingsStorage.cpp" />
+    <ClCompile Include="Application\Utility\GameplayTuning.cpp" />
     <ClCompile Include="Application\GameObjects\Enemy\Behavior\NormalBehavior.cpp" />
     <ClCompile Include="Application\GameObjects\Enemy\Behavior\ShotgunBehavior.cpp" />
     <ClCompile Include="Engine\3D\Particle\Modules\WoodShardModule.cpp" />
@@ -601,6 +602,7 @@ xcopy /Y "$(windowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDi
     <ClInclude Include="Engine\3D\Particle\Modules\GlassShardModule.h" />
     <ClInclude Include="Application\Utility\GameRumbleController.h" />
     <ClInclude Include="Application\Utility\SettingsStorage.h" />
+    <ClInclude Include="Application\Utility\GameplayTuning.h" />
     <ClInclude Include="Application\GameObjects\Enemy\Behavior\NormalBehavior.h" />
     <ClInclude Include="Application\GameObjects\Enemy\Behavior\ShotgunBehavior.h" />
     <ClInclude Include="Application\Effect\FootprintManager.h" />

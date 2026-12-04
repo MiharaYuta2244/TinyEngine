@@ -4,6 +4,7 @@
 #include "MathUtility.h"
 #include "Effect/EffectGenerator.h"
 #include "SceneManager.h"
+#include "Utility/GameplayTuning.h"
 #include "WinApp.h"
 #include <cmath>
 
@@ -19,6 +20,7 @@ constexpr float kCriticalHealthBlinkPeriod = 0.5f;
 void GamePlayScene::Initialize(const SceneContext& ctx) {
 	ctx_ = ctx;
 	commonData_ = ctx_.sceneManager->GetCommonData();
+	GameplayTuning::Get();
 
 	// 共通データをリセット
 	commonData_->killCount = 0;
@@ -160,6 +162,9 @@ void GamePlayScene::Initialize(const SceneContext& ctx) {
 }
 
 void GamePlayScene::Update() {
+#ifdef USE_IMGUI
+	GameplayTuning::DrawImGui();
+#endif
 	float deltaTime = ctx_.timeManager->GetDeltaTime();
 
 	// カメラの動きだけを進める

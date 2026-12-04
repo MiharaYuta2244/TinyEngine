@@ -150,9 +150,9 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 #pragma endregion 障害物の収集
 
 #pragma region 障害物からの押し戻しとプレイヤーへの適用
-	const auto resolveObstacles = [&](auto& character, bool Obstacle::* blocksCharacter) {
+	const auto resolveObstacles = [&](auto& character, bool Obstacle::* blocksCharacter, auto getContactBounds) {
 		for (const auto& obstacle : obstacles) {
-			if (!(obstacle.*blocksCharacter) || !Collision::Intersect(character.GetBodyCol(), obstacle.bounds)) {
+			if (!(obstacle.*blocksCharacter) || !Collision::Intersect((character.*getContactBounds)(), obstacle.bounds)) {
 				continue;
 			}
 
@@ -168,7 +168,7 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 			}
 		}
 	};
-	resolveObstacles(player, &Obstacle::blocksPlayer);
+	resolveObstacles(player, &Obstacle::blocksPlayer, &Player::GetBodyCol);
 #pragma endregion 障害物からの押し戻しとプレイヤーへの適用
 
 #pragma region 宝箱から出た装備の当たり判定
@@ -234,7 +234,7 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 #pragma region 敵と障害物の当たり判定
 	for (const auto& enemy : enemies) {
 		if (!enemy->IsDead()) {
-			resolveObstacles(*enemy, &Obstacle::blocksEnemy);
+			resolveObstacles(*enemy, &Obstacle::blocksEnemy, &Enemy::GetImpactBounds);
 		}
 	}
 #pragma endregion 敵と障害物の当たり判定
@@ -249,7 +249,7 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 	// 各ペアを一度だけ調べ、衝突で死亡した敵の判定は打ち切る
 	for (auto first = enemies.begin(); first != enemies.end(); ++first) {
 		for (auto second = std::next(first); second != enemies.end() && !(*first)->IsDead(); ++second) {
-			if (!(*second)->IsDead() && Collision::Intersect((*first)->GetBodyCol(), (*second)->GetBodyCol())) {
+			if (!(*second)->IsDead() && Collision::Intersect((*first)->GetImpactBounds(), (*second)->GetImpactBounds())) {
 				NotifyContact(**first, Body, **second, Body, context);
 			}
 		}
