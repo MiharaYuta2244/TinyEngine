@@ -102,6 +102,7 @@ public:
 
 	// 掴んでいる敵のポインタGetter
 	Enemy* GetGrabbedEnemy() { return grab_->GetHeldEnemy(); }
+	Barricade* GetBarricadeShield() const { return grab_->GetBarricadeShield(); }
 	const ThrowableItem* GetHeldItem() const { return grab_->GetHeldItem(); }
 
 	// 攻撃フラグGetter

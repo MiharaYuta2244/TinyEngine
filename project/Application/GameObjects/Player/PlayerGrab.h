@@ -72,6 +72,7 @@ public:
 
 	// 掴んでいる敵
 	Enemy* GetHeldEnemy() const { return heldEnemy_; }
+	Barricade* GetBarricadeShield() const { return IsHoldingShield() ? heldBarricade_ : nullptr; }
 	const ThrowableItem* GetHeldItem() const { return heldItem_; }
 
 private:

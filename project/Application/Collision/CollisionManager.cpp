@@ -423,10 +423,13 @@ void CollisionManager::CheckEnemyBeams(
 
 		auto* heldEnemy = player.GetGrabbedEnemy();
 
-		// 掴んだ敵の当たり判定を外れても、正面からプレイヤーに届くビームは盾で受ける
-		if (hitObject == &player && heldEnemy && heldEnemy->GetCollisionId() != bullet->GetShooterId() &&
-		    player.BlocksWithShield(bullet->GetMuzzle() - player.GetPosition())) {
-			hitObject = heldEnemy;
+		// 盾の当たり判定を外れても、ガード範囲内からプレイヤーに届くビームは盾で受ける
+		if (hitObject == &player && player.BlocksWithShield(bullet->GetMuzzle() - player.GetPosition())) {
+			if (auto* barricadeShield = player.GetBarricadeShield()) {
+				hitObject = barricadeShield;
+			} else if (heldEnemy && heldEnemy->GetCollisionId() != bullet->GetShooterId()) {
+				hitObject = heldEnemy;
+			}
 		}
 
 		bullet->Extend(hitObject ? distance * closestHit : distance, hitObject != nullptr);
