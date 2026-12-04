@@ -18,13 +18,11 @@ public:
 
 private:
 	// 回転スピード
-	float rotationSpeed_ = 7.0f;
+	float rotationSpeed_ = 5.0f;
 	float rotateMultiplier_ = 1.0f;
 
-	// 加速度移動用のパラメータ
-	Vector2 velocity_ = {0.0f, 0.0f}; // 移動速度
-	float acceleration_ = 30.0f;      // 加速度
-	float friction_ = 35.0f;          // 摩擦
+	// 移動速度
+	Vector2 velocity_ = {0.0f, 0.0f};
 
 	// スティックの倒し具合に応じた3段階の最大速度
 	float maxSpeedWalk_ = 7.0f;  // 小さく倒した時

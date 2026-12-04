@@ -181,6 +181,7 @@ private:
 		bool launchPending = false;
 	};
 	HealthHat healthHat_;
+
 	struct VestFlight {
 		ObjectRender render;
 		Transform launchTransform{};
