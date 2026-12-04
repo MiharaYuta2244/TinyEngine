@@ -6,10 +6,7 @@
 
 using namespace Microsoft::WRL;
 
-void DirectXUtils::InitializeShaderCompiler(
-    ComPtr<IDxcUtils>& utils,
-    ComPtr<IDxcCompiler3>& compiler,
-    ComPtr<IDxcIncludeHandler>& includeHandler) {
+void DirectXUtils::InitializeShaderCompiler(ComPtr<IDxcUtils>& utils, ComPtr<IDxcCompiler3>& compiler, ComPtr<IDxcIncludeHandler>& includeHandler) {
 	ComPtr<IDxcUtils> newUtils;
 	HRESULT hr = DxcCreateInstance(CLSID_DxcUtils, IID_PPV_ARGS(&newUtils));
 	assert(SUCCEEDED(hr));
@@ -36,12 +33,10 @@ void DirectXUtils::InitializeShaderCompiler(
 	includeHandler = newIncludeHandler;
 }
 
-ComPtr<ID3D12RootSignature> DirectXUtils::CreateRootSignature(
-    ID3D12Device* device, const D3D12_ROOT_SIGNATURE_DESC& description) {
+ComPtr<ID3D12RootSignature> DirectXUtils::CreateRootSignature(ID3D12Device* device, const D3D12_ROOT_SIGNATURE_DESC& description) {
 	ComPtr<ID3DBlob> signatureBlob;
 	ComPtr<ID3DBlob> errorBlob;
-	HRESULT hr = D3D12SerializeRootSignature(
-	    &description, D3D_ROOT_SIGNATURE_VERSION_1, &signatureBlob, &errorBlob);
+	HRESULT hr = D3D12SerializeRootSignature(&description, D3D_ROOT_SIGNATURE_VERSION_1, &signatureBlob, &errorBlob);
 	if (FAILED(hr)) {
 		if (errorBlob) {
 			Logger::Log(static_cast<const char*>(errorBlob->GetBufferPointer()), LogLevel::Error);
@@ -51,8 +46,7 @@ ComPtr<ID3D12RootSignature> DirectXUtils::CreateRootSignature(
 	}
 
 	ComPtr<ID3D12RootSignature> rootSignature;
-	hr = device->CreateRootSignature(0, signatureBlob->GetBufferPointer(),
-	    signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature));
+	hr = device->CreateRootSignature(0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature));
 	assert(SUCCEEDED(hr));
 	return rootSignature;
 }
@@ -99,10 +93,14 @@ IDxcBlob* DirectXUtils::CompileShader(const std::wstring& filePath, const wchar_
 	    L"main", // エントリーポイントの指定。基本的にmain以外にはしない
 	    L"-T",
 	    profile, // ShaderProfileの設定
+#if defined(_DEBUG) || defined(USE_IMGUI)
 	    L"-Zi",
 	    L"-Qembed_debug", // デバッグ用の情報を埋め込む
 	    L"-Od",           // 最適化を外しておく
-	    L"-Zpr",          // メモリレイアウトは行優先
+#else
+	    L"-O3",
+#endif
+	    L"-Zpr", // メモリレイアウトは行優先
 	};
 
 	// 実際にShaderをコンパイルする

@@ -72,6 +72,11 @@ void SceneManager::Update() {
 			// 一番上のシーンだけ終了して取り除く
 			sceneStack_.back()->Finalize();
 			sceneStack_.pop_back();
+
+			// 復帰フレームは、ポーズ側の最後のフレーム時間を使わない。
+			if (timeManager_) {
+				timeManager_->ResetDeltaTime();
+			}
 		}
 		requestedTransition_ = TransitionType::None;
 	}

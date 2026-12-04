@@ -7,7 +7,6 @@
 #include "ParticleMaterial.h"
 #include "ParticleModule.h"
 #include "ParticleTypes.h"
-#include "TimeManager.h"
 #include "Transform.h"
 #include "VertexData.h"
 #include "modules/ParticleModuleHeader.h"
@@ -152,10 +151,10 @@ private:
 	void InitializeAccelerationField();
 
 	// エミッタからパーティクルを生成する処理
-	void UpdateEmitter();
+	void UpdateEmitter(float deltaTime);
 
 	// パーティクル1つ更新
-	void UpdateParticle(std::list<ParticleState>::iterator& itr);
+	void UpdateParticle(ParticleState& particle, float deltaTime);
 
 	// GPU転送データへ書き込み
 	void WriteParticleToGPU(const Vector4& color, uint32_t index);
@@ -217,9 +216,6 @@ private:
 
 	// パーティクルに加速度を与える範囲
 	AccelerationField accelerationField_;
-
-	// 経過時間
-	std::unique_ptr<TimeManager> timeManager_ = std::make_unique<TimeManager>();
 
 	// コンテキスト構造体
 	EngineContext* ctx_;

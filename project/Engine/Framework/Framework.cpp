@@ -180,6 +180,7 @@ void Framework::Initialize() {
 	particleCommon_->SetDefaultCamera(debugCamera_.get());
 
 	// コンテキスト構造体
+	engineContext_.timeManager = timeManager_.get();
 	engineContext_.object3dCommon = object3dCommon_.get();
 	engineContext_.spriteCommon = spriteCommon_.get();
 	engineContext_.modelManager = modelManager_.get();

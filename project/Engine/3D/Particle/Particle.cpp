@@ -7,6 +7,7 @@
 #include "ParticleModule.h"
 #include "Random.h"
 #include "TextureManager.h"
+#include "TimeManager.h"
 #include "particleCommon.h"
 
 using namespace Microsoft::WRL;
@@ -87,9 +88,7 @@ void Particle::InitializeEmitter(Vector3 emitterPos) {
 }
 
 void Particle::Update() {
-	// 経過時間
-	timeManager_->Update();
-	float dt = timeManager_->GetDeltaTime();
+	const float dt = ctx_->timeManager->GetDeltaTime();
 
 	// エミッタの稼働時間を更新
 	elapsedTime_ += dt;
@@ -109,7 +108,7 @@ void Particle::Update() {
 
 	// エミッタの更新とパーティクル発生
 	if (isActive) {
-		UpdateEmitter();
+		UpdateEmitter(dt);
 	}
 
 	numInstance_ = 0;
@@ -120,7 +119,7 @@ void Particle::Update() {
 		}
 
 		// 個々のパーティクルの更新
-		UpdateParticle(it);
+		UpdateParticle(*it, dt);
 
 		if (numInstance_ < kNumMaxInstance) {
 			Vector4 color = it->color;
@@ -497,29 +496,29 @@ void Particle::InitializeAccelerationField() {
 	accelerationField_.area.max = {1.0f, 1.0f, 1.0f};
 }
 
-void Particle::UpdateEmitter() {
-	emitter_.frequencyTime += timeManager_->GetDeltaTime();
+void Particle::UpdateEmitter(float deltaTime) {
+	emitter_.frequencyTime += deltaTime;
 	if (emitter_.frequency <= emitter_.frequencyTime) {
 		particles_.splice(particles_.end(), Emit(emitter_, emitter_.transform.translate));
 		emitter_.frequencyTime -= emitter_.frequency;
 	}
 }
 
-void Particle::UpdateParticle(std::list<ParticleState>::iterator& itr) {
-	if (Collision::Intersect(accelerationField_.area, itr->transform.translate)) {
-		itr->velocity += accelerationField_.acceleration * timeManager_->GetDeltaTime();
+void Particle::UpdateParticle(ParticleState& particle, float deltaTime) {
+	if (Collision::Intersect(accelerationField_.area, particle.transform.translate)) {
+		particle.velocity += accelerationField_.acceleration * deltaTime;
 	}
 
-	itr->transform.translate += itr->velocity * timeManager_->GetDeltaTime();
-	itr->currentTime += timeManager_->GetDeltaTime();
-	material_.uvTransform = MathUtility::MakeTranslateMatrix({itr->uvScroll.x, itr->uvScroll.y, 0.0f});
+	particle.transform.translate += particle.velocity * deltaTime;
+	particle.currentTime += deltaTime;
+	material_.uvTransform = MathUtility::MakeTranslateMatrix({particle.uvScroll.x, particle.uvScroll.y, 0.0f});
 
 	// モジュールの更新処理を追加
 	if (module_) {
-		module_->Update(*itr, timeManager_->GetDeltaTime(), ctx_);
+		module_->Update(particle, deltaTime, ctx_);
 	}
 
-	CoordinateTransformation(itr->transform);
+	CoordinateTransformation(particle.transform);
 }
 
 void Particle::WriteParticleToGPU(const Vector4& color, uint32_t index) {

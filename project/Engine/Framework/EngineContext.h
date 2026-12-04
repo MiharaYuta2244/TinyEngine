@@ -9,6 +9,8 @@
 #include "TextureManager.h"
 #include "FontCommon.h"
 
+class TimeManager;
+
 /// <summary>
 /// エンジンのコンテキストを保持する構造体
 /// </summary>
@@ -22,8 +24,10 @@ struct EngineContext {
 	SkyboxCommon* skyboxCommon = nullptr;
 	PostEffectPipeline* postEffectPipeline = nullptr;
 	FontCommon* fontCommon = nullptr;
-	// メニューのマウス座標は、ゲーム画面内の1280×720を基準とする。
+
+	// メニューのマウス座標は、ゲーム画面内の1280×720を基準とする
 	Vector2 menuPointerPosition{};
 	bool menuPointerAvailable = true;
 	bool menuKeyboardAvailable = true;
+	TimeManager* timeManager = nullptr;
 };

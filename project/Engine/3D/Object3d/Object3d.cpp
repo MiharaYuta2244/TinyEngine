@@ -4,6 +4,9 @@
 #include "MathUtility.h"
 #include "Model.h"
 #include "StringUtility.h"
+#include "TimeManager.h"
+#include <cstring>
+#include <stdexcept>
 
 using namespace Microsoft::WRL;
 using namespace DirectX;
@@ -43,24 +46,6 @@ void Object3d::Initialize(EngineContext* ctx, const std::string& name) {
 		name_ = name;
 	}
 
-	// 座標変換行列データ作成
-	CreateTransformationMatrixData();
-
-	// CameraForGPU
-	CreateCameraForGPUData();
-
-	// フォグパラメータデータ作成
-	CreateFogParamData();
-
-	// タイムパラメータデータ作成
-	CreateTimeParamData();
-
-	// マテリアル作成
-	CreateMaterialData();
-
-	// アウトラインデータ作成
-	CreateOutlineData();
-
 	// Transform変数を作る
 	transform_ = {
 	    {1.0f, 1.0f, 1.0f},
@@ -69,18 +54,14 @@ void Object3d::Initialize(EngineContext* ctx, const std::string& name) {
     };
 
 	worldMatrix_ = MathUtility::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
+	CreateConstantBuffer();
 
 	// カメラをセットする
 	camera_ = ctx_->object3dCommon->GetDefaultCamera();
 }
 
 void Object3d::Update() {
-	// fogの揺れ
-	float elapsedTime = 1.0f / 60.0f;
-	static float totalTime = 0.0f;
-	totalTime += elapsedTime;
-
-	timeParam_.time = totalTime;
+	const float deltaTime = ctx_->timeManager->GetDeltaTime();
 
 	worldMatrix_ = MathUtility::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
 
@@ -91,12 +72,12 @@ void Object3d::Update() {
 		worldViewProjectionMatrix_ = worldMatrix_;
 	}
 
-	transformMatrixData_->WVP = modelData_.rootNode.localMatrix * worldViewProjectionMatrix_;
-	transformMatrixData_->World = modelData_.rootNode.localMatrix * worldMatrix_;
+	const Matrix4x4 wvp = modelData_.rootNode.localMatrix * worldViewProjectionMatrix_;
+	const Matrix4x4 world = modelData_.rootNode.localMatrix * worldMatrix_;
 
 	if (model_) {
 		if (isAnimating_) {
-			animationTimer_ += elapsedTime;
+			animationTimer_ += deltaTime;
 
 			if (isBlending_ && animationTimer_ >= animation_.duration) {
 				animationTimer_ = animation_.duration; // 最後のフレームで固定する
@@ -106,9 +87,9 @@ void Object3d::Update() {
 
 			if (isBlending_) {
 				// 次のアニメーションも並行して時間を進める
-				nextAnimationTimer_ += elapsedTime;
+				nextAnimationTimer_ += deltaTime;
 				nextAnimationTimer_ = std::fmod(nextAnimationTimer_, nextAnimation_.duration);
-				blendTimer_ += elapsedTime;
+				blendTimer_ += deltaTime;
 
 				// ブレンド率を計算
 				float blendFactor = blendTimer_ / blendDuration_;
@@ -132,9 +113,9 @@ void Object3d::Update() {
 		}
 
 		model_->UpdateSkeleton(skeleton_);
-		model_->UpdateSkinCluster(skinCluster_, skeleton_);
 
 		if (isSkinning_) {
+			model_->UpdateSkinCluster(skinCluster_, skeleton_);
 			auto commandList = ctx_->object3dCommon->GetDxCommon()->GetCommandList();
 
 			ID3D12DescriptorHeap* descriptorHeaps[] = {ctx_->object3dCommon->GetDxCommon()->GetSrvDescriptorHeap().Get()};
@@ -177,20 +158,13 @@ void Object3d::Update() {
 		worldInverseTranspose = MathUtility::MakeIdentity4x4();
 	}
 
-	transformMatrixData_->WorldInverseTranspose = worldInverseTranspose;
-
-	*transformMatrixData_ = {transformMatrixData_->WVP, transformMatrixData_->World, transformMatrixData_->WorldInverseTranspose};
+	const TransformationMatrix matrices{wvp, world, worldInverseTranspose};
+	std::memcpy(mappedConstants_ + offsetof(Constants, transform), &matrices, sizeof(matrices));
 
 	// Object3dCommon更新
 	ctx_->object3dCommon->Update();
 
-	*cameraForGPUData_ = cameraForGPU_;
-	*fogParamData_ = fogParam_;
-	*timeParamData_ = timeParam_;
-
-	if (materialData_) {
-		*materialData_ = material_;
-	}
+	std::memcpy(mappedConstants_ + offsetof(Constants, material), &material_, sizeof(material_));
 
 	if (model_) {
 		model_->Update();
@@ -199,14 +173,15 @@ void Object3d::Update() {
 
 void Object3d::Draw() {
 	auto commandList = ctx_->object3dCommon->GetDxCommon()->GetCommandList();
+	const auto constantsAddress = constantBuffer_->GetGPUVirtualAddress();
 
 	// フラグが有効な場合のみアウトラインの描画
 	if (enableOutline_) {
 		ctx_->object3dCommon->DrawSettingOutline();
 
-		commandList->SetGraphicsRootConstantBufferView(1, wvpResource_->GetGPUVirtualAddress());
-		*outlineData_ = outline_;
-		commandList->SetGraphicsRootConstantBufferView(9, outlineResource_->GetGPUVirtualAddress());
+		commandList->SetGraphicsRootConstantBufferView(1, constantsAddress + offsetof(Constants, transform));
+		std::memcpy(mappedConstants_ + offsetof(Constants, outline), &outline_, sizeof(outline_));
+		commandList->SetGraphicsRootConstantBufferView(9, constantsAddress + offsetof(Constants, outline));
 
 		if (model_) {
 			model_->Draw(textureFilePath_, isSkinning_ ? &skinCluster_ : nullptr, 1, true);
@@ -216,11 +191,11 @@ void Object3d::Draw() {
 	// スキニングの有無にかかわらず共通PSOで描画する
 	ctx_->object3dCommon->DrawSettingCommon(ctx_->textureManager);
 
-	commandList->SetGraphicsRootConstantBufferView(1, wvpResource_->GetGPUVirtualAddress());
-	commandList->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-	commandList->SetGraphicsRootConstantBufferView(4, cameraForGPUResource_->GetGPUVirtualAddress());
-	commandList->SetGraphicsRootConstantBufferView(5, fogParamResource_->GetGPUVirtualAddress());
-	commandList->SetGraphicsRootConstantBufferView(6, timeParamResource_->GetGPUVirtualAddress());
+	commandList->SetGraphicsRootConstantBufferView(1, constantsAddress + offsetof(Constants, transform));
+	commandList->SetGraphicsRootConstantBufferView(0, constantsAddress + offsetof(Constants, material));
+	commandList->SetGraphicsRootConstantBufferView(4, constantsAddress + offsetof(Constants, camera));
+	commandList->SetGraphicsRootConstantBufferView(5, constantsAddress + offsetof(Constants, fog));
+	commandList->SetGraphicsRootConstantBufferView(6, constantsAddress + offsetof(Constants, time));
 
 	if (model_) {
 		model_->Draw(textureFilePath_, isSkinning_ ? &skinCluster_ : nullptr);
@@ -234,8 +209,9 @@ void Object3d::DrawBloomMask() {
 
 	ctx_->object3dCommon->DrawSettingBloomMask();
 	auto cmd = ctx_->object3dCommon->GetDxCommon()->GetCommandList();
-	cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-	cmd->SetGraphicsRootConstantBufferView(1, wvpResource_->GetGPUVirtualAddress());
+	const auto constantsAddress = constantBuffer_->GetGPUVirtualAddress();
+	cmd->SetGraphicsRootConstantBufferView(0, constantsAddress + offsetof(Constants, material));
+	cmd->SetGraphicsRootConstantBufferView(1, constantsAddress + offsetof(Constants, transform));
 	model_->Draw(textureFilePath_, isSkinning_ ? &skinCluster_ : nullptr);
 }
 
@@ -298,29 +274,47 @@ void Object3d::CopyJointTransforms(const Skeleton& pose) {
 }
 
 void Object3d::SetModel(const std::string& filePath) {
-	model_ = ctx_->modelManager->FindModel(filePath);
+	SetModel(ctx_->modelManager->FindModel(filePath));
 	currentFilepath_ = filePath;
+	if (model_) {
+		textureFilePath_.clear();
+	}
+}
+
+void Object3d::SetModel(Model* model) {
+	model_ = model;
+	skinCluster_ = {};
 
 	if (model_) {
 		modelData_ = model_->GetModelData();
 		skeleton_ = model_->CreateSkeleton(modelData_.rootNode);
-
-		auto device = ctx_->object3dCommon->GetDxCommon()->GetDevice();
-		if (paletteSrvIndex_ == 0)
-			paletteSrvIndex_ = ctx_->srvManager->Allocate();
-		if (inputVertexSrvIndex_ == 0)
-			inputVertexSrvIndex_ = ctx_->srvManager->Allocate();
-		if (influenceSrvIndex_ == 0)
-			influenceSrvIndex_ = ctx_->srvManager->Allocate();
-		if (outputUavIndex_ == 0)
-			outputUavIndex_ = ctx_->srvManager->Allocate();
-
-		skinCluster_ = model_->CreateSkinCluster(
-		    device, skeleton_, model_->GetModelData(), ctx_->object3dCommon->GetDxCommon()->GetSrvDescriptorHeap(), ctx_->object3dCommon->GetDxCommon()->GetDescriptorSizeSRV(), paletteSrvIndex_,
-		    inputVertexSrvIndex_, influenceSrvIndex_, outputUavIndex_);
-
-		textureFilePath_ = "";
+		if (isSkinning_) {
+			CreateSkinCluster();
+		}
 	}
+}
+
+void Object3d::SetIsSkinning(bool isSkinning) {
+	if (isSkinning && model_ && !skinCluster_.outputVertexResource) {
+		CreateSkinCluster();
+	}
+	isSkinning_ = isSkinning;
+}
+
+void Object3d::CreateSkinCluster() {
+	if (paletteSrvIndex_ == 0)
+		paletteSrvIndex_ = ctx_->srvManager->Allocate();
+	if (inputVertexSrvIndex_ == 0)
+		inputVertexSrvIndex_ = ctx_->srvManager->Allocate();
+	if (influenceSrvIndex_ == 0)
+		influenceSrvIndex_ = ctx_->srvManager->Allocate();
+	if (outputUavIndex_ == 0)
+		outputUavIndex_ = ctx_->srvManager->Allocate();
+
+	auto* dxCommon = ctx_->object3dCommon->GetDxCommon();
+	skinCluster_ = model_->CreateSkinCluster(
+	    dxCommon->GetDevice(), skeleton_, model_->GetModelData(), dxCommon->GetSrvDescriptorHeap(), dxCommon->GetDescriptorSizeSRV(), paletteSrvIndex_, inputVertexSrvIndex_, influenceSrvIndex_,
+	    outputUavIndex_);
 }
 
 void Object3d::SetColor(Vector4 color) {
@@ -337,80 +331,30 @@ void TinyEngine::Object3d::SetTexture(const std::string& filePath) {
 	}
 }
 
-void Object3d::CreateTransformationMatrixData() {
-	// WVP用のリソースを作る。Matrix4x4 1つ分のサイズを用意する
-	wvpResource_ = DirectXUtils::CreateBufferResource(ctx_->object3dCommon->GetDxCommon()->GetDevice(), sizeof(TransformationMatrix));
-	// 書き込むためのアドレスを取得
-	wvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformMatrixData_));
-	wvpResource_->Unmap(0, nullptr);
-	// 単位行列を書き込んでおく
-	*transformMatrixData_ = {MathUtility::MakeIdentity4x4(), worldMatrix_, MathUtility::Transpose(worldMatrix_)};
-}
+void Object3d::CreateConstantBuffer() {
+	constantBuffer_ = DirectXUtils::CreateBufferResource(ctx_->object3dCommon->GetDxCommon()->GetDevice(), sizeof(Constants));
+	void* mapped = nullptr;
+	const D3D12_RANGE readRange{0, 0};
+	if (!constantBuffer_ || FAILED(constantBuffer_->Map(0, &readRange, &mapped))) {
+		throw std::runtime_error("Failed to map the Object3d constant buffer");
+	}
 
-void Object3d::CreateCameraForGPUData() {
-	// cameraForGPUのリソースを作る
-	cameraForGPUResource_ = DirectXUtils::CreateBufferResource(ctx_->object3dCommon->GetDxCommon()->GetDevice(), sizeof(CameraForGPU));
-	// アドレス取得
-	cameraForGPUResource_->Map(0, nullptr, reinterpret_cast<void**>(&cameraForGPUData_));
-	cameraForGPUResource_->Unmap(0, nullptr);
-	cameraForGPU_ = {0.0f, 0.0f, -10.0f};
-	// cameraForGPUDataへの書き込み
-	*cameraForGPUData_ = cameraForGPU_;
-}
-
-void Object3d::CreateFogParamData() {
-	// フォグパラメータのリソースを作る
-	fogParamResource_ = DirectXUtils::CreateBufferResource(ctx_->object3dCommon->GetDxCommon()->GetDevice(), sizeof(FogParam));
-	// アドレス取得
-	fogParamResource_->Map(0, nullptr, reinterpret_cast<void**>(&fogParamData_));
-	fogParamResource_->Unmap(0, nullptr);
-	// 初期化
-	fogParam_.fogCenter = {0.0f, 0.0f, 0.0f};
-	fogParam_.fogColor = {1.0f, 1.0f, 1.0f};
-	fogParam_.fogIntensity = 0.5f;
-	fogParam_.radius = 20.0f;
-	// fogParamDataへの書き込み
-	*fogParamData_ = fogParam_;
-}
-
-void Object3d::CreateTimeParamData() {
-	// タイムパラメータのリソースを作る
-	timeParamResource_ = DirectXUtils::CreateBufferResource(ctx_->object3dCommon->GetDxCommon()->GetDevice(), sizeof(TimeParam));
-	// アドレス取得
-	timeParamResource_->Map(0, nullptr, reinterpret_cast<void**>(&timeParamData_));
-	timeParamResource_->Unmap(0, nullptr);
-	// 初期化
-	timeParam_.time = 1.0f / 60.0f;
-	// timeParamDataへの書き込み
-	*timeParamData_ = timeParam_;
-}
-
-void Object3d::CreateMaterialData() {
-	// マテリアル用のリソースを作る
-	materialResource_ = DirectXUtils::CreateBufferResource(ctx_->object3dCommon->GetDxCommon()->GetDevice(), sizeof(Material));
-	// アドレス取得
-	materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
-	materialResource_->Unmap(0, nullptr);
-	// 初期化
+	material_ = {};
 	material_.color = {1.0f, 1.0f, 1.0f, 1.0f};
 	material_.enableLighting = true;
-	material_.enableFoging = false;
 	material_.uvTransform = MathUtility::MakeIdentity4x4();
 	material_.shininess = 64.0f;
-	material_.envScale = 0.0f;
-	material_.enableNoise = false;
-	material_.enableLaser = false;
-	material_.enableWallPattern = false;
-	material_.time = 0.0f;
-	// GPUへ書き込み
-	*materialData_ = material_;
-}
 
-void Object3d::CreateOutlineData() {
-	// アウトライン用のリソースを作成
-	outlineResource_ = DirectXUtils::CreateBufferResource(ctx_->object3dCommon->GetDxCommon()->GetDevice(), sizeof(Outline));
-	outlineResource_->Map(0, nullptr, reinterpret_cast<void**>(&outlineData_));
-	*outlineData_ = outline_;
+	const Constants constants{
+	    {MathUtility::MakeIdentity4x4(), worldMatrix_, MathUtility::Transpose(worldMatrix_)},
+	    material_,
+	    {{0.0f, 0.0f, -10.0f}},
+	    {{0.0f, 0.0f, 0.0f}, 20.0f, {1.0f, 1.0f, 1.0f}, 0.5f},
+	    {}, // 共通ルートシグネチャのb4に対応する未使用の定数
+	    outline_,
+	};
+	mappedConstants_ = static_cast<std::byte*>(mapped);
+	std::memcpy(mappedConstants_, &constants, sizeof(constants));
 }
 
 Vector3 Object3d::GetBonePos(const std::wstring boneName, bool includeModelRoot) {

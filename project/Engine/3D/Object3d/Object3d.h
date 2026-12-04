@@ -12,6 +12,7 @@
 #include "Transform.h"
 #include "TransformationMatrix.h"
 #include <ImGuizmo.h>
+#include <cstddef>
 #include <d3d12.h>
 #include <string>
 #include <wrl.h>
@@ -64,7 +65,7 @@ public:
 	void SetEnableLighting(const bool enableLighting) { material_.enableLighting = enableLighting; }
 	void SetEnvScale(float envScale) { material_.envScale = envScale; }
 	void SetColor(Vector4 color);
-	void SetModel(Model* model) { model_ = model; }
+	void SetModel(Model* model);
 	void SetScale(const Vector3& scale) { transform_.scale = scale; }
 	void SetRotate(const Vector3& rotate) { transform_.rotate = rotate; }
 	void SetTranslate(const Vector3& translate) { transform_.translate = translate; }
@@ -77,7 +78,7 @@ public:
 	void SetTexture(const std::string& filePath);
 	void SetEnableNoise(bool isEnable) { material_.enableNoise = isEnable ? 1 : 0; }
 	void SetTime(float time) { material_.time = time; }
-	void SetIsSkinning(bool isSkinning) { isSkinning_ = isSkinning; }
+	void SetIsSkinning(bool isSkinning);
 	bool GetIsSkinning() const { return isSkinning_; }
 	void SetEnableLaser(bool isEnable) { material_.enableLaser = isEnable ? 1 : 0; }
 	void SetEnableWallPattern(bool isEnable) { material_.enableWallPattern = isEnable ? 1 : 0; }
@@ -98,67 +99,26 @@ public:
 	Vector3 GetBonePos(const std::wstring boneName, bool includeModelRoot = false);
 
 private:
-	/// <summary>
-	/// 座標変換行列データ作成
-	/// </summary>
-	void CreateTransformationMatrixData();
+	void CreateConstantBuffer();
+	void CreateSkinCluster();
 
-	/// <summary>
-	/// CameraForGPUデータの作成
-	/// </summary>
-	void CreateCameraForGPUData();
-
-	/// <summary>
-	/// フォグパラメータデータの作成
-	/// </summary>
-	void CreateFogParamData();
-
-	/// <summary>
-	/// タイムパラメータデータの作成
-	/// </summary>
-	void CreateTimeParamData();
-
-	/// <summary>
-	/// マテリアルデータの作成（インスタンス毎に持つ）
-	/// </summary>
-	void CreateMaterialData();
-
-	/// <summary>
-	/// アウトラインデータの作成
-	/// </summary>
-	void CreateOutlineData();
-
-private:
 	Model* model_ = nullptr;
 
-	// バッファリソース
-	Microsoft::WRL::ComPtr<ID3D12Resource> indexResource_;
-	Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource_;
-	Microsoft::WRL::ComPtr<ID3D12Resource> cameraForGPUResource_;
-	Microsoft::WRL::ComPtr<ID3D12Resource> fogParamResource_;
-	Microsoft::WRL::ComPtr<ID3D12Resource> timeParamResource_;
-	Microsoft::WRL::ComPtr<ID3D12Resource> instancingResource_;
-	Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
-	Microsoft::WRL::ComPtr<ID3D12Resource> outlineResource_;
-
-	// バッファリソース内のデータを指すポインタ
-	uint32_t* indexData_ = nullptr;
-	TransformationMatrix* transformMatrixData_ = nullptr;
-	CameraForGPU* cameraForGPUData_ = nullptr;
-	FogParam* fogParamData_ = nullptr;
-	TimeParam* timeParamData_ = nullptr;
-	Material* materialData_ = nullptr;
-	Outline* outlineData_ = nullptr;
-
-	// バッファリソースの使い道を補足するバッファビュー
-	D3D12_INDEX_BUFFER_VIEW indexBufferView_;
+	// 同じリソース内の各CBVの開始位置を256バイト境界にそろえる
+	struct Constants {
+		alignas(D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT) TransformationMatrix transform;
+		alignas(D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT) Material material;
+		alignas(D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT) CameraForGPU camera;
+		alignas(D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT) FogParam fog;
+		alignas(D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT) TimeParam time;
+		alignas(D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT) Outline outline;
+	};
+	Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_;
+	std::byte* mappedConstants_ = nullptr;
 
 	// データ変更用の変数
 	Material material_;
 	Matrix4x4 worldMatrix_;
-	CameraForGPU cameraForGPU_;
-	FogParam fogParam_;
-	TimeParam timeParam_;
 	Outline outline_ = {
 	    {0.1f, 0.1f, 0.0f, 1.0f},
         0.005f
@@ -176,7 +136,7 @@ private:
 	Camera* camera_ = nullptr;
 
 	// コンテキスト構造体
-	EngineContext* ctx_;
+	EngineContext* ctx_ = nullptr;
 
 	// モデルデータ
 	ModelData modelData_;
