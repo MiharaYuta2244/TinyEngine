@@ -19,6 +19,8 @@
 #include <string>
 #include <vector>
 
+class Player;
+
 using WallManager = GameObjectManager<Wall>;
 using DecorationManager = GameObjectManager<Decoration>;
 using BarricadeManager = GameObjectManager<Barricade>;
@@ -42,7 +44,7 @@ public:
 
 	// 不透明オブジェクトの描画
 	void Draw(Camera* camera);
-	void DrawItemHighlights(Camera& camera, const ThrowableItem* heldItem);
+	void DrawItemHighlights(Camera& camera, const Player& player);
 
 	// 半透明オブジェクトの描画
 	void DrawTransparent();

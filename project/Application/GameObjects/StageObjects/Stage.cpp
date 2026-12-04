@@ -2,6 +2,7 @@
 #include "CameraForGPU.h"
 #include "DirectXUtils.h"
 #include "FogParam.h"
+#include "GameObjects/Player/Player.h"
 #include "TimeParam.h"
 #include <cmath>
 #include <cstddef>
@@ -25,6 +26,40 @@ struct DecorationConstants {
 	alignas(D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT) FogParam fog{};
 	alignas(D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT) TimeParam time{};
 };
+
+void AppendRewardLink(std::vector<Particle::RenderInstance>& beams, const Vector3& from, const Vector3& to, float time) {
+	const Vector3 span = to - from;
+	const float length = MathUtility::Length(span);
+	if (length < 0.1f) {
+		return;
+	}
+
+	constexpr float pi = std::numbers::pi_v<float>;
+	const float horizontalLength = std::hypot(span.x, span.z);
+	const Vector3 side = horizontalLength > 0.001f ? Vector3{-span.z / horizontalLength, 0.0f, span.x / horizontalLength} : Vector3{1.0f, 0.0f, 0.0f};
+	const float amplitude = std::min(0.15f, length * 0.10f);
+	const float cycles = std::clamp(length / 3.0f, 0.65f, 3.0f);
+	const int segmentCount = static_cast<int>(std::clamp(std::ceil(length / 0.16f), 12.0f, 96.0f));
+	const auto pointAt = [&](float t) {
+		const float offset = amplitude * std::sin(pi * t) * std::sin(2.0f * pi * (cycles * t - 0.75f * time));
+		return from + span * t + side * offset;
+	};
+
+	Vector3 start = from;
+	for (int i = 1; i <= segmentCount; ++i) {
+		const Vector3 end = i == segmentCount ? to : pointAt(static_cast<float>(i) / segmentCount);
+		const Vector3 segment = end - start;
+		const float pitch = std::atan2(std::hypot(segment.x, segment.z), segment.y);
+		const float yaw = std::atan2(segment.x, segment.z);
+
+		// テクスチャの両端が薄いため、隣り合う短冊を重ねて線をつなげる。
+		beams.push_back({
+		    {{0.14f, MathUtility::Length(segment), 1.0f}, {pitch, yaw, 0.0f}, (start + end) * 0.5f},
+		    {0.7f, 0.52f, 0.20f, 0.7f},
+		});
+		start = end;
+	}
+}
 }
 
 void Stage::Initialize(const SceneContext& ctx, TinyEngine::DecalManager* decalManager, const std::string& stagePath) {
@@ -149,7 +184,7 @@ void Stage::Update(float deltaTime, const Vector3& playerPos, Camera* camera) {
 	glassManager_->Update();
 	glassShardScatter_->Update(deltaTime);
 	cageManager_->Update(deltaTime);
-	treasureChestManager_->Update();
+	treasureChestManager_->Update(deltaTime);
 	soapManager_->Update(deltaTime);
 	molotovManager_->Update(deltaTime);
 	itemHighlightTime_ = std::fmod(itemHighlightTime_ + deltaTime, 8.0f);
@@ -258,10 +293,12 @@ void Stage::DrawDecorations(Camera& camera) {
 	decorationInstanceBuffer_->Unmap(0, nullptr);
 }
 
-void Stage::DrawItemHighlights(Camera& camera, const ThrowableItem* heldItem) {
+void Stage::DrawItemHighlights(Camera& camera, const Player& player) {
 	itemLightBeams_.clear();
 	itemLightSparks_.clear();
 
+	const auto* heldItem = player.GetHeldItem();
+	const Vector3 linkTarget = player.GetPosition() + Vector3{0.0f, 1.3f, 0.0f};
 	constexpr float turn = 2.0f * std::numbers::pi_v<float>;
 	constexpr int sparksPerItem = 5;
 	const Vector3 cameraRotation = camera.GetEuler();
@@ -298,6 +335,12 @@ void Stage::DrawItemHighlights(Camera& camera, const ThrowableItem* heldItem) {
 	for (const auto& chest : treasureChestManager_->GetObjects()) {
 		if (!chest->IsOpen()) {
 			addHighlight(chest->GetTransform().translate);
+		}
+		if (const auto* center = chest->GetVisibleRewardPosition()) {
+			addHighlight(*center);
+			if (!player.IsDead()) {
+				AppendRewardLink(itemLightBeams_, *center, linkTarget, itemHighlightTime_);
+			}
 		}
 	}
 

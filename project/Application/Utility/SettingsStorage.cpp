@@ -21,7 +21,7 @@ std::string Serialize(const PostEffectSettings& pfx) {
 	std::ostringstream out;
 
 	// 形式の識別子とバージョンを先頭に置き、復元時に互換性を確認する
-	out << "CG2_SETTINGS 2\n";
+	out << "CG2_SETTINGS 3\n";
 	for (int code : InputBindings::Get().keyboard)
 		out << code << ' ';
 	out << '\n';
@@ -29,7 +29,7 @@ std::string Serialize(const PostEffectSettings& pfx) {
 		out << code << ' ';
 	out << '\n' << TinyEngine::AudioManager::Get().GetBGMVolume() << ' ' << TinyEngine::AudioManager::Get().GetSEVolume() << '\n';
 	out << pfx.vignetteEnabled << ' ' << pfx.outlineEnabled << ' ' << pfx.radialBlurEnabled << ' ' << pfx.glitchEnabled << ' ' << pfx.scanlineEnabled << ' ' << pfx.barrelDistortionEnabled << ' '
-	    << pfx.blurEnabled << ' ' << pfx.deathEffectEnabled << ' ' << pfx.lowHealthWarningEnabled << '\n';
+	    << pfx.blurEnabled << ' ' << pfx.deathEffectEnabled << ' ' << pfx.lowHealthWarningEnabled << ' ' << pfx.bloomEnabled << '\n';
 
 	return out.str();
 }
@@ -68,7 +68,7 @@ void Load(PostEffectSettings& pfx) {
 	PostEffectSettings effects;
 
 	// 形式、入力コード、割り当ての重複、音量の範囲を順に検証する
-	if (!(in >> magic >> version) || magic != "CG2_SETTINGS" || (version != 1 && version != 2))
+	if (!(in >> magic >> version) || magic != "CG2_SETTINGS" || version < 1 || version > 3)
 		return;
 
 	for (int& code : keyboard)
@@ -92,7 +92,10 @@ void Load(PostEffectSettings& pfx) {
 	      effects.blurEnabled >> effects.deathEffectEnabled))
 		return;
 
-	if (version == 2 && !(in >> effects.lowHealthWarningEnabled))
+	if (version >= 2 && !(in >> effects.lowHealthWarningEnabled))
+		return;
+
+	if (version >= 3 && !(in >> effects.bloomEnabled))
 		return;
 
 	// すべての項目を読み取れた場合に限り、ゲーム内の共有設定へ反映する

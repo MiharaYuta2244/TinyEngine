@@ -19,6 +19,13 @@ namespace {
 constexpr float kEnemyModelHeight = 8.6f;
 constexpr float kPlayerModelHeight = 2.45f;
 
+AABB GetCharacterHitBounds(auto& character, float modelHeight) {
+	AABB bounds = character.GetBodyCol();
+	const auto& pose = character.GetTransform();
+	bounds.max.y = std::max(bounds.max.y, pose.translate.y + modelHeight * std::abs(pose.scale.y));
+	return bounds;
+}
+
 // 判定に使う範囲と、押し戻しの対象を保持する
 struct Obstacle {
 	IGameObject& object;
@@ -94,6 +101,7 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 	auto& soapManager = *stage.GetSoapManager();
 	const auto& glasses = glassManager.GetObjects();
 	const auto& soaps = soapManager.GetObjects();
+	const auto& chests = stage.GetTreasureChestManager()->GetObjects();
 #pragma endregion 当たり判定に使うオブジェクトの取得
 
 #pragma region プレイヤーの攻撃範囲当たり判定
@@ -110,7 +118,7 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 		// 攻撃範囲内で最も近い宝箱を1つ開ける
 		TreasureChest* target = nullptr;
 		float closestDistance = std::numeric_limits<float>::infinity();
-		for (const auto& chest : stage.GetTreasureChestManager()->GetObjects()) {
+		for (const auto& chest : chests) {
 			if (!chest->IsOpen() && Collision::Intersect(player.GetAttackCol(), chest->GetCollision())) {
 				const float distance = MathUtility::LengthSquared(chest->GetCollision().center - player.GetPosition());
 				if (distance < closestDistance) {
@@ -122,6 +130,8 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 
 		if (target) {
 			NotifyContact(player, Attack, *target, Body, context);
+			const bool hasStageVest = std::any_of(chests.begin(), chests.end(), [](const auto& chest) { return chest->HasVestReward(); });
+			target->Open(player, hasStageVest);
 		} else {
 			for (const auto& glass : glasses) {
 				if (glass->GetIsActive() && Collision::Intersect(player.GetAttackCol(), glass->GetCollision())) {
@@ -160,6 +170,30 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 	};
 	resolveObstacles(player, &Obstacle::blocksPlayer);
 #pragma endregion 障害物からの押し戻しとプレイヤーへの適用
+
+#pragma region 宝箱から出た装備の当たり判定
+	if (std::any_of(chests.begin(), chests.end(), [](const auto& chest) { return chest->HasReward(); })) {
+		std::vector<AABB> rewardObstacles;
+		rewardObstacles.reserve(obstacles.size());
+		for (const auto& obstacle : obstacles) {
+			AABB bounds = obstacle.bounds;
+
+			// 高さのない移動用判定を、飛んでいる装備にも当たるように広げる。
+			if (bounds.min.y == bounds.max.y) {
+				const float halfHeight = std::abs(obstacle.object.GetTransform().scale.y);
+				bounds.min.y -= halfHeight;
+				bounds.max.y += halfHeight;
+			}
+
+			rewardObstacles.push_back(bounds);
+		}
+
+		const AABB playerBounds = GetCharacterHitBounds(player, kPlayerModelHeight);
+		for (const auto& chest : chests) {
+			chest->UpdateReward(deltaTime, rewardObstacles, player, playerBounds);
+		}
+	}
+#pragma endregion 宝箱から出た装備の当たり判定
 
 #pragma region 投げたバリケードの当たり判定
 	for (const auto& barricade : stage.GetBarricadeManager()->GetObjects()) {
@@ -349,10 +383,7 @@ void CollisionManager::CheckEnemyBeams(
 		};
 		const auto testCharacter = [&](auto& character, float modelHeight) {
 			// 移動用の判定は足元にあるため、ビームには胴体と頭部の高さも含める。
-			AABB bounds = character.GetBodyCol();
-			const auto& pose = character.GetTransform();
-			bounds.max.y = std::max(bounds.max.y, pose.translate.y + modelHeight * std::abs(pose.scale.y));
-			test(character, bounds);
+			test(character, GetCharacterHitBounds(character, modelHeight));
 		};
 
 		for (const auto& obstacle : obstacles) {

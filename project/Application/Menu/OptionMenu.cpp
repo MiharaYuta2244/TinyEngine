@@ -16,7 +16,7 @@ void OptionMenu::Initialize(EngineContext* ctx, PostEffectSettings* effects, std
 		auto& menu = menus_[i];
 		menu = std::make_unique<MenuList>();
 
-		// 項目と操作説明を日本語で表示するため、漢字を含む文字セットを使用する。
+		// 項目と操作説明を日本語で表示するため、漢字を含む文字セットを使用する
 		menu->Initialize(ctx, L"Dela Gothic One", 30, true);
 		menu->SetStartPos({400.0f, 290.0f});
 		menu->SetOffsetY(46.0f);
@@ -33,6 +33,7 @@ void OptionMenu::Initialize(EngineContext* ctx, PostEffectSettings* effects, std
 	// チェック項目は共有設定を直接参照し、変更をゲーム側にも反映する
 	auto& pfx = Menu(Page::Effects);
 	pfx.AddToggleItem(L"低HP警告", &effects->lowHealthWarningEnabled);
+	pfx.AddToggleItem(L"ブルーム", &effects->bloomEnabled);
 	pfx.AddToggleItem(L"周辺減光", &effects->vignetteEnabled);
 	pfx.AddToggleItem(L"放射状ぼかし", &effects->radialBlurEnabled);
 	pfx.AddToggleItem(L"ノイズ", &effects->glitchEnabled);

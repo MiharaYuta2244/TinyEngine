@@ -469,7 +469,7 @@ void GamePlayScene::Draw() {
 	// プレイヤーの描画処理
 	player_->Draw();
 
-	stage_->DrawItemHighlights(*ctx_.currentCamera, player_->GetHeldItem());
+	stage_->DrawItemHighlights(*ctx_.currentCamera, *player_);
 
 	// パーティクルの描画
 	for (auto& particle : enemyDeathEffect_) {
@@ -484,7 +484,9 @@ void GamePlayScene::Draw() {
 		particle->Draw();
 	}
 
-	player_->DrawHealthBloom();
+	if (commonData_->postEffectSettings.bloomEnabled) {
+		player_->DrawHealthBloom();
+	}
 
 	// フラッシュエフェクト描画
 	flashEffect_->Draw();
