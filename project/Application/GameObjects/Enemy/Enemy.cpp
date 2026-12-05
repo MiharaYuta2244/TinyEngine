@@ -3,6 +3,7 @@
 #include "Game/GameAudio.h"
 #include "EffectLibrary.h"
 #include "MathOperator.h"
+#include "ModelManager.h"
 #include "ChargeModule.h"
 #include "ColorPalette.h"
 #include "Effect/EffectGenerator.h"
@@ -301,6 +302,18 @@ void Enemy::UpdateCollision() {
 	Vector3 pos = transform_.translate;
 	bodyCol_.max = {pos.x + 0.5f, pos.y + 0.5f, pos.z + 0.5f};
 	bodyCol_.min = {pos.x - 0.5f, pos.y - 0.5f, pos.z - 0.5f};
+}
+
+AABB Enemy::GetBeamHitBounds() const {
+	AABB bounds = GetBodyCol();
+	const auto* model = ctx_->modelManager->FindModel(GetEnemyModel(GetEnemyType()));
+	auto root = model->GetModelData().rootNode.localMatrix;
+
+	// 敵モデルのルートには描画時に適用される高さのオフセットがある
+	Vector3 localHead{0.0f, model->GetLocalBounds().max.y, 0.0f};
+	const float headHeight = MathUtility::Transform(localHead, root).y;
+	bounds.max.y = std::max(bounds.max.y, transform_.translate.y + headHeight * std::abs(transform_.scale.y));
+	return bounds;
 }
 
 AABB Enemy::GetImpactBounds() const {

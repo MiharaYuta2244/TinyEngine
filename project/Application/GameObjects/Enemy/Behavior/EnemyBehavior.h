@@ -19,6 +19,7 @@ struct ShotContext {
 	Vector3 muzzle;
 	Vector3 beamDirection;
 	std::uint64_t shooterId;
+	bool firedWhileHeld;
 	EnemyWeaponManager& weapons;
 };
 

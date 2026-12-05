@@ -458,7 +458,7 @@ bool EnemyAI::IsSegmentIntersectAABB(const Vector3& start, const Vector3& end, c
 void EnemyAI::Shot(Vector3 toTarget, EnemyWeaponManager& enemyWeapons, bool aimAtTarget) {
 	isFirstShot_ = false; // 以降は通常の連射間隔
 	shotTimer_ = 0.0f;
-	pendingShot_.emplace(ShotContext{ctx_, transform_->translate, toTarget, lastKnownPlayerPos_, {}, {}, 0, enemyWeapons});
+	pendingShot_.emplace(ShotContext{ctx_, transform_->translate, toTarget, lastKnownPlayerPos_, {}, {}, 0, state_ == State::Hold, enemyWeapons});
 	aimPendingShotAtTarget_ = aimAtTarget;
 }
 
@@ -476,11 +476,13 @@ std::optional<Vector3> EnemyAI::FirePendingShot(const Vector3& muzzle, std::uint
 	// 通常時も掴まれているときと同じく、銃口の高さで水平に撃つ
 	aim.y = 0.0f;
 	float yaw = MathUtility::LengthSquared(aim) > 1e-6f ? std::atan2(aim.x, aim.z) : transform_->rotate.y;
+
 	if (aimPendingShotAtTarget_) {
 		// 通常射撃にだけ照準のばらつきを加える
 		const float spread = GameplayTuning::Get().enemy.aimSpreadDegrees;
 		yaw += MathUtility::DegreeToRadian(RandomUtils::RangeFloat(-spread, spread));
 	}
+
 	shot.beamDirection = {std::sin(yaw), 0.0f, std::cos(yaw)};
 	behavior_->Shot(shot);
 	return shot.beamDirection;

@@ -10,7 +10,7 @@ class EnemyBullet : public CollisionObject {
 public:
 	CollisionTag GetTag() const override { return CollisionTag::EnemyBullet; }
 
-	void Initialize(EngineContext* ctx, const Vector3& muzzle, const Vector3& direction, std::uint64_t shooterId);
+	void Initialize(EngineContext* ctx, const Vector3& muzzle, const Vector3& direction, std::uint64_t shooterId, bool firedWhileHeld);
 	void Update(float deltaTime);
 	void Draw();
 
@@ -18,6 +18,7 @@ public:
 	const Vector3& GetMuzzle() const { return muzzle_; }
 	const Vector3& GetDirection() const { return direction_; }
 	std::uint64_t GetShooterId() const { return shooterId_; }
+	bool WasFiredWhileHeld() const { return firedWhileHeld_; }
 	Vector3 GetTip() const;
 	float GetGrowthDistance(float deltaTime) const;
 	void Extend(float distance, bool hit);
@@ -32,6 +33,7 @@ private:
 	Vector3 muzzle_{};
 	Vector3 direction_{};
 	std::uint64_t shooterId_ = 0;
+	bool firedWhileHeld_ = false;
 	float length_ = 0.0f;
 	float deathTimer_ = 0.0f;
 	bool hasHit_ = false;

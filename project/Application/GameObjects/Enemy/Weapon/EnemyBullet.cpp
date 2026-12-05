@@ -3,10 +3,11 @@
 #include <algorithm>
 #include <cmath>
 
-void EnemyBullet::Initialize(EngineContext* ctx, const Vector3& muzzle, const Vector3& direction, std::uint64_t shooterId) {
+void EnemyBullet::Initialize(EngineContext* ctx, const Vector3& muzzle, const Vector3& direction, std::uint64_t shooterId, bool firedWhileHeld) {
 	muzzle_ = muzzle;
 	direction_ = direction;
 	shooterId_ = shooterId;
+	firedWhileHeld_ = firedWhileHeld;
 
 	transform_.translate = muzzle_;
 	transform_.rotate.x = std::atan2(-direction.y, std::hypot(direction.x, direction.z));

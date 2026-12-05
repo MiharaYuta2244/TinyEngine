@@ -15,8 +15,7 @@
 #include <vector>
 
 namespace {
-// キャラクターモデルの足元から頭部までの高さ（モデル空間）
-constexpr float kEnemyModelHeight = 8.6f;
+// プレイヤーモデルの足元から頭部までの高さ（モデル空間）
 constexpr float kPlayerModelHeight = 2.45f;
 
 AABB GetCharacterHitBounds(auto& character, float modelHeight) {
@@ -381,11 +380,6 @@ void CollisionManager::CheckEnemyBeams(
 				recordHit(object, hitTime);
 			}
 		};
-		const auto testCharacter = [&](auto& character, float modelHeight) {
-			// 移動用の判定は足元にあるため、ビームには胴体と頭部の高さも含める
-			test(character, GetCharacterHitBounds(character, modelHeight));
-		};
-
 		for (const auto& obstacle : obstacles) {
 			// バリケードは構えている盾も含めて、現在の描画姿勢で判定する
 			if (obstacle.object.CompareTag(CollisionTag::Barricade)) {
@@ -413,12 +407,12 @@ void CollisionManager::CheckEnemyBeams(
 
 		for (const auto& enemy : enemyManager.GetEnemies()) {
 			if (!enemy->IsDead() && enemy->GetCollisionId() != bullet->GetShooterId()) {
-				testCharacter(*enemy, kEnemyModelHeight);
+				test(*enemy, enemy->GetBeamHitBounds());
 			}
 		}
 
 		if (!player.IsDead()) {
-			testCharacter(player, kPlayerModelHeight);
+			test(player, GetCharacterHitBounds(player, kPlayerModelHeight));
 		}
 
 		auto* heldEnemy = player.GetGrabbedEnemy();
@@ -436,9 +430,11 @@ void CollisionManager::CheckEnemyBeams(
 
 		if (hitObject == &player) {
 			NotifyContact(player, CollisionPart::Body, *bullet, CollisionPart::Body, context);
-		} else if (hitObject && hitObject == heldEnemy) {
+		} else if (hitObject && hitObject->CompareTag(CollisionTag::Enemy) && (hitObject == heldEnemy || bullet->WasFiredWhileHeld())) {
 			NotifyContact(*hitObject, CollisionPart::Body, *bullet, CollisionPart::Body, context);
-			player.ReleaseGrabbedEnemy();
+			if (hitObject == heldEnemy) {
+				player.ReleaseGrabbedEnemy();
+			}
 		}
 	}
 }
