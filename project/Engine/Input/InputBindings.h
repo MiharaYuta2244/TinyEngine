@@ -36,6 +36,7 @@ public:
 	static constexpr int kActionCount = static_cast<int>(GameAction::Count);
 	static constexpr int kMouseBase = 256;
 	static InputBindings& Get();
+	bool toggleGrab = false;
 	std::array<int, kActionCount> keyboard = {DIK_W, DIK_S, DIK_A, DIK_D, kMouseBase, kMouseBase + 1, DIK_TAB};
 	std::array<int, kActionCount> pad = {11, 12, 13, 14, 7, 6, 8};
 

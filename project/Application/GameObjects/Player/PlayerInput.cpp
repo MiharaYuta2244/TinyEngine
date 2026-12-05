@@ -1,8 +1,8 @@
-﻿#include "PlayerInput.h"
+#include "PlayerInput.h"
 #include "InputBindings.h"
 #include "MathOperator.h"
 
-PlayerInputState PlayerInput::Poll(DirectInput* input, GamePad* gamePad, EngineContext* ctx, const Vector3& playerPos, bool isHold) {
+PlayerInputState PlayerInput::Poll(DirectInput* input, GamePad* gamePad, EngineContext* ctx, const Vector3& playerPos, bool isHolding) {
 	PlayerInputState s;
 
 	const auto& bindings = InputBindings::Get();
@@ -10,6 +10,13 @@ PlayerInputState PlayerInput::Poll(DirectInput* input, GamePad* gamePad, EngineC
 	s.moveDir.y = static_cast<float>(bindings.Down(GameAction::Up, input, gamePad)) - static_cast<float>(bindings.Down(GameAction::Down, input, gamePad));
 	s.grabHeld = bindings.Down(GameAction::Grab, input, gamePad);
 	s.grabPressed = bindings.Pressed(GameAction::Grab, input, gamePad);
+
+	if (bindings.toggleGrab) {
+		// 実際の掴み状態から判定し、投げた後や掴めなかった後は次の押下で掴めるようにする
+		s.grabHeld = isHolding != s.grabPressed;
+		s.grabPressed = !isHolding && s.grabPressed;
+	}
+
 	s.grabReleased = previousGrabHeld_ && !s.grabHeld;
 	previousGrabHeld_ = s.grabHeld;
 	s.attackPressed = bindings.Pressed(GameAction::Attack, input, gamePad);

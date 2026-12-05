@@ -10,4 +10,6 @@ struct PostEffectSettings {
 	bool deathEffectEnabled = true;      // 死亡エフェクト（階調表現）
 	bool lowHealthWarningEnabled = true; // 低HP時の点滅と警告音
 	bool bloomEnabled = true;            // プレイヤーのブルーム
+	bool disableCameraShake = false;
+	bool steadyLowHealthWarning = false;
 };

@@ -28,6 +28,7 @@ void OptionMenu::Initialize(EngineContext* ctx, PostEffectSettings* effects, std
 	root.AddItem(L"ポストエフェクト設定", [this]() { Enter(Page::Effects); });
 	root.AddItem(L"入力設定", [this]() { Enter(Page::Input); });
 	root.AddItem(L"オーディオ設定", [this]() { Enter(Page::Audio); });
+	root.AddItem(L"アクセシビリティ", [this]() { Enter(Page::Accessibility); });
 	root.AddItem(L"戻る", [this]() { onClose_(); });
 
 	// チェック項目は共有設定を直接参照し、変更をゲーム側にも反映する
@@ -88,6 +89,12 @@ void OptionMenu::Initialize(EngineContext* ctx, PostEffectSettings* effects, std
 	audio.AddSliderItem(L"SE", []() { return TinyEngine::AudioManager::Get().GetSEVolume(); }, [](float value) { TinyEngine::AudioManager::Get().SetSEVolume(value); });
 	audio.AddItem(L"戻る", [this]() { Enter(Page::Root); });
 
+	auto& accessibility = Menu(Page::Accessibility);
+	accessibility.AddToggleItem(L"カメラの揺れを抑える", &effects->disableCameraShake);
+	accessibility.AddToggleItem(L"低HP警告枠の点滅を止める", &effects->steadyLowHealthWarning);
+	accessibility.AddToggleItem(L"掴む操作を切り替え式にする", &InputBindings::Get().toggleGrab);
+	accessibility.AddItem(L"戻る", [this]() { Enter(Page::Root); });
+
 	font_ = std::make_unique<TinyEngine::Font>();
 	font_->Initialize(ctx, L"Dela Gothic One", 20, TinyEngine::Font::MakeJapaneseCharSet(true));
 	heading_ = std::make_unique<TinyEngine::TextSprite>();
@@ -96,9 +103,8 @@ void OptionMenu::Initialize(EngineContext* ctx, PostEffectSettings* effects, std
 	help_ = std::make_unique<TinyEngine::TextSprite>();
 	help_->Initialize(ctx, font_.get(), L"");
 	help_->SetPosition({110.0f, 650.0f});
-	static const std::array<const char*, 6> keys = {"option.root", "option.effects", "option.input", "option.audio", "option.keyboard", "option.gamepad"};
 	for (int i = 0; i < static_cast<int>(menus_.size()); ++i)
-		menus_[i]->BindLayout(keys[i]);
+		menus_[i]->BindLayout(kPages[i].layoutKey);
 }
 
 void OptionMenu::ResetState() {
@@ -122,7 +128,7 @@ void OptionMenu::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 		if (page_ == Page::Root)
 			onClose_();
 		else
-			Enter(page_ == Page::Keyboard || page_ == Page::Gamepad ? Page::Input : Page::Root);
+			Enter(kPages[static_cast<int>(page_)].parent);
 		return;
 	}
 
@@ -138,17 +144,15 @@ void OptionMenu::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 void OptionMenu::Draw() {
 	// 現在の階層と入力待ち状態に応じて、見出しと操作説明を切り替える
 	Menu(page_).Draw();
-	static const std::array<const wchar_t*, 6> titles = {
-	    L"オプション", L"オプション / ポストエフェクト", L"オプション / 入力設定", L"オプション / オーディオ設定", L"入力設定 / キーボード・マウス", L"入力設定 / ゲームパッド"};
-	static const std::array<const char*, 6> keys = {"option.root", "option.effects", "option.input", "option.audio", "option.keyboard", "option.gamepad"};
-	const auto& layout = MenuLayoutStore::Get().Layout(keys[static_cast<int>(page_)]);
+	const auto& info = kPages[static_cast<int>(page_)];
+	const auto& layout = MenuLayoutStore::Get().Layout(info.layoutKey);
 	heading_->SetPosition(layout.headingPosition);
 	heading_->SetScale(layout.headingScale);
 	heading_->SetColor(layout.colors.heading);
 	help_->SetPosition(layout.helpPosition);
 	help_->SetScale(layout.helpScale);
 	help_->SetColor(layout.colors.help);
-	heading_->SetText(titles[static_cast<int>(page_)]);
+	heading_->SetText(info.title);
 	heading_->Update();
 	heading_->Draw();
 	std::wstring hint = L"W/S・上下：選択　Enter/Space・A：決定　Esc・B：戻る";
@@ -185,9 +189,8 @@ std::wstring OptionMenu::ActionName(int action) {
 }
 
 bool OptionMenu::PreviewLayout(const std::string& key) {
-	static const std::array<const char*, 6> keys = {"option.root", "option.effects", "option.input", "option.audio", "option.keyboard", "option.gamepad"};
-	for (int i = 0; i < static_cast<int>(keys.size()); ++i) {
-		if (key == keys[i]) {
+	for (int i = 0; i < static_cast<int>(kPages.size()); ++i) {
+		if (key == kPages[i].layoutKey) {
 			if (page_ != static_cast<Page>(i)) {
 				captureAction_ = -1;
 				Enter(static_cast<Page>(i));

@@ -26,7 +26,22 @@ public:
 	bool PreviewLayout(const std::string& key);
 
 private:
-	enum class Page { Root, Effects, Input, Audio, Keyboard, Gamepad };
+	enum class Page { Root, Effects, Input, Audio, Keyboard, Gamepad, Accessibility, Count };
+	struct PageInfo {
+		const char* layoutKey;
+		const wchar_t* title;
+		Page parent;
+	};
+	static constexpr auto kPageCount = static_cast<std::size_t>(Page::Count);
+	static constexpr std::array<PageInfo, kPageCount> kPages = {{
+	    {"option.root", L"オプション", Page::Root},
+	    {"option.effects", L"オプション / ポストエフェクト", Page::Root},
+	    {"option.input", L"オプション / 入力設定", Page::Root},
+	    {"option.audio", L"オプション / オーディオ設定", Page::Root},
+	    {"option.keyboard", L"入力設定 / キーボード・マウス", Page::Input},
+	    {"option.gamepad", L"入力設定 / ゲームパッド", Page::Input},
+	    {"option.accessibility", L"オプション / アクセシビリティ", Page::Root},
+	}};
 
 	// 指定した階層のメニューを取得する。
 	MenuList& Menu(Page page);
@@ -43,7 +58,7 @@ private:
 
 private:
 	Page page_ = Page::Root;
-	std::array<std::unique_ptr<MenuList>, 6> menus_;
+	std::array<std::unique_ptr<MenuList>, kPageCount> menus_;
 	PostEffectSettings* effects_ = nullptr; // シーン間で共有される設定を参照する用
 	std::function<void()> onClose_;
 	int captureAction_ = -1;    // -1なら通常操作、それ以外は指定操作の割り当て待ち

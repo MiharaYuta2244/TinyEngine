@@ -31,6 +31,8 @@ const char* DisplayName(const std::string& key) {
 		return "オプション：キーボード・マウス";
 	if (key == "option.gamepad")
 		return "オプション：ゲームパッド";
+	if (key == "option.accessibility")
+		return "オプション：アクセシビリティ";
 	return key.c_str();
 }
 #endif

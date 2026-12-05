@@ -54,6 +54,7 @@ public:
 
 	// シェイク開始処理
 	void StartShake(float duration, float magnitude);
+	void SetShakeEnabled(bool enabled);
 
 	// シェイクの更新処理
 	void ShakeCamera(float deltaTime, float shakePower);
@@ -97,6 +98,7 @@ private:
 	// シェイク用の変数
 	// ===================================
 	bool isShake_ = false;
+	bool shakeEnabled_ = true;
 	float shakeDuration_;
 	float shakeTimer_ = 0;
 	float magnitude_;

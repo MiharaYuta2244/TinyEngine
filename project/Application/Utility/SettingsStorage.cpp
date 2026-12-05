@@ -21,7 +21,7 @@ std::string Serialize(const PostEffectSettings& pfx) {
 	std::ostringstream out;
 
 	// 形式の識別子とバージョンを先頭に置き、復元時に互換性を確認する
-	out << "CG2_SETTINGS 3\n";
+	out << "CG2_SETTINGS 5\n";
 	for (int code : InputBindings::Get().keyboard)
 		out << code << ' ';
 	out << '\n';
@@ -30,6 +30,7 @@ std::string Serialize(const PostEffectSettings& pfx) {
 	out << '\n' << TinyEngine::AudioManager::Get().GetBGMVolume() << ' ' << TinyEngine::AudioManager::Get().GetSEVolume() << '\n';
 	out << pfx.vignetteEnabled << ' ' << pfx.outlineEnabled << ' ' << pfx.radialBlurEnabled << ' ' << pfx.glitchEnabled << ' ' << pfx.scanlineEnabled << ' ' << pfx.barrelDistortionEnabled << ' '
 	    << pfx.blurEnabled << ' ' << pfx.deathEffectEnabled << ' ' << pfx.lowHealthWarningEnabled << ' ' << pfx.bloomEnabled << '\n';
+	out << pfx.disableCameraShake << ' ' << pfx.steadyLowHealthWarning << ' ' << InputBindings::Get().toggleGrab << '\n';
 
 	return out.str();
 }
@@ -65,10 +66,11 @@ void Load(PostEffectSettings& pfx) {
 	int version = 0;
 	std::array<int, InputBindings::kActionCount> keyboard{}, pad{};
 	float bgm = 1.0f, se = 1.0f;
+	bool toggleGrab = false;
 	PostEffectSettings effects;
 
 	// 形式、入力コード、割り当ての重複、音量の範囲を順に検証する
-	if (!(in >> magic >> version) || magic != "CG2_SETTINGS" || version < 1 || version > 3)
+	if (!(in >> magic >> version) || magic != "CG2_SETTINGS" || version < 1 || version > 5)
 		return;
 
 	for (int& code : keyboard)
@@ -98,9 +100,14 @@ void Load(PostEffectSettings& pfx) {
 	if (version >= 3 && !(in >> effects.bloomEnabled))
 		return;
 
+	// バージョン4の末尾にある廃止済みの項目は読み飛ばす
+	if (version >= 4 && !(in >> effects.disableCameraShake >> effects.steadyLowHealthWarning >> toggleGrab))
+		return;
+
 	// すべての項目を読み取れた場合に限り、ゲーム内の共有設定へ反映する
 	InputBindings::Get().keyboard = keyboard;
 	InputBindings::Get().pad = pad;
+	InputBindings::Get().toggleGrab = toggleGrab;
 	pfx = effects;
 	TinyEngine::AudioManager::Get().SetBGMVolume(bgm);
 	TinyEngine::AudioManager::Get().SetSEVolume(se);

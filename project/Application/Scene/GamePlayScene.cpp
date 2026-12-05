@@ -162,6 +162,7 @@ void GamePlayScene::Initialize(const SceneContext& ctx) {
 }
 
 void GamePlayScene::Update() {
+	ctx_.currentCamera->SetShakeEnabled(!commonData_->postEffectSettings.disableCameraShake);
 #ifdef USE_IMGUI
 	GameplayTuning::DrawImGui();
 #endif
@@ -513,7 +514,11 @@ void GamePlayScene::Draw() {
 	stage_->DrawTransparent();
 
 	// 画面の手前に低HPの警告枠を描画
-	if (commonData_->postEffectSettings.lowHealthWarningEnabled && isLowHealthBorderVisible_) {
+	const auto& effects = commonData_->postEffectSettings;
+	const bool showLowHealthBorder = effects.steadyLowHealthWarning
+	    ? !player_->IsDead() && player_->GetCurrentHP() <= kLowHealthThreshold
+	    : isLowHealthBorderVisible_;
+	if (effects.lowHealthWarningEnabled && showLowHealthBorder) {
 		for (auto& edge : lowHealthBorder_) {
 			edge.Draw();
 		}

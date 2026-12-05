@@ -18,7 +18,7 @@ struct PlayerInputState {
 class PlayerInput {
 public:
 	// 入力の結果を返す関数
-	PlayerInputState Poll(DirectInput* input, GamePad* gamePad, EngineContext* ctx, const Vector3& playerPos, bool isHold);
+	PlayerInputState Poll(DirectInput* input, GamePad* gamePad, EngineContext* ctx, const Vector3& playerPos, bool isHolding);
 
 private:
 	// マウスのレイ計算
