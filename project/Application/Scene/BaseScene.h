@@ -17,6 +17,7 @@ public:
 
 	// シーン描画
 	virtual void Draw() = 0;
+	virtual void PrepareDraw() {}
 
 	// シーン終了処理
 	virtual void Finalize() = 0;

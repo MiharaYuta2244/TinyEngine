@@ -17,6 +17,8 @@ public:
 
 	void Draw() override;
 
+	void PrepareDraw() override;
+
 	void Finalize() override;
 
 private:

@@ -59,6 +59,8 @@ public:
 	/// </summary>
 	void Draw();
 
+	void SetGroupTint(const std::string& texturePath, int drawOrder, const Vector4& tint);
+
 	/// <summary>
 	/// デカールをステージ上に追加する
 	/// </summary>

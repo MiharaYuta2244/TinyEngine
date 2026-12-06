@@ -16,6 +16,7 @@
 #include "PlayerMove.h"
 #include "ThrowPreview.h"
 #include "Utility/GameRumbleController.h"
+#include "Utility/VisualPalette.h"
 
 class EnemyManager;
 class Enemy;
@@ -43,8 +44,8 @@ public:
 	void PostUpdate();
 
 	// 描画処理
-	void Draw();
-	void DrawHealthBloom();
+	void Draw(const Vector4& playerColor);
+	void DrawHealthBloom(const VisualPalette& palette);
 	void SetBloomIntensity(float intensity);
 
 	// 座標のGetter
@@ -152,9 +153,6 @@ private:
 	AABB bodyCol_;
 	Vector2 lastMoveDirection_;
 	EngineContext* ctx_ = nullptr;
-
-	// 色
-	Vector4 color_ = {1.0f, 0.1568f, 0.0f, 1.0f};
 
 	// プレイヤーの最大HP
 	float maxHP_ = 3.0f;

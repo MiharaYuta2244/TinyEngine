@@ -6,11 +6,15 @@
 #include <memory>
 #include <string>
 
+class ColorPreviewScene;
+
 /// <summary>
 /// タイトル画面とポーズ画面で共通利用する階層型の設定メニュー
 /// </summary>
 class OptionMenu {
 public:
+	OptionMenu();
+	~OptionMenu();
 	// 初期化関数
 	void Initialize(EngineContext* ctx, PostEffectSettings* effects, std::function<void()> onClose);
 
@@ -22,11 +26,14 @@ public:
 
 	// 描画関数
 	void Draw();
+	void PrepareDraw();
+	bool IsColorEditorOpen() const { return page_ == Page::Colors; }
+	bool IsAccessibilityOpen() const { return page_ == Page::Accessibility || IsColorEditorOpen(); }
 	// 起動画面の編集機能から、指定した設定階層を表示する。
 	bool PreviewLayout(const std::string& key);
 
 private:
-	enum class Page { Root, Effects, Input, Audio, Keyboard, Gamepad, Accessibility, Count };
+	enum class Page { Root, Effects, Input, Audio, Keyboard, Gamepad, Accessibility, Colors, Count };
 	struct PageInfo {
 		const char* layoutKey;
 		const wchar_t* title;
@@ -41,6 +48,7 @@ private:
 	    {"option.keyboard", L"入力設定 / キーボード・マウス", Page::Input},
 	    {"option.gamepad", L"入力設定 / ゲームパッド", Page::Input},
 	    {"option.accessibility", L"オプション / アクセシビリティ", Page::Root},
+	    {"option.accessibility.colors", L"アクセシビリティ / カラー設定", Page::Accessibility},
 	}};
 
 	// 指定した階層のメニューを取得する。
@@ -49,6 +57,9 @@ private:
 	// 移動先の決定ロックを解除し、操作可能な状態で階層を切り替える
 	void Enter(Page page);
 	static std::wstring ActionName(int action);
+	void InitializeColorMenu(EngineContext* ctx);
+	void DrawColorEditor(const MenuPalette& colors);
+	void ApplySwatch();
 
 	// 設定を保存し、失敗時は操作説明欄に通知する
 	void Save();
@@ -68,4 +79,11 @@ private:
 	EngineContext* ctx_ = nullptr;
 	std::unique_ptr<TinyEngine::Font> font_;
 	std::unique_ptr<TinyEngine::TextSprite> heading_, help_;
+	VisualColor editedColor_ = VisualColor::Player;
+	static constexpr int kSwatchCount = 32;
+	int swatchIndex_ = 0;
+	std::unique_ptr<ColorPreviewScene> previewScene_;
+	TinyEngine::Sprite colorPanel_, previewImage_, activeSwatch_, focusedSwatch_;
+	std::array<TinyEngine::Sprite, kSwatchCount> swatches_;
+	TinyEngine::TextSprite previewTitle_, previewTarget_;
 };

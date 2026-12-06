@@ -86,6 +86,9 @@ private:
 	std::array<TinyEngine::Sprite, 4> lowHealthBorder_;
 	float lowHealthBlinkPhase_ = 0.0f;
 	bool isLowHealthBorderVisible_ = false;
+	TinyEngine::Sprite numericHealthBackground_;
+	TinyEngine::Font numericHealthFont_;
+	TinyEngine::TextSprite numericHealthText_;
 
 	// レターボックス
 	std::unique_ptr<LetterBox> letterBox_;

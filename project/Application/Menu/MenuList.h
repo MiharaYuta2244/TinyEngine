@@ -19,6 +19,7 @@ struct MenuItem {
 	std::unique_ptr<TinyEngine::TextSprite> valueText, offText;
 	std::function<float()> sliderValue;
 	std::function<void(float)> setSliderValue;
+	int sliderSteps = 100;
 	float wiggleTimer = 999.0f;
 	bool keepActive = false;
 	std::function<std::wstring()> dynamicLabel;
@@ -40,7 +41,7 @@ public:
 
 	// ON/OFFを切り替えるトグル項目
 	void AddToggleItem(const std::wstring& label, bool* target);
-	void AddSliderItem(const std::wstring& label, std::function<float()> value, std::function<void(float)> changed);
+	void AddSliderItem(const std::wstring& label, std::function<float()> value, std::function<void(float)> changed, int steps = 100);
 
 	// JSONの識別名と紐付け、編集値を描画と入力判定の両方に反映する。
 	void BindLayout(const std::string& key);
@@ -50,6 +51,7 @@ public:
 
 	// 描画処理
 	void Draw();
+	int SelectedIndex() const { return currentIndex_; }
 
 	// メニューの開始座標を変更する
 	void SetStartPos(const Vector2& pos) { startPos_ = pos; }

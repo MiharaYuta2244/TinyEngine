@@ -178,7 +178,7 @@ private:
 	D3D12_VERTEX_BUFFER_VIEW vertexBufferView_;
 	D3D12_INDEX_BUFFER_VIEW indexBufferView_;
 
-	D3D12_GPU_DESCRIPTOR_HANDLE srvHandle_;
+	D3D12_GPU_DESCRIPTOR_HANDLE srvHandle_{};
 
 	Transform transform_;
 	Transform uvTransform_;

@@ -1,4 +1,5 @@
 #pragma once
+#include "VisualPalette.h"
 struct PostEffectSettings {
 	bool vignetteEnabled = true;         // ビネット
 	bool outlineEnabled = true;          // アウトライン
@@ -12,4 +13,6 @@ struct PostEffectSettings {
 	bool bloomEnabled = true;            // プレイヤーのブルーム
 	bool disableCameraShake = false;
 	bool steadyLowHealthWarning = false;
+	bool numericHealthDisplay = false;
+	VisualColorSettings visualColors;
 };

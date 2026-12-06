@@ -291,6 +291,9 @@
     <ClCompile Include="Application\Menu\OptionMenu.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="Application\Menu\ColorPreviewScene.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
     <ClCompile Include="Application\Effect\FlashEffect.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
@@ -881,6 +884,9 @@
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Application\Menu\OptionMenu.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\Menu\ColorPreviewScene.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Application\Effect\FlashEffect.h">

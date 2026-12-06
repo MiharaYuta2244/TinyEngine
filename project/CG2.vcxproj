@@ -300,6 +300,7 @@ xcopy /Y "$(windowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDi
     <ClCompile Include="Application\Menu\MenuInputRepeat.cpp" />
     <ClCompile Include="Application\Menu\MenuLayout.cpp" />
     <ClCompile Include="Application\Menu\OptionMenu.cpp" />
+    <ClCompile Include="Application\Menu\ColorPreviewScene.cpp" />
     <ClCompile Include="Application\Scene\PauseScene.cpp" />
     <ClCompile Include="Application\Scene\ResultScene.cpp" />
     <ClCompile Include="Application\UI\ResultUI\Animation\SpriteScaleWipeAnimator.cpp" />
@@ -561,6 +562,7 @@ xcopy /Y "$(windowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDi
     <ClInclude Include="Application\Menu\MenuInputRepeat.h" />
     <ClInclude Include="Application\Menu\MenuLayout.h" />
     <ClInclude Include="Application\Menu\OptionMenu.h" />
+    <ClInclude Include="Application\Menu\ColorPreviewScene.h" />
     <ClInclude Include="Application\Effect\FlashEffect.h" />
     <ClInclude Include="Application\Effect\LetterBox.h" />
     <ClInclude Include="Application\GameObjects\StageObjects\Ground\Ground.h" />

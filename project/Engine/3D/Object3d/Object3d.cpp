@@ -320,6 +320,11 @@ void Object3d::CreateSkinCluster() {
 void Object3d::SetColor(Vector4 color) {
 	// モデル共有のmaterialを直接変更しない。インスタンス側のmaterial_を変更する
 	material_.color = color;
+
+	// ポーズ中も描画直前の色変更を反映する
+	if (mappedConstants_) {
+		std::memcpy(mappedConstants_ + offsetof(Constants, material) + offsetof(Material, color), &color, sizeof(color));
+	}
 }
 
 void TinyEngine::Object3d::SetTexture(const std::string& filePath) {

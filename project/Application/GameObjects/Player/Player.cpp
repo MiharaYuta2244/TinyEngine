@@ -44,7 +44,6 @@ void Player::Initialize(EngineContext* ctx, TinyEngine::DecalManager* bloodDecal
 	KeyframeAnimation keyframeAnimation;
 	Animation sneakWalkAnimation = keyframeAnimation.LoadAnimationFile("GorillaIdle.gltf");
 	render_->GetObject3d()->PlayAnimation(sneakWalkAnimation);
-	render_->SetColor(color_);
 	render_->SetTransform(transform_);
 	render_->SetIsSkinning(true);
 
@@ -264,7 +263,6 @@ void Player::PostUpdate() {
 	UpdateVestFlight();
 	const bool clothed = HasVest();
 	animator_->SetClothed(clothed);
-	render_->SetColor(clothed ? Vector4{1, 1, 1, 1} : color_);
 	render_->Update(transform_);
 	UpdateHealthHat();
 }
@@ -337,7 +335,7 @@ void Player::UpdateVestFlight() {
 	}
 }
 
-void Player::Draw() {
+void Player::Draw(const Vector4& playerColor) {
 	// ヒットエフェクトパーティクルの描画
 	for (auto& particle : hitEffects_) {
 		particle->Draw();
@@ -349,6 +347,9 @@ void Player::Draw() {
 	}
 
 	// 描画
+	const auto& standard = GetVisualColor(kStandardPalette, VisualColor::Player);
+	const bool useDefaultVestColor = HasVest() && playerColor.x == standard.x && playerColor.y == standard.y && playerColor.z == standard.z;
+	render_->SetColor(useDefaultVestColor ? Vector4{1, 1, 1, 1} : playerColor);
 	render_->Draw();
 
 	if (HasHat()) {
@@ -362,25 +363,15 @@ void Player::Draw() {
 	}
 }
 
-void Player::DrawHealthBloom() {
+void Player::DrawHealthBloom(const VisualPalette& palette) {
 	if (IsDead() || bloomIntensity_ <= 0.0f) {
 		return;
 	}
 
-	// HPに応じた色の変更
-	constexpr Vector3 green = {0.03f, 1.0f, 0.03f};
-	constexpr Vector3 yellow = {1.0f, 0.85f, 0.01f};
-	constexpr Vector3 red = {1.0f, 0.01f, 0.01f};
+	// 残りHPに応じて通常・注意・危険の発光色を選ぶ。
 	const float currentHP = hp_->GetCurrentHP();
-
-	Vector3 color;
-	if (currentHP >= 3.0f) {
-		color = green;
-	} else if (currentHP >= 2.0f) {
-		color = yellow;
-	} else {
-		color = red;
-	}
+	const auto healthBand = currentHP >= 3.0f ? VisualColor::FullHealthGlow : (currentHP >= 2.0f ? VisualColor::MediumHealthGlow : VisualColor::LowHealthGlow);
+	const auto& color = GetVisualColor(palette, healthBand);
 
 	const Vector4 bloomParam = {color.x, color.y, color.z, bloomIntensity_};
 	ctx_->postEffectPipeline->DrawBloom(bloomParam, [this]() {
@@ -519,7 +510,7 @@ void Player::AddBloodDecal(Vector3 scale) {
 	finalPos.x = basePos.x;
 	finalPos.y = 0.1f;
 	finalPos.z = basePos.z;
-	bloodDecalManager_->AddDecal("Blood.png", finalPos, {std::numbers::pi_v<float> / 2.0f, 0, 0}, scale, ColorPalette::Orange(), 4.0f, 2.0f);
+	bloodDecalManager_->AddDecal("Blood.png", finalPos, {std::numbers::pi_v<float> / 2.0f, 0, 0}, scale, GetVisualColor(kStandardPalette, VisualColor::PlayerBlood), 4.0f, 2.0f, kPlayerBloodLayer);
 }
 
 void Player::Bleeding(float deltaTime) {

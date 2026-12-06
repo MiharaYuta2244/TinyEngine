@@ -239,12 +239,15 @@ void Enemy::Draw() {
 	}
 }
 
-void Enemy::DrawVision() {
+void Enemy::DrawVision(const VisualPalette& palette) {
 	if (isDead_)
 		return;
 
 	// 視界の描画
 	if (enableMove_ && !isDown_ && !IsBurning()) {
+		const auto state = ai_->GetState();
+		const auto role = state == EnemyAI::State::Vigilance ? VisualColor::AlertVision : (state == EnemyAI::State::Hold ? VisualColor::HeldVision : VisualColor::NormalVision);
+		visionCone_->SetColor(GetVisualColor(palette, role));
 		visionCone_->Draw();
 	}
 }
@@ -348,7 +351,7 @@ void Enemy::AddBloodDecal() {
 	finalPos.x = basePos.x;
 	finalPos.y = 0.1f;
 	finalPos.z = basePos.z;
-	bloodDecalManager_->AddDecal("Blood.png", finalPos, {std::numbers::pi_v<float> / 2.0f, 0, 0}, {4, 4, 1}, ColorPalette::DarkRed(), 4.0f, 2.0f);
+	bloodDecalManager_->AddDecal("Blood.png", finalPos, {std::numbers::pi_v<float> / 2.0f, 0, 0}, {4, 4, 1}, GetVisualColor(kStandardPalette, VisualColor::EnemyBlood), 4.0f, 2.0f, kEnemyBloodLayer);
 }
 
 void Enemy::ApplyType(EnemyType type) {
@@ -519,22 +522,10 @@ void Enemy::UpdateVisionCone(const std::vector<AABB>& obstacles, DoorManager* do
 	const bool obscure = PlaytestConfig::obscureMode;
 	visionCone_->SetIgnoreObstacles(obscure);
 
-	// AIの状態を取得して色を変える
-	if (ai_->GetState() == EnemyAI::State::Vigilance) {
-		// 警戒状態なら赤色
-		visionCone_->SetColor({1.0f, 0.0f, 0.0f, 0.3f});
-		// 射撃ゲージの進行度を渡す
-		visionCone_->SetChargeProgress(obscure ? 0.0f : ai_->GetShotProgress());
-	} else if (ai_->GetState() == EnemyAI::State::Hold) {
-		// 拘束状態も射撃するのでプログレスを渡す
-		visionCone_->SetColor({1.0f, 0.5f, 0.0f, 0.3f});
-		visionCone_->SetChargeProgress(obscure ? 0.0f : ai_->GetShotProgress());
-	} else {
-		// 通常状態なら緑色
-		visionCone_->SetColor({0.0f, 1.0f, 0.0f, 0.3f});
-		// プログレスはリセット
-		visionCone_->SetChargeProgress(0.0f);
-	}
+	// 警戒中と拘束中は射撃ゲージを表示する。
+	const auto state = ai_->GetState();
+	const bool showCharge = !obscure && (state == EnemyAI::State::Vigilance || state == EnemyAI::State::Hold);
+	visionCone_->SetChargeProgress(showCharge ? ai_->GetShotProgress() : 0.0f);
 
 	// 視界
 	visionCone_->SetTranslate(transform_.translate);

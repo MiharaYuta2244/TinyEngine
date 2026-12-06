@@ -246,9 +246,14 @@ void TitleScene::Update() {
 	}
 }
 
+void TitleScene::PrepareDraw() {
+	if (!previewPause_ && menuState_ == TitleMenuState::Option) optionMenu_->PrepareDraw();
+}
+
 void TitleScene::Draw() {
 	// 背景描画
 	background_->Draw();
+	const bool accessibilityOpen = !previewPause_ && menuState_ == TitleMenuState::Option && optionMenu_->IsAccessibilityOpen();
 
 	// メニュー描画
 	if (previewPause_) {
@@ -266,7 +271,7 @@ void TitleScene::Draw() {
 	}
 
 	// タイトルロゴ描画
-	titleLogo_->Draw();
+	if (!accessibilityOpen) titleLogo_->Draw();
 
 	if (isRecommended_) {
 		// 黒背景描画

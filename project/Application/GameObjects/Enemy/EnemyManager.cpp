@@ -108,11 +108,11 @@ void EnemyManager::Draw() {
 	}
 }
 
-void EnemyManager::DrawVision() {
+void EnemyManager::DrawVision(const VisualPalette& palette) {
 	for (auto& enemy : enemies_) {
 		// アクティブな敵のみ視界描画
 		if (enemy->IsActive()) {
-			enemy->DrawVision();
+			enemy->DrawVision(palette);
 		}
 	}
 }

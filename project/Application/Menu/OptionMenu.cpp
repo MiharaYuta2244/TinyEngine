@@ -1,10 +1,55 @@
 #include "OptionMenu.h"
 #include "AudioManager.h"
+#include "ColorPreviewScene.h"
 #include "InputBindings.h"
 #include "Utility/SettingsStorage.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
+
+namespace {
+constexpr std::array<const wchar_t*, static_cast<std::size_t>(VisualColor::Count)> kColorLabels = {
+    L"プレイヤー", L"低HP警告枠", L"発光・通常", L"発光・注意", L"発光・危険", L"視界・通常", L"視界・警戒", L"視界・拘束", L"プレイヤーの血痕", L"敵の血痕",
+};
+
+constexpr std::array<const wchar_t*, static_cast<std::size_t>(VisualPreset::Count)> kPresetNames = {
+    L"標準",
+    L"青と黄",
+    L"高コントラスト",
+    L"カスタム",
+};
+
+constexpr int kSwatchColumns = 8;
+constexpr int kSwatchMenuRow = 2;
+constexpr Vector2 kSwatchOrigin{88.0f, 478.0f};
+constexpr Vector2 kSwatchSize{37.0f, 23.0f};
+constexpr Vector2 kPreviewOrigin{500.0f, 178.0f};
+constexpr Vector2 kPreviewSize{684.0f, 384.75f};
+
+constexpr std::array<unsigned, 32> kSwatchRgb = {
+    0x6f141f, 0x8a3e17, 0x776017, 0x235c23, 0x135e64, 0x173c79, 0x512675, 0x71305c, 0xe43343, 0xf37320, 0xf3c02a, 0x55b841, 0x17bba9, 0x3989ee, 0x8248da, 0xdc4897,
+    0xff9c92, 0xffbb82, 0xffef83, 0xb8ed83, 0x94f1e7, 0xa7d8ff, 0xceaeff, 0xffa4d4, 0x000000, 0x262626, 0x4c4c4c, 0x737373, 0x999999, 0xbfbfbf, 0xe6e6e6, 0xffffff,
+};
+
+constexpr Vector4 SwatchColor(unsigned rgb) { return {static_cast<float>((rgb >> 16) & 255u) / 255.0f, static_cast<float>((rgb >> 8) & 255u) / 255.0f, static_cast<float>(rgb & 255u) / 255.0f, 1.0f}; }
+
+Vector2 SwatchPosition(int index) { return {kSwatchOrigin.x + static_cast<float>(index % kSwatchColumns) * 43.0f, kSwatchOrigin.y + static_cast<float>(index / kSwatchColumns) * 29.0f}; }
+
+void DrawSprite(TinyEngine::Sprite& sprite, Vector2 position, Vector2 size, Vector4 color) {
+	sprite.SetPosition(position);
+	sprite.SetSize(size);
+	sprite.SetColor(color);
+	sprite.Update();
+	sprite.Draw();
+}
+
+bool SameRgb(const Vector4& lhs, const Vector4& rhs) {
+	return std::lround(lhs.x * 255.0f) == std::lround(rhs.x * 255.0f) && std::lround(lhs.y * 255.0f) == std::lround(rhs.y * 255.0f) && std::lround(lhs.z * 255.0f) == std::lround(rhs.z * 255.0f);
+}
+} // namespace
+
+OptionMenu::OptionMenu() = default;
+OptionMenu::~OptionMenu() = default;
 
 void OptionMenu::Initialize(EngineContext* ctx, PostEffectSettings* effects, std::function<void()> onClose) {
 	effects_ = effects;
@@ -90,6 +135,8 @@ void OptionMenu::Initialize(EngineContext* ctx, PostEffectSettings* effects, std
 	audio.AddItem(L"戻る", [this]() { Enter(Page::Root); });
 
 	auto& accessibility = Menu(Page::Accessibility);
+	accessibility.AddItem(L"カラー設定", [this]() { Enter(Page::Colors); });
+	accessibility.AddToggleItem(L"HPを大きな数字で表示", &effects->numericHealthDisplay);
 	accessibility.AddToggleItem(L"カメラの揺れを抑える", &effects->disableCameraShake);
 	accessibility.AddToggleItem(L"低HP警告枠の点滅を止める", &effects->steadyLowHealthWarning);
 	accessibility.AddToggleItem(L"掴む操作を切り替え式にする", &InputBindings::Get().toggleGrab);
@@ -103,8 +150,122 @@ void OptionMenu::Initialize(EngineContext* ctx, PostEffectSettings* effects, std
 	help_ = std::make_unique<TinyEngine::TextSprite>();
 	help_->Initialize(ctx, font_.get(), L"");
 	help_->SetPosition({110.0f, 650.0f});
+	InitializeColorMenu(ctx);
 	for (int i = 0; i < static_cast<int>(menus_.size()); ++i)
 		menus_[i]->BindLayout(kPages[i].layoutKey);
+}
+
+void OptionMenu::InitializeColorMenu(EngineContext* ctx) {
+	auto& menu = Menu(Page::Colors);
+	const auto changePreset = [this](int direction) {
+		auto& preset = effects_->visualColors.preset;
+		const int count = static_cast<int>(VisualPreset::Count);
+		preset = static_cast<VisualPreset>((static_cast<int>(preset) + direction + count) % count);
+	};
+
+	menu.AddItem(L"プリセット", [changePreset]() { changePreset(1); }, true);
+	menu.SetDynamicLabel([this]() { return std::wstring(L"プリセット  < ") + kPresetNames[static_cast<std::size_t>(effects_->visualColors.preset)] + L" >"; });
+	menu.SetAdjustment(changePreset);
+
+	const auto changeTarget = [this](int direction) {
+		const int count = static_cast<int>(VisualColor::Count);
+		editedColor_ = static_cast<VisualColor>((static_cast<int>(editedColor_) + direction + count) % count);
+	};
+
+	menu.AddItem(L"調整対象", [changeTarget]() { changeTarget(1); }, true);
+	menu.SetDynamicLabel([this]() { return std::wstring(L"調整対象  < ") + kColorLabels[static_cast<std::size_t>(editedColor_)] + L" >"; });
+	menu.SetAdjustment(changeTarget);
+	menu.AddItem(L"色見本から選ぶ", [this]() { ApplySwatch(); }, true);
+	menu.SetAdjustment([this](int direction) { swatchIndex_ = (swatchIndex_ + direction + kSwatchCount) % kSwatchCount; });
+
+	struct Channel {
+		const wchar_t* label;
+		float Vector4::* component;
+	};
+
+	for (const auto& [label, component] : {
+	         Channel{L"赤 (R)", &Vector4::x},
+             Channel{L"緑 (G)", &Vector4::y},
+             Channel{L"青 (B)", &Vector4::z}
+    }) {
+		menu.AddSliderItem(
+		    label, [this, component]() { return GetVisualColor(effects_->visualColors.Palette(), editedColor_).*component; },
+		    [this, component](float value) {
+			    const float channel = std::round(value * 255.0f) / 255.0f;
+			    const float current = GetVisualColor(effects_->visualColors.Palette(), editedColor_).*component;
+			    if (std::lround(current * 255.0f) != std::lround(value * 255.0f)) {
+				    effects_->visualColors.Edit(editedColor_).*component = channel;
+			    }
+		    },
+		    255);
+	}
+
+	menu.AddItem(L"戻る", [this]() { Enter(Page::Accessibility); });
+
+	colorPanel_.Initialize(ctx, "white.png");
+	previewImage_.Initialize(ctx, "white.png");
+	activeSwatch_.Initialize(ctx, "white.png");
+	focusedSwatch_.Initialize(ctx, "white.png");
+	for (auto& swatch : swatches_)
+		swatch.Initialize(ctx, "white.png");
+
+	previewTitle_.Initialize(ctx, font_.get(), L"ゲーム画面プレビュー");
+	previewTitle_.SetPosition({kPreviewOrigin.x, 143.0f});
+	previewTarget_.Initialize(ctx, font_.get(), L"");
+	previewTarget_.SetPosition({kPreviewOrigin.x, 575.0f});
+}
+
+void OptionMenu::ApplySwatch() {
+	const auto selected = SwatchColor(kSwatchRgb[swatchIndex_]);
+	const auto& current = GetVisualColor(effects_->visualColors.Palette(), editedColor_);
+
+	if (SameRgb(current, selected)) {
+		return;
+	}
+
+	auto& color = effects_->visualColors.Edit(editedColor_);
+	color = {selected.x, selected.y, selected.z, color.w};
+}
+
+void OptionMenu::PrepareDraw() {
+	if (!IsColorEditorOpen()) {
+		return;
+	}
+
+	if (!previewScene_) {
+		previewScene_ = std::make_unique<ColorPreviewScene>();
+		previewScene_->Initialize(*ctx_);
+		previewImage_.SetSrvHandle(ctx_->srvManager->GetGPUDescriptorHandle(previewScene_->GetColorSrv()));
+	}
+
+	previewScene_->Draw(*ctx_, effects_->visualColors.Palette(), editedColor_);
+}
+
+void OptionMenu::DrawColorEditor(const MenuPalette& colors) {
+	if (previewScene_) {
+		DrawSprite(previewImage_, kPreviewOrigin, kPreviewSize, {1, 1, 1, 1});
+	}
+
+	previewTitle_.SetColor(colors.heading);
+	previewTitle_.Update();
+	previewTitle_.Draw();
+	previewTarget_.SetText(std::wstring(L"調整中　") + kColorLabels[static_cast<std::size_t>(editedColor_)]);
+	previewTarget_.SetColor(colors.text);
+	previewTarget_.Update();
+	previewTarget_.Draw();
+
+	const auto& current = GetVisualColor(effects_->visualColors.Palette(), editedColor_);
+	for (int i = 0; i < kSwatchCount; ++i) {
+		const auto rgb = SwatchColor(kSwatchRgb[i]);
+		const auto pos = SwatchPosition(i);
+		if (i == swatchIndex_ && Menu(Page::Colors).SelectedIndex() == kSwatchMenuRow) {
+			DrawSprite(focusedSwatch_, {pos.x - 3, pos.y - 3}, {kSwatchSize.x + 6, kSwatchSize.y + 6}, {1, 1, 1, 1});
+		}
+		if (SameRgb(rgb, current)) {
+			DrawSprite(activeSwatch_, {pos.x - 2, pos.y - 2}, {kSwatchSize.x + 4, kSwatchSize.y + 4}, {1.0f, 0.72f, 0.18f, 1.0f});
+		}
+		DrawSprite(swatches_[i], pos, kSwatchSize, rgb);
+	}
 }
 
 void OptionMenu::ResetState() {
@@ -125,15 +286,29 @@ void OptionMenu::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 
 	const bool cancel = input->KeyTriggered(DIK_ESCAPE) || (gamePad && gamePad->GetState().connected && gamePad->GetState().buttonsPressed.b);
 	if (cancel) {
-		if (page_ == Page::Root)
+		if (page_ == Page::Root) {
 			onClose_();
-		else
+		} else {
 			Enter(kPages[static_cast<int>(page_)].parent);
+		}
+
 		return;
 	}
 
 	// 操作前後の設定を比較し、実際に変更されたときだけ保存する
 	const auto before = SettingsStorage::Serialize(*effects_);
+	if (page_ == Page::Colors && ctx_->menuPointerAvailable && input->MouseButtonTriggered(0)) {
+		const auto mouse = ctx_->menuPointerPosition;
+		for (int i = 0; i < kSwatchCount; ++i) {
+			const auto swatch = SwatchPosition(i);
+			if (mouse.x >= swatch.x && mouse.x < swatch.x + kSwatchSize.x && mouse.y >= swatch.y && mouse.y < swatch.y + kSwatchSize.y) {
+				swatchIndex_ = i;
+				ApplySwatch();
+				break;
+			}
+		}
+	}
+
 	Menu(page_).Update(input, gamePad, deltaTime);
 
 	if (SettingsStorage::Serialize(*effects_) != before) {
@@ -143,9 +318,17 @@ void OptionMenu::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 
 void OptionMenu::Draw() {
 	// 現在の階層と入力待ち状態に応じて、見出しと操作説明を切り替える
+	if (IsAccessibilityOpen()) {
+		DrawSprite(colorPanel_, {56.0f, 72.0f}, {1168.0f, 554.0f}, {0.015f, 0.030f, 0.037f, 1.0f});
+	}
+
 	Menu(page_).Draw();
 	const auto& info = kPages[static_cast<int>(page_)];
 	const auto& layout = MenuLayoutStore::Get().Layout(info.layoutKey);
+	if (page_ == Page::Colors) {
+		DrawColorEditor(layout.colors);
+	}
+
 	heading_->SetPosition(layout.headingPosition);
 	heading_->SetScale(layout.headingScale);
 	heading_->SetColor(layout.colors.heading);
@@ -165,6 +348,8 @@ void OptionMenu::Draw() {
 		hint = L"変更する操作を選択　スティック：移動・照準　重複時は入れ替え";
 	} else if (page_ == Page::Keyboard) {
 		hint = L"変更する操作を選び、キーかマウスボタンを入力　重複時は入れ替え";
+	} else if (page_ == Page::Colors) {
+		hint = L"上下：項目　左右：変更　決定：色見本を適用　Esc・B：戻る";
 	}
 
 	if (saveFailed_) {

@@ -131,6 +131,20 @@ void DecalManager::Update(float deltaTime) {
 	}
 }
 
+void DecalManager::SetGroupTint(const std::string& texturePath, int drawOrder, const Vector4& tint) {
+	const auto entry = decalGroups_.find({drawOrder, "Resources/Textures/" + texturePath});
+	if (entry == decalGroups_.end()) {
+		return;
+	}
+
+	const auto& group = *entry->second;
+
+	for (std::size_t i = 0; i < group.decalList.size(); ++i) {
+		auto& color = group.instancingData[i].color;
+		color = {tint.x, tint.y, tint.z, group.decalList[i].color.w};
+	}
+}
+
 void DecalManager::Draw() {
 	if (decalGroups_.empty())
 		return;

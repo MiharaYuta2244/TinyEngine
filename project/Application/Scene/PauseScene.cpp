@@ -51,6 +51,7 @@ void PauseScene::Update() {
 	    || ctx_.keyboard->KeyTriggered(DIK_W) || ctx_.keyboard->KeyTriggered(DIK_S)
 	    || ctx_.keyboard->KeyTriggered(DIK_UP) || ctx_.keyboard->KeyTriggered(DIK_DOWN)
 	    || pad.buttonsPressed.a || pad.buttonsPressed.dpadUp || pad.buttonsPressed.dpadDown;
+
 	if ((!menuInput && InputBindings::Get().Pressed(GameAction::Pause, ctx_.keyboard, ctx_.gamePad)) || ctx_.keyboard->KeyTriggered(DIK_ESCAPE) || pad.buttonsPressed.b) {
 		ctx_.sceneTransition->PopScene();
 		return;
@@ -64,6 +65,10 @@ void PauseScene::Update() {
 
 	// ポーズテキストの更新
 	textSprite_->Update();
+}
+
+void PauseScene::PrepareDraw() {
+	if (optionsOpen_) optionMenu_->PrepareDraw();
 }
 
 void PauseScene::Draw() {

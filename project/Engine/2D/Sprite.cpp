@@ -13,6 +13,7 @@ Sprite::~Sprite() {}
 
 void Sprite::Initialize(EngineContext* ctx, std::string textureFilePath) {
 	ctx_ = ctx;
+	srvHandle_ = {};
 	textureFilePath_ = "Resources/Textures/" + textureFilePath;
 
 	// 頂点データ作成
@@ -103,10 +104,13 @@ void Sprite::Draw() {
 	auto cmdList = ctx_->spriteCommon->GetDirectXCommon()->GetCommandList();
 	cmdList->IASetVertexBuffers(0, 1, &vertexBufferView_); // VBVを設定
 	cmdList->IASetIndexBuffer(&indexBufferView_);          // IBVを設定
+
 	// TransformationMatrixCBufferの場所を設定
 	cmdList->SetGraphicsRootConstantBufferView(1, transformMatrixResource_->GetGPUVirtualAddress());
 	cmdList->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-	cmdList->SetGraphicsRootDescriptorTable(2, ctx_->textureManager->GetSrvHandleGPU(textureFilePath_));
+	const auto texture = srvHandle_.ptr != 0 ? srvHandle_ : ctx_->textureManager->GetSrvHandleGPU(textureFilePath_);
+	cmdList->SetGraphicsRootDescriptorTable(2, texture);
+
 	// 描画! (DrawCall/ドローコール)
 	cmdList->DrawIndexedInstanced(6, 1, 0, 0, 0);
 }

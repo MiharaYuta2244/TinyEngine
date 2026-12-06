@@ -15,24 +15,46 @@ using Json = nlohmann::json;
 
 #ifdef USE_IMGUI
 const char* DisplayName(const std::string& key) {
-	if (key == "title")
+	if (key == "title") {
 		return "タイトル";
-	if (key == "pause")
+	}
+
+	if (key == "pause") {
 		return "ポーズ";
-	if (key == "option.root")
+	}
+
+	if (key == "option.root") {
 		return "オプション：項目選択";
-	if (key == "option.effects")
+	}
+
+	if (key == "option.effects") {
 		return "オプション：ポストエフェクト";
-	if (key == "option.input")
+	}
+
+	if (key == "option.input") {
 		return "オプション：入力機器選択";
-	if (key == "option.audio")
+	}
+
+	if (key == "option.audio") {
 		return "オプション：BGM・SE";
-	if (key == "option.keyboard")
+	}
+
+	if (key == "option.keyboard") {
 		return "オプション：キーボード・マウス";
-	if (key == "option.gamepad")
+	}
+
+	if (key == "option.gamepad") {
 		return "オプション：ゲームパッド";
-	if (key == "option.accessibility")
+	}
+
+	if (key == "option.accessibility") {
 		return "オプション：アクセシビリティ";
+	}
+
+	if (key == "option.accessibility.colors") {
+		return "アクセシビリティ：カラー設定";
+	}
+
 	return key.c_str();
 }
 #endif

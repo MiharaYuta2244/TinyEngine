@@ -13,6 +13,7 @@
 #include "Particle.h"
 #include "VisionCone.h"
 #include "PiyoEffect.h"
+#include "Utility/VisualPalette.h"
 
 class EnemyWeaponManager;
 class Player;
@@ -46,7 +47,7 @@ public:
 	void Draw();
 
 	// 視界の描画
-	void DrawVision();
+	void DrawVision(const VisualPalette& palette);
 
 	// 死亡フラグGetter
 	bool IsDead() const { return isDead_; }

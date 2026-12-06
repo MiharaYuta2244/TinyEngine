@@ -94,16 +94,30 @@
                 28.0
             ],
             "headingPosition": [
-                260.0,
-                210.0
+                86.0,
+                98.0
             ],
-            "headingScale": 1.25,
+            "headingScale": 1.5,
             "helpPosition": [
-                80.0,
-                650.0
+                86.0,
+                645.0
             ],
-            "helpScale": 1.7000000476837158,
+            "helpScale": 1.2,
             "items": [
+                {
+                    "offset": [
+                        0.0,
+                        0.0
+                    ],
+                    "textScale": 1.0
+                },
+                {
+                    "offset": [
+                        0.0,
+                        0.0
+                    ],
+                    "textScale": 1.0
+                },
                 {
                     "offset": [
                         0.0,
@@ -135,23 +149,197 @@
             ],
             "navigationRepeatInterval": 0.09000000357627869,
             "position": [
-                260.0,
-                270.0
+                100.0,
+                186.0
             ],
             "repeatDelay": 0.699999988079071,
             "rowPanels": true,
-            "rowSpacing": 48.0,
+            "rowSpacing": 54.0,
             "scrollBarOffsetX": 925.0,
             "selectorOffset": [
                 420.0,
                 22.0
             ],
             "selectorSize": [
-                920.0,
-                44.0
+                1080.0,
+                50.0
             ],
             "textScale": 1.0,
-            "visibleCount": 4
+            "visibleCount": 6
+        },
+        "option.accessibility.colors": {
+            "adjustmentRepeatInterval": 0.03999999910593033,
+            "colors": {
+                "accent": [
+                    0.0,
+                    0.1568627506494522,
+                    0.1568627506494522,
+                    1.0
+                ],
+                "controlBackground": [
+                    0.019607843831181526,
+                    0.019607843831181526,
+                    0.019607843831181526,
+                    1.0
+                ],
+                "controlEmpty": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "controlText": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "heading": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "help": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "inactiveControlText": [
+                    0.7843137383460999,
+                    0.7843137383460999,
+                    0.7843137383460999,
+                    1.0
+                ],
+                "rowBackground": [
+                    0.0,
+                    0.03921568766236305,
+                    0.03921568766236305,
+                    1.0
+                ],
+                "scrollThumb": [
+                    1.0,
+                    0.800000011920929,
+                    0.18000000715255737,
+                    1.0
+                ],
+                "scrollTrack": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    0.15000000596046448
+                ],
+                "selectedRowBackground": [
+                    0.7843137383460999,
+                    0.3921568691730499,
+                    0.0,
+                    1.0
+                ],
+                "selectedText": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "selector": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    0.20000000298023224
+                ],
+                "text": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "controlOffsetX": 126.0,
+            "controlSize": [
+                154.0,
+                25.0
+            ],
+            "headingPosition": [
+                86.0,
+                98.0
+            ],
+            "headingScale": 1.5,
+            "helpPosition": [
+                86.0,
+                645.0
+            ],
+            "helpScale": 1.2,
+            "items": [
+                {
+                    "offset": [
+                        0.0,
+                        0.0
+                    ],
+                    "textScale": 0.88
+                },
+                {
+                    "offset": [
+                        0.0,
+                        0.0
+                    ],
+                    "textScale": 0.88
+                },
+                {
+                    "offset": [
+                        0.0,
+                        0.0
+                    ],
+                    "textScale": 0.88
+                },
+                {
+                    "offset": [
+                        0.0,
+                        0.0
+                    ],
+                    "textScale": 0.88
+                },
+                {
+                    "offset": [
+                        0.0,
+                        0.0
+                    ],
+                    "textScale": 0.88
+                },
+                {
+                    "offset": [
+                        0.0,
+                        0.0
+                    ],
+                    "textScale": 0.88
+                },
+                {
+                    "offset": [
+                        0.0,
+                        0.0
+                    ],
+                    "textScale": 0.88
+                }
+            ],
+            "navigationRepeatInterval": 0.09000000357627869,
+            "position": [
+                88.0,
+                166.0
+            ],
+            "repeatDelay": 0.699999988079071,
+            "rowPanels": true,
+            "rowSpacing": 42.0,
+            "scrollBarOffsetX": 360.0,
+            "selectorOffset": [
+                170.0,
+                21.0
+            ],
+            "selectorSize": [
+                385.0,
+                38.0
+            ],
+            "textScale": 0.88,
+            "visibleCount": 7
         },
         "option.audio": {
             "adjustmentRepeatInterval": 0.03999999910593033,

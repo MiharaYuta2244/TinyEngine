@@ -6,7 +6,9 @@
 #include "SceneManager.h"
 #include "Utility/GameplayTuning.h"
 #include "WinApp.h"
+#include <algorithm>
 #include <cmath>
+#include <format>
 
 using namespace TinyEngine;
 
@@ -91,12 +93,19 @@ void GamePlayScene::Initialize(const SceneContext& ctx) {
 		edge.Initialize(ctx_.engineContext, "white.png");
 		edge.SetPosition(positions[i]);
 		edge.SetSize(sizes[i]);
-		edge.SetColor({1.0f, 0.0f, 0.0f, 1.0f});
 		edge.Update();
 	}
 
 	lowHealthBlinkPhase_ = 0.0f;
 	isLowHealthBorderVisible_ = false;
+
+	// 背景やキャラクターの色に依存せずHPを読めるよう、白文字に黒い下地を敷く。
+	numericHealthBackground_.Initialize(ctx_.engineContext, "white.png");
+	numericHealthBackground_.SetPosition({24.0f, 24.0f});
+	numericHealthBackground_.SetColor({0.0f, 0.0f, 0.0f, 1.0f});
+	numericHealthFont_.Initialize(ctx_.engineContext, L"Dela Gothic One", 38);
+	numericHealthText_.Initialize(ctx_.engineContext, &numericHealthFont_, L"");
+	numericHealthText_.SetPosition({40.0f, 36.0f});
 
 	// レターボックスの生成&初期化
 	letterBox_ = std::make_unique<LetterBox>();
@@ -457,6 +466,9 @@ void GamePlayScene::Update() {
 }
 
 void GamePlayScene::Draw() {
+	const auto& effects = commonData_->postEffectSettings;
+	const auto& palette = effects.visualColors.Palette();
+
 	// 不透明オブジェクトの描画準備
 	ctx_.engineContext->object3dCommon->DrawSettingCommon(ctx_.engineContext->textureManager);
 
@@ -467,13 +479,15 @@ void GamePlayScene::Draw() {
 	enemyManager_->Draw();
 
 	// 血痕描画
+	decalManager_->SetGroupTint("Blood.png", kPlayerBloodLayer, GetVisualColor(palette, VisualColor::PlayerBlood));
+	decalManager_->SetGroupTint("Blood.png", kEnemyBloodLayer, GetVisualColor(palette, VisualColor::EnemyBlood));
 	decalManager_->Draw();
 
 	// 敵の弾と爆弾の描画処理
 	enemyWeaponManager_->Draw();
 
 	// プレイヤーの描画処理
-	player_->Draw();
+	player_->Draw(GetVisualColor(palette, VisualColor::Player));
 
 	stage_->DrawItemHighlights(*ctx_.currentCamera, *player_);
 
@@ -490,8 +504,8 @@ void GamePlayScene::Draw() {
 		particle->Draw();
 	}
 
-	if (commonData_->postEffectSettings.bloomEnabled) {
-		player_->DrawHealthBloom();
+	if (effects.bloomEnabled) {
+		player_->DrawHealthBloom(palette);
 	}
 
 	// フラッシュエフェクト描画
@@ -508,20 +522,31 @@ void GamePlayScene::Draw() {
 	ctx_.engineContext->object3dCommon->DrawSettingTransparent(ctx_.engineContext->textureManager);
 
 	// 敵の視界
-	enemyManager_->DrawVision();
+	enemyManager_->DrawVision(palette);
 
 	// ガラスの描画
 	stage_->DrawTransparent();
 
 	// 画面の手前に低HPの警告枠を描画
-	const auto& effects = commonData_->postEffectSettings;
 	const bool showLowHealthBorder = effects.steadyLowHealthWarning
 	    ? !player_->IsDead() && player_->GetCurrentHP() <= kLowHealthThreshold
 	    : isLowHealthBorderVisible_;
 	if (effects.lowHealthWarningEnabled && showLowHealthBorder) {
+		const auto& warningColor = GetVisualColor(palette, VisualColor::LowHealthFrame);
 		for (auto& edge : lowHealthBorder_) {
+			edge.SetColor(warningColor);
 			edge.Draw();
 		}
+	}
+	if (effects.numericHealthDisplay) {
+		const float hp = std::max(0.0f, player_->GetCurrentHP());
+		numericHealthText_.SetText(std::format(L"HP {:g} / {:g}", hp, player_->GetMaxHP()));
+		const Vector2 textSize = numericHealthText_.GetTextSize();
+		numericHealthBackground_.SetSize({textSize.x + 32.0f, textSize.y + 24.0f});
+		numericHealthBackground_.Update();
+		numericHealthText_.Update();
+		numericHealthBackground_.Draw();
+		numericHealthText_.Draw();
 	}
 }
 

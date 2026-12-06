@@ -75,12 +75,17 @@ void MenuList::AddToggleItem(const std::wstring& label, bool* target) {
 	items_.push_back(std::move(item));
 }
 
-void MenuList::AddSliderItem(const std::wstring& label, std::function<float()> value, std::function<void(float)> changed) {
+void MenuList::AddSliderItem(const std::wstring& label, std::function<float()> value, std::function<void(float)> changed, int steps) {
 	AddItem(label, []() {}, true);
 	auto& item = items_.back();
 	item.sliderValue = std::move(value);
+	item.sliderSteps = steps;
+	const float scale = static_cast<float>(steps);
 	item.setSliderValue = std::move(changed);
-	item.onAdjust = [get = item.sliderValue, set = item.setSliderValue](int direction) { set(std::clamp((std::round(get() * 100.0f) + static_cast<float>(direction)) / 100.0f, 0.0f, 1.0f)); };
+
+	item.onAdjust = [get = item.sliderValue, set = item.setSliderValue, scale](int direction) {
+		set(std::clamp((std::round(get() * scale) + static_cast<float>(direction)) / scale, 0.0f, 1.0f));
+	};
 
 	CreateControl(item);
 }
@@ -176,7 +181,7 @@ void MenuList::DrawControl(MenuItem& item, int index) {
 		draw(*item.background, {x + width * 0.5f, y}, {innerWidth, height - border * 2.0f}, colors.controlEmpty);
 		if (value > 0.0f)
 			draw(*item.fill, {x + border + innerWidth * value * 0.5f, y}, {innerWidth * value, height - border * 2.0f}, colors.accent);
-		item.valueText->SetText(std::to_wstring(static_cast<int>(std::round(value * 100.0f))));
+		item.valueText->SetText(std::to_wstring(static_cast<int>(std::round(value * static_cast<float>(item.sliderSteps)))));
 		item.valueText->SetAnchorPoint({0.0f, 0.5f});
 		item.valueText->SetPosition({x + width + 8.0f, y});
 		item.valueText->SetColor(colors.controlText);
@@ -334,7 +339,8 @@ void MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 			auto& item = items_[draggingSlider_];
 			const float start = GetRowPosition(draggingSlider_).x + checkIconOffsetX_;
 			const float value = std::clamp((mouse.x - start) / std::max(controlSize_.x, controlSize_.y), 0.0f, 1.0f);
-			item.setSliderValue(std::round(value * 100.0f) / 100.0f);
+			const float steps = static_cast<float>(item.sliderSteps);
+			item.setSliderValue(std::round(value * steps) / steps);
 		}
 	}
 
