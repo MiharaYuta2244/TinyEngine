@@ -9,8 +9,9 @@ void FlashEffect::Initialize(EngineContext* ctx) {
 }
 
 void FlashEffect::Update(float deltaTime) {
-	if (!isActive_)
+	if (!isActive_) {
 		return;
+	}
 
 	// フラッシュ減衰
 	if (flashIntensity_ > 0.0f) {
@@ -28,15 +29,17 @@ void FlashEffect::Update(float deltaTime) {
 }
 
 void FlashEffect::Draw() {
-	if (!isActive_)
+	if (!isActive_) {
 		return;
+	}
 
 	sprite_->Draw();
 }
 
 void FlashEffect::Trigger() {
-	if (isActive_)
+	if (isActive_) {
 		return;
+	}
 
 	isActive_ = true;
 }

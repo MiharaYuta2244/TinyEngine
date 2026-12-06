@@ -45,10 +45,12 @@ void PlayerMove::Update(Transform* transform, Vector2 inputDir, Vector2 aimDir, 
 		float diff = targetAngle - rotate.y;
 
 		const float kPi = std::numbers::pi_v<float>;
-		while (diff < -kPi)
+		while (diff < -kPi) {
 			diff += 2.0f * kPi;
-		while (diff > kPi)
+		}
+		while (diff > kPi) {
 			diff -= 2.0f * kPi;
+		}
 
 		rotate.y += diff * rotSpeed * deltaTime;
 	} else if (hasInput) {
@@ -57,10 +59,12 @@ void PlayerMove::Update(Transform* transform, Vector2 inputDir, Vector2 aimDir, 
 		float diff = targetAngle - rotate.y;
 
 		const float kPi = std::numbers::pi_v<float>;
-		while (diff < -kPi)
+		while (diff < -kPi) {
 			diff += 2.0f * kPi;
-		while (diff > kPi)
+		}
+		while (diff > kPi) {
 			diff -= 2.0f * kPi;
+		}
 
 		rotate.y += diff * rotSpeed * deltaTime;
 	}

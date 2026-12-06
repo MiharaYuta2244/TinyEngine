@@ -627,10 +627,12 @@ float MathUtility::LerpAngle(float current, float target, float t) {
 	const float kPi = std::numbers::pi_v<float>;
 	const float kTwoPi = kPi * 2.0f;
 
-	while (diff < -kPi)
+	while (diff < -kPi) {
 		diff += kTwoPi;
-	while (diff > kPi)
+	}
+	while (diff > kPi) {
 		diff -= kTwoPi;
+	}
 
 	// 補間
 	float result = current + diff * t;

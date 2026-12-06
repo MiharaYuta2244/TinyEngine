@@ -183,6 +183,7 @@ void GamePlayScene::Update() {
 		stage_->Update(deltaTime, player_->GetPosition(), ctx_.currentCamera);
 		player_->PostUpdate();
 		enemyManager_->PostUpdate();
+		enemyManager_->UpdateBlastWarnings();
 		decalManager_->SetCamera(ctx_.currentCamera);
 		decalManager_->Update(deltaTime);
 		postEffectController_->Update(deltaTime, player_->IsDead());
@@ -438,7 +439,8 @@ void GamePlayScene::Update() {
 	// カットイン演出更新
 	clearCutIn_->Update(deltaTime);
 
-	// 血痕管理インスタンス更新
+	// デカールの更新
+	enemyManager_->UpdateBlastWarnings();
 	decalManager_->SetCamera(ctx_.currentCamera);
 	decalManager_->Update(deltaTime);
 
@@ -478,7 +480,7 @@ void GamePlayScene::Draw() {
 	// 敵の描画処理
 	enemyManager_->Draw(palette);
 
-	// 血痕描画
+	// デカール描画
 	decalManager_->SetGroupTint("Blood.png", kPlayerBloodLayer, GetVisualColor(palette, VisualColor::PlayerBlood));
 	decalManager_->SetGroupTint("Blood.png", kEnemyBloodLayer, GetVisualColor(palette, VisualColor::EnemyBlood));
 	decalManager_->Draw();
@@ -592,9 +594,11 @@ void GamePlayScene::TriggerPlayerHitEffect() {
 }
 
 void GamePlayScene::GenerateEnemyDeathEffect(Enemy* enemy) {
-	// エフェクトの生成
-	EffectGenerator::CreateEnemyDeathEffect(ctx_.engineContext, enemy->GetPos(), enemyDeathEffect_); // 共通
-	enemy->PlayDeathEffect(enemyDeathEffect_);                                                       // 種類固有
+	if (enemy->GetDeathBlastRadius() <= 0.0f) {
+		EffectGenerator::CreateEnemyDeathEffect(ctx_.engineContext, enemy->GetPos(), enemyDeathEffect_);
+	}
+
+	enemy->PlayDeathEffect(enemyDeathEffect_);
 }
 
 void GamePlayScene::UpdateCameraIntro(float deltaTime) {

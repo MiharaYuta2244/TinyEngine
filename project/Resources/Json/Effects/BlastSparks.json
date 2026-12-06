@@ -1,0 +1,75 @@
+{
+    "name": "BlastSparks",
+    "emitters": [
+        {
+            "mesh": "Square",
+            "burst": true,
+            "loop": false,
+            "extent": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+            },
+            "moduleType": "Generic",
+            "name": "Sparks",
+            "texture": "Shard.png",
+            "blend": "Additive",
+            "count": 28,
+            "offset": {
+                "x": 0,
+                "y": 0.3,
+                "z": 0
+            },
+            "params": {
+                "life": {
+                    "min": 0.24,
+                    "max": 0.4
+                },
+                "shape": "CircleXZ",
+                "speed": {
+                    "min": 2.1,
+                    "max": 3.5
+                },
+                "yVelocity": {
+                    "min": 0.3,
+                    "max": 1.8
+                },
+                "damping": 0.935507,
+                "startSize": {
+                    "min": 0.07,
+                    "max": 0.15
+                },
+                "sizeAxis": {
+                    "x": 1,
+                    "y": 3.2,
+                    "z": 1
+                },
+                "endScale": 0.35,
+                "initialRotateDeg": {
+                    "x": 90,
+                    "y": 0,
+                    "z": 0
+                },
+                "alignToVelocity": true,
+                "colorStartA": {
+                    "x": 1,
+                    "y": 0.4,
+                    "z": 0.16,
+                    "w": 1
+                },
+                "colorStartB": {
+                    "x": 1,
+                    "y": 0.85,
+                    "z": 0.16,
+                    "w": 1
+                },
+                "colorEnd": {
+                    "x": 1,
+                    "y": 0.625,
+                    "z": 0.16,
+                    "w": 0
+                }
+            }
+        }
+    ]
+}

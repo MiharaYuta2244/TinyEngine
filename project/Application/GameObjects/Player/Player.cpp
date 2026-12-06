@@ -403,8 +403,9 @@ bool Player::BlocksWithShield(const Vector3& towardAttack) const {
 }
 
 void Player::Damage(float value) {
-	if (hp_->GetIsInvincible())
+	if (hp_->GetIsInvincible()) {
 		return;
+	}
 
 	// ダメージ前のHPを保存
 	const float beforeHP = hp_->GetCurrentHP();

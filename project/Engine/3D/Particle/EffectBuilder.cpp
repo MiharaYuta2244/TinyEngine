@@ -52,6 +52,11 @@ std::vector<std::unique_ptr<Particle>> EffectBuilder::Build(EngineContext* ctx, 
 		EmitterData e = src;
 		e.params.startSize.min *= opt.sizeScale;
 		e.params.startSize.max *= opt.sizeScale;
+		e.params.sizeAxis.x *= opt.sizeAxisScale.x;
+		e.params.sizeAxis.y *= opt.sizeAxisScale.y;
+		e.params.sizeAxis.z *= opt.sizeAxisScale.z;
+		e.params.speed.min *= opt.speedScale;
+		e.params.speed.max *= opt.speedScale;
 		if (opt.extent) {
 			e.extent = *opt.extent;
 		}

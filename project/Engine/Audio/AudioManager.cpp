@@ -23,35 +23,51 @@ namespace {
 HRESULT DecodeSound(const std::string& filename, SoundData& sound) {
 	ComPtr<IMFSourceReader> reader;
 	HRESULT result = MFCreateSourceReaderFromURL(StringUtility::ConvertString(filename).c_str(), nullptr, &reader);
-	if (FAILED(result)) return result;
+	if (FAILED(result)) {
+		return result;
+	}
 
 	// 最初の音声ストリームを非圧縮のPCMとして読み出す
 	ComPtr<IMFMediaType> pcmType;
 	result = MFCreateMediaType(&pcmType);
-	if (FAILED(result)) return result;
+	if (FAILED(result)) {
+		return result;
+	}
 
 	result = pcmType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio);
-	if (FAILED(result)) return result;
+	if (FAILED(result)) {
+		return result;
+	}
 
 	result = pcmType->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_PCM);
-	if (FAILED(result)) return result;
+	if (FAILED(result)) {
+		return result;
+	}
 
 	constexpr DWORD stream = MF_SOURCE_READER_FIRST_AUDIO_STREAM;
 	result = reader->SetCurrentMediaType(stream, nullptr, pcmType.Get());
-	if (FAILED(result)) return result;
+	if (FAILED(result)) {
+		return result;
+	}
 
 	ComPtr<IMFMediaType> outputType;
 	result = reader->GetCurrentMediaType(stream, &outputType);
-	if (FAILED(result)) return result;
+	if (FAILED(result)) {
+		return result;
+	}
 
 	// デコーダーが決定したサンプルレートやチャンネル数を再生用の書式に変換する
 	WAVEFORMATEX* format = nullptr;
 	UINT32 formatSize = 0;
 	result = MFCreateWaveFormatExFromMFMediaType(outputType.Get(), &format, &formatSize);
-	if (FAILED(result)) return result;
+	if (FAILED(result)) {
+		return result;
+	}
 
 	const std::unique_ptr<WAVEFORMATEX, decltype(&CoTaskMemFree)> formatOwner(format, CoTaskMemFree);
-	if (formatSize > sizeof(sound.wfex)) return MF_E_INVALIDMEDIATYPE;
+	if (formatSize > sizeof(sound.wfex)) {
+		return MF_E_INVALIDMEDIATYPE;
+	}
 
 	// PCMのWAVEFORMATEXはWAVEFORMATEXTENSIBLEより短い場合がある
 	std::memcpy(&sound.wfex, formatOwner.get(), formatSize);
@@ -61,25 +77,37 @@ HRESULT DecodeSound(const std::string& filename, SoundData& sound) {
 		ComPtr<IMFSample> sample;
 		DWORD flags = 0;
 		result = reader->ReadSample(stream, 0, nullptr, &flags, nullptr, &sample);
-		if (FAILED(result)) return result;
-		if (flags & (MF_SOURCE_READERF_ERROR | MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED)) return MF_E_INVALIDMEDIATYPE;
+		if (FAILED(result)) {
+			return result;
+		}
+		if (flags & (MF_SOURCE_READERF_ERROR | MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED)) {
+			return MF_E_INVALIDMEDIATYPE;
+		}
 
 		if (sample) {
 			ComPtr<IMFMediaBuffer> buffer;
 			result = sample->ConvertToContiguousBuffer(&buffer);
-			if (FAILED(result)) return result;
+			if (FAILED(result)) {
+				return result;
+			}
 
 			DWORD length = 0;
 			result = buffer->GetCurrentLength(&length);
-			if (FAILED(result)) return result;
-			if (length > XAUDIO2_MAX_BUFFER_BYTES - sound.buffer.size()) return E_INVALIDARG;
+			if (FAILED(result)) {
+				return result;
+			}
+			if (length > XAUDIO2_MAX_BUFFER_BYTES - sound.buffer.size()) {
+				return E_INVALIDARG;
+			}
 
 			if (length != 0) {
 				const size_t offset = sound.buffer.size();
 				sound.buffer.resize(offset + length);
 				BYTE* bytes = nullptr;
 				result = buffer->Lock(&bytes, nullptr, nullptr);
-				if (FAILED(result)) return result;
+				if (FAILED(result)) {
+					return result;
+				}
 
 				std::memcpy(sound.buffer.data() + offset, bytes, length);
 				buffer->Unlock();
@@ -103,7 +131,9 @@ AudioManager& AudioManager::Get() {
 AudioManager::~AudioManager() { Finalize(); }
 
 void AudioManager::Initialize() {
-	if (masterVoice_) return;
+	if (masterVoice_) {
+		return;
+	}
 
 	HRESULT result = XAudio2Create(&xAudio2_, 0, XAUDIO2_DEFAULT_PROCESSOR);
 	if (SUCCEEDED(result)) {
@@ -111,7 +141,9 @@ void AudioManager::Initialize() {
 	}
 	if (SUCCEEDED(result)) {
 		result = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET);
-		if (SUCCEEDED(result)) return;
+		if (SUCCEEDED(result)) {
+			return;
+		}
 
 		// デコード機能の初期化に失敗した場合は、先に確保した出力ボイスを解放する
 		masterVoice_->DestroyVoice();
@@ -123,7 +155,9 @@ void AudioManager::Initialize() {
 }
 
 void AudioManager::Finalize() {
-	if (!masterVoice_) return;
+	if (!masterVoice_) {
+		return;
+	}
 
 	// 再生ボイスはキャッシュ内のPCMを参照しているため、先に破棄する
 	StopBGM();
@@ -147,8 +181,12 @@ void AudioManager::Update() {
 }
 
 const SoundData* AudioManager::GetOrLoadSound(const std::string& filename) {
-	if (!masterVoice_) return nullptr;
-	if (const auto it = soundData_.find(filename); it != soundData_.end()) return &it->second;
+	if (!masterVoice_) {
+		return nullptr;
+	}
+	if (const auto it = soundData_.find(filename); it != soundData_.end()) {
+		return &it->second;
+	}
 
 	// 未読込のファイルだけをデコードし、成功したデータをキャッシュに登録する
 	SoundData sound;
@@ -194,10 +232,14 @@ AudioManager::Voice AudioManager::StartVoice(const SoundData& data, float volume
 
 void AudioManager::PlayBGM(const std::string& filename, float volume) {
 	const SoundData* sound = GetOrLoadSound(filename);
-	if (!sound) return;
+	if (!sound) {
+		return;
+	}
 
 	Voice voice = StartVoice(*sound, volume * bgmVolume_, true);
-	if (!voice) return;
+	if (!voice) {
+		return;
+	}
 
 	// 新しい曲の再生開始に成功した時点で、既存のBGMボイスを破棄して差し替える
 	bgmVoice_ = std::move(voice);

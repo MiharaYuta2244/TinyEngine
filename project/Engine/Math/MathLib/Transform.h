@@ -22,10 +22,13 @@ inline void to_json(Json& j, const Transform& t) {
 }
 
 inline void from_json(const Json& j, Transform& t) {
-	if (j.contains("translate"))
+	if (j.contains("translate")) {
 		t.translate = j.at("translate").get<Vector3>();
-	if (j.contains("rotate"))
+	}
+	if (j.contains("rotate")) {
 		t.rotate = j.at("rotate").get<Vector3>();
-	if (j.contains("scale"))
+	}
+	if (j.contains("scale")) {
 		t.scale = j.at("scale").get<Vector3>();
+	}
 }

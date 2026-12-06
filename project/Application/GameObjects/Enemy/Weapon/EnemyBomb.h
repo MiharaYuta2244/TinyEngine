@@ -37,17 +37,15 @@ public:
 	bool IsFinished() const { return isFinished_; }
 
 	// 爆発中かどうかGetter
-	bool IsExploded() const { return bombTimer_.IsEnd(); }
+	bool IsExploded() const { return bombTimer_.IsEnd() && blastElapsed_ < kBlastHitTime; }
 
 private:
 	// 当たり判定の更新
 	void UpdateCollision();
 	void UpdateBombCollision();
 
-	// エフェクトの生成
-	void GenerateBombEffect();
-
 private:
+	static constexpr float kBlastHitTime = 0.2f;
 	std::unique_ptr<ObjectRender> render_;                          // 本体描画
 	std::vector<std::unique_ptr<TinyEngine::Particle>> bombEffect_; // 爆破時エフェクト
 	Transform transform_;
@@ -55,6 +53,7 @@ private:
 	AABB collision_;                         // 本体当たり判定
 	AABB bombCollision_;                     // 爆発時の当たり判定
 	GameTimer bombTimer_;                    // 爆破タイマー
+	float blastElapsed_ = 0.0f;
 	Vector3 bombScale_ = {6.0f, 6.0f, 6.0f}; // 爆発のスケール
 	Vector3 velocity_ = {0.0f, 0.0f, 10.0f}; // 移動速度
 	float damping_ = 3.0f;                   // 減衰率

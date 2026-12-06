@@ -155,8 +155,9 @@ void FadeManager::SetFadeAlpha(float progress) {
 }
 
 void FadeManager::SetLayerColor(size_t layerIndex, const Vector4& color) {
-	if (layerIndex >= kLayerCount)
+	if (layerIndex >= kLayerCount) {
 		return;
+	}
 
 	layerColors_[layerIndex] = color;
 

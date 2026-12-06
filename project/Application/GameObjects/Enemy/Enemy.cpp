@@ -74,8 +74,9 @@ void Enemy::Initialize(EngineContext* ctx, Vector3 pos, EnemyType type, DecalMan
 void Enemy::Update(
     float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager,
     const std::optional<Vector3>& distraction) {
-	if (isDead_)
+	if (isDead_) {
 		return;
+	}
 
 	// ノックバックの更新処理
 	UpdateKnockback(deltaTime);
@@ -246,8 +247,9 @@ void Enemy::Draw(const VisualPalette& palette) {
 }
 
 void Enemy::DrawVision(const VisualPalette& palette) {
-	if (isDead_)
+	if (isDead_) {
 		return;
+	}
 
 	// 視界の描画
 	if (enableMove_ && !isDown_ && !IsBurning()) {
@@ -275,8 +277,9 @@ void Enemy::StartKnockBack(Vector3 dir) {
 }
 
 void Enemy::Kill() {
-	if (isDead_)
+	if (isDead_) {
 		return;
+	}
 
 	isDead_ = true;
 
@@ -285,8 +288,9 @@ void Enemy::Kill() {
 }
 
 void Enemy::Damage() {
-	if (isDead_)
+	if (isDead_) {
 		return;
+	}
 
 	// 無敵時間中は早期リターン
 	if (invincibleTimer_ > 0.0f) {

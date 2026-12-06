@@ -1,8 +1,23 @@
 #include "EffectGenerator.h"
 #include "ParticleModuleHeader.h"
 #include "EffectLibrary.h"
+#include "MathOperator.h"
+#include <algorithm>
 
 using namespace TinyEngine;
+
+namespace {
+template <class Container>
+void CreateBlastEffect(EngineContext* ctx, const Vector3& center, const Vector3& footprintScale, const char* effectName, Container& container) {
+	EffectBuilder::SpawnOptions footprint;
+	footprint.sizeAxisScale = footprintScale;
+	EffectLibrary::Get().Spawn(ctx, effectName, {center.x, 0.0f, center.z}, container, footprint);
+
+	EffectBuilder::SpawnOptions sparks;
+	sparks.speedScale = std::min(footprintScale.x, footprintScale.y);
+	EffectLibrary::Get().Spawn(ctx, "BlastSparks", {center.x, std::max(center.y, 0.0f), center.z}, container, sparks);
+}
+} // namespace
 
 void EffectGenerator::CreateHitEffect(EngineContext* ctx, const Vector3& pos, std::vector<std::unique_ptr<Particle>>& container) {
 	// 火花
@@ -128,11 +143,13 @@ void EffectGenerator::CreateGlassBreakEffect(EngineContext* ctx, const Vector3& 
 }
 
 void EffectGenerator::CreateBomberExplosionEffect(EngineContext* ctx, const Vector3& pos, float radius, std::list<std::unique_ptr<Particle>>& container) {
-	auto ring = std::make_unique<Particle>();
-	ring->Initialize(ctx, pos, "gradationLine.png", std::make_unique<HitRingModule>(Vector4(0.2f, 0.4f, 1.0f, 0.8f), radius), nullptr, ParticleMeshType::Cylinder);
-	ring->SetEmitMode(false, 0.05f);
-	ring->SetEmitterParam(1, 0.01f);
-	container.push_back(std::move(ring));
+	CreateBlastEffect(ctx, pos, {radius, radius, 1.0f}, "BomberBlast", container);
+}
+
+void EffectGenerator::CreateBombExplosionEffect(EngineContext* ctx, const AABB& bounds, std::vector<std::unique_ptr<Particle>>& container) {
+	const Vector3 center = (bounds.min + bounds.max) * 0.5f;
+	const Vector3 halfSize = (bounds.max - bounds.min) * 0.5f;
+	CreateBlastEffect(ctx, center, {halfSize.x, halfSize.z, 1.0f}, "BombBlast", container);
 }
 
 void EffectGenerator::CreateSoapBreakEffect(EngineContext* ctx, const Vector3& pos, std::list<std::unique_ptr<Particle>>& container) {

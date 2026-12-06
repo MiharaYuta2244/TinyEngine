@@ -21,49 +21,29 @@ void EnemyBomb::Initialize(EngineContext* ctx, Vector3 pos, Vector3 targetPos) {
 }
 
 void EnemyBomb::Update(float deltaTime) {
-	// 移動処理
-	transform_.translate += velocity_ * deltaTime;
-
-	// 摩擦処理
-	velocity_ -= velocity_ * damping_ * deltaTime;
-
-	// 爆破タイマーの更新
-	if (!isFinished_) {
-		bombTimer_.Update(deltaTime);
-	}
-
-	// 爆破タイマーが終了したら爆破処理へ
 	if (bombTimer_.IsEnd()) {
-		// 当たり判定を更新
-		UpdateBombCollision();
-
-		// 爆発エフェクトの生成
-		GenerateBombEffect();
+		blastElapsed_ += deltaTime;
 	} else {
-		// 当たり判定の更新
-		UpdateCollision();
+		transform_.translate += velocity_ * deltaTime;
+		velocity_ -= velocity_ * damping_ * deltaTime;
+		bombTimer_.Update(deltaTime);
+		if (bombTimer_.IsEnd()) {
+			// 爆発した位置で範囲を確定する
+			UpdateBombCollision();
+			EffectGenerator::CreateBombExplosionEffect(ctx_, bombCollision_, bombEffect_);
+		} else {
+			UpdateCollision();
+			render_->Update(transform_);
+			return;
+		}
 	}
 
-	// 爆発エフェクトの更新
 	for (auto& particle : bombEffect_) {
-		particle->SetTranslate(transform_.translate);
 		particle->Update();
 	}
 
-	// 爆発エフェクト削除
-	std::erase_if(bombEffect_, [this](const std::unique_ptr<TinyEngine::Particle>& p) {
-		if (p->IsFinished()) {
-			// 終了フラグを立てる
-			isFinished_ = true;
-
-			// タイマー初期化
-			bombTimer_.Initialize(1.0f);
-		}
-		return p->IsFinished();
-	});
-
-	// 更新
-	render_->Update(transform_);
+	std::erase_if(bombEffect_, [](const auto& particle) { return particle->IsFinished(); });
+	isFinished_ = !IsExploded() && bombEffect_.empty();
 }
 
 void EnemyBomb::Draw() {
@@ -91,7 +71,3 @@ void EnemyBomb::UpdateBombCollision() {
 	bombCollision_.max = {pos.x + (bombScale_.x / 2.0f), pos.y + (bombScale_.y / 2.0f), pos.z + (bombScale_.z / 2.0f)};
 }
 
-void EnemyBomb::GenerateBombEffect() {
-	// エフェクトの生成
-	EffectGenerator::CreateHitEffect(ctx_, transform_.translate, bombEffect_);
-}

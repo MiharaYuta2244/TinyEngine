@@ -3,6 +3,7 @@
 #include "JsonManager.h"
 #include "GameObjects/Player/Player.h"
 #include "Behavior/EnemyBehaviorFactory.h"
+#include <numbers>
 
 #ifdef USE_IMGUI
 #include "ImGuiManager.h"
@@ -13,6 +14,7 @@ using namespace TinyEngine;
 void EnemyManager::Initialize(EngineContext* ctx, DecalManager* bloodDecalManager, const std::string& stagePath) {
 	ctx_ = ctx;
 	bloodDecalManager_ = bloodDecalManager;
+	blastWarnings_.clear();
 
 	// 足跡管理インスタンス生成&初期化
 	footprintManager_ = std::make_unique<FootprintManager>();
@@ -99,6 +101,41 @@ void EnemyManager::PostUpdate() {
 	}
 }
 
+void EnemyManager::UpdateBlastWarnings() {
+	constexpr int drawOrder = 2;
+	constexpr Vector3 rotation{std::numbers::pi_v<float> / 2.0f, 0.0f, 0.0f};
+	constexpr Vector4 color{1.0f, 1.0f, 1.0f, 0.9f};
+	std::size_t count = 0;
+	for (const auto& enemy : enemies_) {
+		const float radius = enemy->GetDeathBlastRadius();
+		if (enemy->IsDead() || !enemy->IsActive() || radius <= 0.0f) {
+			continue;
+		}
+
+		if (count == DecalManager::kNumMaxInstance) {
+			break;
+		}
+
+		const Vector3 pos{enemy->GetPos().x, 0.11f, enemy->GetPos().z};
+		const Vector3 scale{radius, radius, 1.0f};
+
+		if (count == blastWarnings_.size()) {
+			blastWarnings_.push_back(bloodDecalManager_->AddDecal("BlastWarning.png", pos, rotation, scale, color, 0.0f, 0.0f, drawOrder));
+		} else {
+			auto& decal = *blastWarnings_[count];
+			decal.transform.translate = pos;
+			decal.transform.scale = scale;
+			decal.color = color;
+		}
+
+		++count;
+	}
+
+	for (std::size_t index = count; index < blastWarnings_.size(); ++index) {
+		blastWarnings_[index]->color.w = 0.0f;
+	}
+}
+
 void EnemyManager::Draw(const VisualPalette& palette) {
 	for (auto& enemy : enemies_) {
 		// アクティブな敵のみ描画
@@ -126,7 +163,8 @@ void EnemyManager::DrawImGui() {
 	ImGui::Separator();
 
 	int index = 0;
-	for (auto it = enemies_.begin(); it != enemies_.end();) {
+	auto it = enemies_.begin();
+	while (it != enemies_.end()) {
 		auto& enemy = *it;
 
 		ImGui::PushID(index);

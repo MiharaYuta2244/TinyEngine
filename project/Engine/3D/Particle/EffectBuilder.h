@@ -14,6 +14,8 @@ struct SpawnOptions {
 	float sizeScale = 1.0f;           // startSizeを一括で拡縮(爆発半径に合わせる等)
 	std::optional<Vector3> extent;    // 発生範囲の上書き(ガラス破壊等)
 	std::optional<Vector3> direction; // useSpawnDirection=trueのエミッターに使う方向
+	Vector3 sizeAxisScale = {1.0f, 1.0f, 1.0f}; // サイズの軸別倍率
+	float speedScale = 1.0f;                       // 放射方向の初速の倍率
 };
 
 // エフェクトの生成

@@ -190,8 +190,9 @@ ComPtr<ID3D12Resource>
 }
 
 void TextureManager::RegisterTextureFromMemory(const std::string& key, const uint8_t* rgbaPixels, uint32_t width, uint32_t height) {
-	if (textureDatas_.contains(key))
+	if (textureDatas_.contains(key)) {
 		return;
+	}
 	assert(srvManager_->CheckTextureMax());
 
 	DirectX::ScratchImage scratch;

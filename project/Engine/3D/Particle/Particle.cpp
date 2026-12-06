@@ -112,7 +112,8 @@ void Particle::Update() {
 	}
 
 	numInstance_ = 0;
-	for (auto it = particles_.begin(); it != particles_.end();) {
+	auto it = particles_.begin();
+	while (it != particles_.end()) {
 		if (it->lifeTime <= it->currentTime) {
 			it = particles_.erase(it);
 			continue;

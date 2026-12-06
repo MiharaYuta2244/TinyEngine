@@ -107,8 +107,9 @@ void MenuList::CreateControl(MenuItem& item) {
 }
 
 void MenuList::CreateRowVisuals(MenuItem& item) {
-	if (item.panel)
+	if (item.panel) {
 		return;
+	}
 
 	item.panel = std::make_unique<Sprite>();
 	item.panel->Initialize(ctx_, "white.png");
@@ -178,8 +179,9 @@ void MenuList::DrawControl(MenuItem& item, int index) {
 		const float innerWidth = width - border * 2.0f;
 		draw(*item.track, {x + width * 0.5f, y}, {width, height}, colors.controlBackground);
 		draw(*item.background, {x + width * 0.5f, y}, {innerWidth, height - border * 2.0f}, colors.controlEmpty);
-		if (value > 0.0f)
+		if (value > 0.0f) {
 			draw(*item.fill, {x + border + innerWidth * value * 0.5f, y}, {innerWidth * value, height - border * 2.0f}, colors.accent);
+		}
 		item.valueText->SetText(std::to_wstring(static_cast<int>(std::round(value * static_cast<float>(item.sliderSteps)))));
 		item.valueText->SetAnchorPoint({0.0f, 0.5f});
 		item.valueText->SetPosition({x + width + 8.0f, y});
@@ -232,10 +234,12 @@ void MenuList::BindLayout(const std::string& key, const MenuLayoutParameters* cu
 }
 
 void MenuList::ApplyLayout() {
-	if (!layout_)
+	if (!layout_) {
 		return;
-	if (layout_->items.size() < items_.size())
+	}
+	if (layout_->items.size() < items_.size()) {
 		layout_->items.resize(items_.size());
+	}
 	startPos_ = layout_->position;
 	offsetY_ = layout_->rowSpacing;
 	textScale_ = layout_->textScale;
@@ -287,8 +291,9 @@ int MenuList::FindHoveredRow(const Vector2& mouse) const {
 bool MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime, const Vector2* projectedPointer) {
 	ApplyLayout();
 	int index = static_cast<int>(items_.size());
-	if (index == 0)
+	if (index == 0) {
 		return false;
+	}
 
 	const int indexBeforeInput = currentIndex_;
 	const bool keyboard = ctx_->menuKeyboardAvailable;
@@ -303,10 +308,12 @@ bool MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime, con
 
 		// 倒し始めと戻すときのしきい値を変え、境界付近の細かな揺れを無視する。
 		const auto stickDirection = [](float axis, int previous) {
-			if (axis < -0.65f || (previous < 0 && axis < -0.3f))
+			if (axis < -0.65f || (previous < 0 && axis < -0.3f)) {
 				return -1;
-			if (axis > 0.65f || (previous > 0 && axis > 0.3f))
+			}
+			if (axis > 0.65f || (previous > 0 && axis > 0.3f)) {
 				return 1;
+			}
 			return 0;
 		};
 
@@ -328,10 +335,12 @@ bool MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime, con
 	const int adjustment = adjustmentRepeat_.Update(horizontal, deltaTime, delay, layout_ ? layout_->adjustmentRepeatInterval : 0.04f);
 
 	if (ctx_->menuPointerAvailable) {
-		if (input->GetMouseWheel() > 0.0f)
+		if (input->GetMouseWheel() > 0.0f) {
 			--navigation;
-		if (input->GetMouseWheel() < 0.0f)
+		}
+		if (input->GetMouseWheel() < 0.0f) {
 			++navigation;
+		}
 	}
 
 	if (!input->MouseButtonDown(0)) {

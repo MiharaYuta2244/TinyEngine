@@ -93,8 +93,9 @@ void Object3d::Update() {
 
 				// ブレンド率を計算
 				float blendFactor = blendTimer_ / blendDuration_;
-				if (blendFactor > 1.0f)
+				if (blendFactor > 1.0f) {
 					blendFactor = 1.0f;
+				}
 
 				if (blendFactor >= 1.0f) {
 					// 次のアニメーションに完全移行
@@ -302,14 +303,18 @@ void Object3d::SetIsSkinning(bool isSkinning) {
 }
 
 void Object3d::CreateSkinCluster() {
-	if (paletteSrvIndex_ == 0)
+	if (paletteSrvIndex_ == 0) {
 		paletteSrvIndex_ = ctx_->srvManager->Allocate();
-	if (inputVertexSrvIndex_ == 0)
+	}
+	if (inputVertexSrvIndex_ == 0) {
 		inputVertexSrvIndex_ = ctx_->srvManager->Allocate();
-	if (influenceSrvIndex_ == 0)
+	}
+	if (influenceSrvIndex_ == 0) {
 		influenceSrvIndex_ = ctx_->srvManager->Allocate();
-	if (outputUavIndex_ == 0)
+	}
+	if (outputUavIndex_ == 0) {
 		outputUavIndex_ = ctx_->srvManager->Allocate();
+	}
 
 	auto* dxCommon = ctx_->object3dCommon->GetDxCommon();
 	skinCluster_ = model_->CreateSkinCluster(

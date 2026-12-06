@@ -8,8 +8,9 @@
 
 GamePad::GamePad() {
 	xinput_ = LoadLibraryW(L"xinput1_4.dll");
-	if (!xinput_)
+	if (!xinput_) {
 		xinput_ = LoadLibraryW(L"xinput1_3.dll");
+	}
 	if (xinput_) {
 		pXInputGetState_ = (XInputGetState_t)GetProcAddress(xinput_, "XInputGetState");
 		pXInputSetState_ = (XInputSetState_t)GetProcAddress(xinput_, "XInputSetState");
@@ -17,31 +18,36 @@ GamePad::GamePad() {
 }
 
 GamePad::~GamePad() {
-	if (xinput_)
+	if (xinput_) {
 		FreeLibrary(xinput_);
+	}
 }
 
 float GamePad::NormalizeThumb(SHORT v, SHORT deadzone) {
 	// deadzoneの外だけを[-1,1]に再マップ 
 	int sv = (int)v;
 	int dz = (int)deadzone;
-	if (std::abs(sv) <= dz)
+	if (std::abs(sv) <= dz) {
 		return 0.0f;
+	}
 
 	const float sign = (sv < 0) ? -1.0f : 1.0f;
 	const float range = 32767.0f - dz; // SHORTの最大域
 	float mag = (std::abs(sv) - dz) / range;
-	if (mag > 1.0f)
+	if (mag > 1.0f) {
 		mag = 1.0f;
+	}
 	return mag * sign;
 }
 
 float GamePad::NormalizeTrigger(BYTE v, BYTE threshold) {
-	if (v <= threshold)
+	if (v <= threshold) {
 		return 0.0f;
+	}
 	float t = (v - threshold) / (255.0f - threshold);
-	if (t > 1.0f)
+	if (t > 1.0f) {
 		t = 1.0f;
+	}
 	return t;
 }
 
@@ -148,8 +154,9 @@ void GamePad::Update(DWORD padIndex) {
 }
 
 void GamePad::Rumble(float leftMotor, float rightMotor, DWORD padIndex) {
-	if (!pXInputSetState_)
+	if (!pXInputSetState_) {
 		return;
+	}
 	auto clamp = [](float v) { return (v < 0.f) ? 0.f : (v > 1.f ? 1.f : v); };
 	XINPUT_VIBRATION vib{};
 	vib.wLeftMotorSpeed = static_cast<WORD>(clamp(leftMotor) * 65535.0f);

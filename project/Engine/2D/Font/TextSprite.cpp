@@ -124,8 +124,9 @@ void TextSprite::BuildMesh() {
 			continue;
 		}
 		const GlyphInfo* g = font_->GetGlyph(c);
-		if (!g)
+		if (!g) {
 			continue;
+		}
 
 		float x0 = penX + g->bearing.x, y0 = penY + g->bearing.y;
 		float x1 = x0 + g->size.x, y1 = y0 + g->size.y;

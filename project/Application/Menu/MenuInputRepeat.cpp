@@ -11,8 +11,9 @@ void MenuInputRepeat::Reset(bool waitForRelease) {
 int MenuInputRepeat::Update(int direction, float deltaTime, float delay, float interval) {
 	direction = std::clamp(direction, -1, 1);
 	if (waitForRelease_) {
-		if (direction == 0)
+		if (direction == 0) {
 			waitForRelease_ = false;
+		}
 		return 0;
 	}
 

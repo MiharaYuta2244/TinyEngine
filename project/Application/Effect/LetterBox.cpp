@@ -14,8 +14,9 @@ void LetterBox::Initialize(EngineContext* ctx) {
 }
 
 void LetterBox::Update(float deltaTime) {
-	if (!isTriggered_ || isHidden_)
+	if (!isTriggered_ || isHidden_) {
 		return;
+	}
 
 	if (isHiding_) {
 		// 退場中
@@ -46,8 +47,9 @@ void LetterBox::Update(float deltaTime) {
 }
 
 void LetterBox::Draw() {
-	if (!isTriggered_ || isHidden_)
+	if (!isTriggered_ || isHidden_) {
 		return;
+	}
 
 	for (auto& sprite : sprites_) {
 		sprite->Draw();
@@ -62,8 +64,9 @@ void LetterBox::Trigger() {
 }
 
 void LetterBox::Hide() {
-	if (!isTriggered_ || isHiding_ || isHidden_)
+	if (!isTriggered_ || isHiding_ || isHidden_) {
 		return;
+	}
 
 	// 登場アニメーション途中でも、現在位置から退場できるようにする
 	easing_.Reset();

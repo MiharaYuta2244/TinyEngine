@@ -55,8 +55,9 @@ void PlayerAnimator::Update(float dt, bool isMoving, bool isHolding, bool isPull
 }
 
 void PlayerAnimator::Play(PlayerAnim anim, float blendDuration) {
-	if (anim == current_)
+	if (anim == current_) {
 		return;
+	}
 
 	current_ = anim;
 	const char* file = ToFile(anim);

@@ -51,16 +51,18 @@ struct ParticleParams {
 	// 回転
 	Vector3 initialRotateDeg = {90.0f, 0.0f, 0.0f}; // 90,0,0 で地面に水平
 	FloatRange spinDeg = {0.0f, 0.0f};              // Z軸回転(度/秒)
+	bool alignToVelocity = false;                  // CircleXZの放射方向にローカルY軸を向ける
 
 	// 色
 	Vector4 colorStartA = {1.0f, 1.0f, 1.0f, 1.0f};
 	Vector4 colorStartB = {1.0f, 1.0f, 1.0f, 1.0f};
 	Vector4 colorEnd = {1.0f, 1.0f, 1.0f, 0.0f};
 	EaseType colorEase = EaseType::EASELINEAR;
+	float colorFadeStart = 0.0f; // 色の補間を開始する寿命の割合
 };
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    ParticleParams, life, shape, direction, spreadAngle, speed, yVelocity, useSpawnDirection, gravity, damping, startSize, sizeAxis, endScale, sizeEase, initialRotateDeg, spinDeg, colorStartA,
-    colorStartB, colorEnd, colorEase)
+    ParticleParams, life, shape, direction, spreadAngle, speed, yVelocity, useSpawnDirection, gravity, damping, startSize, sizeAxis, endScale, sizeEase, initialRotateDeg, spinDeg,
+    alignToVelocity, colorStartA, colorStartB, colorEnd, colorEase, colorFadeStart)
 
 /// <summary>
 /// Particle1個分

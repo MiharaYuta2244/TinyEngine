@@ -31,10 +31,12 @@ float Easing::EaseInOutQuint(float t) { return t < 0.5f ? 16.0f * pow(t, 5.0f) :
 float Easing::EaseInExpo(float t) { return (t == 0.0f) ? 0.0f : pow(2.0f, 10.0f * t - 10.0f); }
 float Easing::EaseOutExpo(float t) { return (t == 1.0f) ? 1.0f : 1.0f - pow(2.0f, -10.0f * t); }
 float Easing::EaseInOutExpo(float t) {
-	if (t == 0.0f)
+	if (t == 0.0f) {
 		return 0.0f;
-	if (t == 1.0f)
+	}
+	if (t == 1.0f) {
 		return 1.0f;
+	}
 	return t < 0.5f ? pow(2.0f, 20.0f * t - 10.0f) / 2.0f : (2.0f - pow(2.0f, -20.0f * t + 10.0f)) / 2.0f;
 }
 
@@ -71,10 +73,12 @@ float Easing::EaseOutElastic(float t) {
 }
 float Easing::EaseInOutElastic(float t) {
 	const float c5 = (2.0f * std::numbers::pi_v<float>) / 4.5f;
-	if (t == 0.0f)
+	if (t == 0.0f) {
 		return 0.0f;
-	if (t == 1.0f)
+	}
+	if (t == 1.0f) {
 		return 1.0f;
+	}
 	return t < 0.5f ? -(pow(2.0f, 20.0f * t - 10.0f) * sin((20.0f * t - 11.125f) * c5)) / 2.0f : (pow(2.0f, -20.0f * t + 10.0f) * sin((20.0f * t - 11.125f) * c5)) / 2.0f + 1.0f;
 }
 

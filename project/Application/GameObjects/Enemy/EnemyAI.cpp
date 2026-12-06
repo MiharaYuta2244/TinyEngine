@@ -300,8 +300,9 @@ float EnemyAI::GetHoldChargeTime() const { return GameplayTuning::Get().enemy.he
 
 void EnemyAI::UpdateHold(float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons) {
 	// 同じ拘束中に始まった連射は続け、掴み直しで新しい射撃は始めない
-	if (!isShotHoldState_ || (hasShotInHold_ && !isHoldBursting_))
+	if (!isShotHoldState_ || (hasShotInHold_ && !isHoldBursting_)) {
 		return;
+	}
 
 	// プレイヤーが向いている方向
 	Vector3 playerDirection = {player->GetDirection().x, 0.0f, player->GetDirection().y};
@@ -423,32 +424,38 @@ bool EnemyAI::IsSegmentIntersectAABB(const Vector3& start, const Vector3& end, c
 	// X軸のチェック
 	if (std::abs(dir.x) < 0.00001f) {
 		// X方向に動いていない場合、AABBのX幅の範囲外なら絶対に当たらない
-		if (start.x < aabb.min.x || start.x > aabb.max.x)
+		if (start.x < aabb.min.x || start.x > aabb.max.x) {
 			return false;
+		}
 	} else {
 		float t1 = (aabb.min.x - start.x) / dir.x;
 		float t2 = (aabb.max.x - start.x) / dir.x;
-		if (t1 > t2)
+		if (t1 > t2) {
 			std::swap(t1, t2);
+		}
 		tMin = std::max(tMin, t1);
 		tMax = std::min(tMax, t2);
-		if (tMin > tMax)
+		if (tMin > tMax) {
 			return false;
+		}
 	}
 
 	// Z軸のチェック
 	if (std::abs(dir.z) < 0.00001f) {
-		if (start.z < aabb.min.z || start.z > aabb.max.z)
+		if (start.z < aabb.min.z || start.z > aabb.max.z) {
 			return false;
+		}
 	} else {
 		float t1 = (aabb.min.z - start.z) / dir.z;
 		float t2 = (aabb.max.z - start.z) / dir.z;
-		if (t1 > t2)
+		if (t1 > t2) {
 			std::swap(t1, t2);
+		}
 		tMin = std::max(tMin, t1);
 		tMax = std::min(tMax, t2);
-		if (tMin > tMax)
+		if (tMin > tMax) {
 			return false;
+		}
 	}
 
 	return true; // 交差している

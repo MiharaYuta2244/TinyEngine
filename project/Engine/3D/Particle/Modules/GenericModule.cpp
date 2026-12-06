@@ -16,6 +16,7 @@ constexpr float kDeg2Rad = std::numbers::pi_v<float> / 180.0f;
 void GenericModule::Initialize(ParticleState& particle, EngineContext* /*ctx*/) {
 	particle.lifeTime = std::max(Rand(p_.life), 0.001f);
 	particle.currentTime = 0.0f;
+	particle.uvScroll = {};
 
 	// サイズ
 	float s = Rand(p_.startSize);
@@ -37,6 +38,9 @@ void GenericModule::Initialize(ParticleState& particle, EngineContext* /*ctx*/) 
 
 	if (p_.shape == EmitShape::CircleXZ) {
 		particle.velocity = {std::cos(phi) * speed, Rand(p_.yVelocity), std::sin(phi) * speed};
+		if (p_.alignToVelocity) {
+			particle.transform.rotate.y += std::numbers::pi_v<float> / 2.0f - phi;
+		}
 		return;
 	}
 
@@ -66,7 +70,9 @@ void GenericModule::Update(ParticleState& particle, float deltaTime, EngineConte
 	particle.transform.scale = particle.startScale * k;
 
 	// 色
-	particle.color = ColorPalette::Lerp(particle.startColor, p_.colorEnd, Easing::ApplyEasing(p_.colorEase, t));
+	const float fadeStart = std::clamp(p_.colorFadeStart, 0.0f, 0.999f);
+	const float colorT = std::max(0.0f, (t - fadeStart) / (1.0f - fadeStart));
+	particle.color = ColorPalette::Lerp(particle.startColor, p_.colorEnd, Easing::ApplyEasing(p_.colorEase, colorT));
 
 	// 回転
 	particle.transform.rotate.z += particle.spin * deltaTime;

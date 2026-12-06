@@ -5,8 +5,9 @@
 #include <numbers>
 
 void CameraDeathZoomController::Start(const Vector3& startPos, const Vector3& startEuler, const Vector3& targetPos) {
-	if (isActive_)
+	if (isActive_) {
 		return;
+	}
 
 	// Y演出
 	currentY_ = startPos.y;

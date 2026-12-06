@@ -119,8 +119,9 @@ void CopyImage::CreateGraphicsPipeline(DirectXCommon* dx) {
 
 void TinyEngine::CopyImage::CreateCB() {
 	const auto& meta = effectMetaMap_.at(postEffectType_);
-	if (meta.cbSize == 0)
+	if (meta.cbSize == 0) {
 		return; // パラメータ不要のエフェクト
+	}
 
 	size_t alignedSize = (meta.cbSize + 255) & ~255;
 

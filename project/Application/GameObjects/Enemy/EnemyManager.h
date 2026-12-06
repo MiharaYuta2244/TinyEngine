@@ -42,6 +42,7 @@ public:
 	void Update(
 	    float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager);
 	void PostUpdate();
+	void UpdateBlastWarnings();
 	void Draw(const VisualPalette& palette);
 	void DrawVision(const VisualPalette& palette);
 	void DrawImGui();
@@ -70,6 +71,7 @@ private:
 
 	// 血痕管理クラスポインタ
 	TinyEngine::DecalManager* bloodDecalManager_ = nullptr;
+	std::vector<TinyEngine::DecalManager::DecalData*> blastWarnings_;
 
 	// 足跡管理インスタンス
 	std::unique_ptr<FootprintManager> footprintManager_;

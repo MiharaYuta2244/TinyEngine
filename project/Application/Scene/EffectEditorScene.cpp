@@ -455,6 +455,7 @@ bool EffectEditorScene::DrawParams(ParticleParams& p) {
 			c |= ImGui::Checkbox("Use Spawn Direction", &p.useSpawnDirection);
 		} else {
 			c |= DragRange("Y Velocity", p.yVelocity, 0.05f);
+			c |= ImGui::Checkbox("Align to Velocity", &p.alignToVelocity);
 		}
 		c |= DragRange("Speed (min,max)", p.speed, 0.05f, 0.0f, 200.0f);
 		c |= ImGui::DragFloat3("Gravity", &p.gravity.x, 0.05f);
@@ -478,6 +479,7 @@ bool EffectEditorScene::DrawParams(ParticleParams& p) {
 		c |= ImGui::ColorEdit4("Start B", &p.colorStartB.x);
 		c |= ImGui::ColorEdit4("End", &p.colorEnd.x);
 		c |= EaseCombo("Color Ease", p.colorEase);
+		c |= ImGui::SliderFloat("Color Fade Start", &p.colorFadeStart, 0.0f, 0.999f);
 	}
 	return c;
 }

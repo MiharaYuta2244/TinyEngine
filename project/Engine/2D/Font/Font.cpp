@@ -7,8 +7,9 @@ void Font::Initialize(EngineContext* ctx, const std::wstring& fontFamily, int pi
 	ctx_ = ctx;
 	std::wstring chars = charSet;
 	if (chars.empty()) {
-		for (wchar_t c = 0x20; c <= 0x7E; ++c)
+		for (wchar_t c = 0x20; c <= 0x7E; ++c) {
 			chars.push_back(c);
+		}
 	}
 	BuildAtlas(fontFamily, pixelHeight, chars);
 }
@@ -142,11 +143,13 @@ std::wstring Font::MakeJapaneseCharSet(bool jisLevel1Kanji) {
 	if (jisLevel1Kanji) {
 		for (int lead = 0x88; lead <= 0x98; ++lead) {
 			for (int trail = 0x40; trail <= 0xFC; ++trail) {
-				if (trail == 0x7F)
+				if (trail == 0x7F) {
 					continue;
+				}
 				int code = (lead << 8) | trail;
-				if (code < 0x889F || code > 0x9872)
+				if (code < 0x889F || code > 0x9872) {
 					continue;
+				}
 				char mb[2] = {static_cast<char>(lead), static_cast<char>(trail)};
 				wchar_t wc = 0;
 				if (MultiByteToWideChar(932, MB_ERR_INVALID_CHARS, mb, 2, &wc, 1) == 1) {

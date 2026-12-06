@@ -120,7 +120,9 @@ void Camera::UpdateViewMatrix() {
 }
 
 void Camera::SetShakeEnabled(bool enabled) {
-	if (shakeEnabled_ == enabled) return;
+	if (shakeEnabled_ == enabled) {
+		return;
+	}
 	shakeEnabled_ = enabled;
 	if (!enabled) {
 		isShake_ = false;
@@ -133,7 +135,9 @@ void Camera::SetShakeEnabled(bool enabled) {
 }
 
 void Camera::StartShake(float duration, float magnitude) {
-	if (!shakeEnabled_) return;
+	if (!shakeEnabled_) {
+		return;
+	}
 	isShake_ = true;
 	shakeType_ = ShakeType::Random;
 	shakeDuration_ = duration;
@@ -240,7 +244,9 @@ void Camera::UpdateFollow(const Vector3& targetPos, const Vector3& targetRot, fl
 }
 
 void Camera::StartSeesawShake(float duration, float angleDegree, float frequency, const Vector3& axisWeight, EaseType easeType) {
-	if (!shakeEnabled_) return;
+	if (!shakeEnabled_) {
+		return;
+	}
 	isShake_ = true;
 	shakeType_ = ShakeType::Seesaw;
 	shakeDuration_ = duration;

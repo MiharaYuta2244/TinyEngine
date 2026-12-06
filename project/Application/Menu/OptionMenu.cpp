@@ -142,8 +142,9 @@ void OptionMenu::Initialize(EngineContext* ctx, TinyEngine::Font& menuFont, Deci
 			    true);
 			// 入れ替え後の割り当てや入力待ちの状態を、表示時に取得する
 			menu.SetDynamicLabel([this, i, controller]() {
-				if (captureAction_ == i && capturePad_ == controller)
+				if (captureAction_ == i && capturePad_ == controller) {
 					return ActionName(i) + L" : [入力してください]";
+				}
 				const auto& bindings = controller ? InputBindings::Get().pad : InputBindings::Get().keyboard;
 				return ActionName(i) + L" : " + InputBindings::Name(controller, bindings[i]);
 			});
@@ -152,10 +153,11 @@ void OptionMenu::Initialize(EngineContext* ctx, TinyEngine::Font& menuFont, Deci
 		menu.AddItem(
 		    L"初期値に戻す",
 		    [controller]() {
-			    if (controller)
+			    if (controller) {
 				    InputBindings::Get().ResetPad();
-			    else
+			    } else {
 				    InputBindings::Get().ResetKeyboard();
+			    }
 		    },
 		    true);
 		menu.AddItem(L"戻る", [this]() { Enter(Page::Input); });
@@ -255,8 +257,9 @@ void OptionMenu::InitializeColorMenu(EngineContext* ctx) {
 	previewImage_.Initialize(ctx, "white.png");
 	activeSwatch_.Initialize(ctx, "white.png");
 	focusedSwatch_.Initialize(ctx, "white.png");
-	for (auto& swatch : swatches_)
+	for (auto& swatch : swatches_) {
 		swatch.Initialize(ctx, "white.png");
+	}
 
 	previewTitle_.Initialize(ctx, font_.get(), L"ゲーム画面プレビュー");
 	previewTitle_.SetPosition({kPreviewOrigin.x, 143.0f});
@@ -484,8 +487,9 @@ void OptionMenu::Capture(DirectInput* input, GamePad* gamePad) {
 					break;
 				}
 			}
-			if (!captureArmed_ && gamePad->GetState().buttons.back)
+			if (!captureArmed_ && gamePad->GetState().buttons.back) {
 				return;
+			}
 		}
 	} else {
 		for (int i = 1; i < InputBindings::kMouseBase + 8; ++i) {
@@ -498,8 +502,9 @@ void OptionMenu::Capture(DirectInput* input, GamePad* gamePad) {
 
 	// 項目を決定したボタンが、そのまま新しい割り当てになることを防ぐ
 	if (!captureArmed_) {
-		if (code < 0)
+		if (code < 0) {
 			captureArmed_ = true;
+		}
 		return;
 	}
 

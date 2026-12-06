@@ -68,52 +68,63 @@ std::string LayoutDisplayName(std::string_view key) {
 #endif
 
 float ReadNumber(const Json& data, const char* key, float fallback, float minimum, float maximum) {
-	if (!data.contains(key))
+	if (!data.contains(key)) {
 		return fallback;
+	}
 	const float value = data.at(key).get<float>();
-	if (!std::isfinite(value))
+	if (!std::isfinite(value)) {
 		throw std::runtime_error("数値が有限ではありません");
+	}
 	return std::clamp(value, minimum, maximum);
 }
 
 Vector2 ReadVector(const Json& data, const char* key, Vector2 fallback, float minimum, float maximum) {
-	if (!data.contains(key))
+	if (!data.contains(key)) {
 		return fallback;
+	}
 	const auto& value = data.at(key);
-	if (!value.is_array() || value.size() != 2)
+	if (!value.is_array() || value.size() != 2) {
 		throw std::runtime_error("座標の要素数が不正です");
+	}
 	const float x = value.at(0).get<float>(), y = value.at(1).get<float>();
-	if (!std::isfinite(x) || !std::isfinite(y))
+	if (!std::isfinite(x) || !std::isfinite(y)) {
 		throw std::runtime_error("座標が有限ではありません");
+	}
 	return {std::clamp(x, minimum, maximum), std::clamp(y, minimum, maximum)};
 }
 
 Vector4 ReadColor(const Json& data, const char* key, Vector4 fallback) {
-	if (!data.contains(key))
+	if (!data.contains(key)) {
 		return fallback;
+	}
 	const auto& color = data.at(key);
-	if (!color.is_array() || color.size() != 4)
+	if (!color.is_array() || color.size() != 4) {
 		throw std::runtime_error("色の要素数が不正です");
+	}
 	Vector4 result{};
 	float* components[] = {&result.x, &result.y, &result.z, &result.w};
 	for (int i = 0; i < 4; ++i) {
 		const float value = color.at(i).get<float>();
-		if (!std::isfinite(value))
+		if (!std::isfinite(value)) {
 			throw std::runtime_error("色が有限ではありません");
+		}
 		*components[i] = std::clamp(value, 0.0f, 1.0f);
 	}
 	return result;
 }
 
 MenuLayoutParameters Decode(const Json& data, MenuLayoutParameters value) {
-	if (!data.is_object())
+	if (!data.is_object()) {
 		throw std::runtime_error("メニューの形式が不正です");
-	if (data.contains("rowPanels"))
+	}
+	if (data.contains("rowPanels")) {
 		value.rowPanels = data.at("rowPanels").get<bool>();
+	}
 	if (data.contains("colors")) {
 		const auto& colors = data.at("colors");
-		if (!colors.is_object())
+		if (!colors.is_object()) {
 			throw std::runtime_error("配色の形式が不正です");
+		}
 		value.colors.rowBackground = ReadColor(colors, "rowBackground", value.colors.rowBackground);
 		value.colors.selectedRowBackground = ReadColor(colors, "selectedRowBackground", value.colors.selectedRowBackground);
 		value.colors.text = ReadColor(colors, "text", value.colors.text);
@@ -236,8 +247,9 @@ MenuLayoutParameters& MenuLayoutStore::Register(const std::string& key, const Me
 	// 未生成の画面の設定も、初めてその画面を開く際に保存値から復元する
 	if (inserted && !loadedJson_.empty()) {
 		const auto data = Json::parse(loadedJson_);
-		if (data.at("menus").contains(key))
+		if (data.at("menus").contains(key)) {
 			entry->second = Decode(data.at("menus").at(key), defaults);
+		}
 	}
 	return entry->second;
 }
@@ -247,23 +259,28 @@ MenuLayoutParameters& MenuLayoutStore::Layout(const std::string& key) { return l
 bool MenuLayoutStore::Load(const std::string& path) {
 	try {
 		std::ifstream input(path);
-		if (!input)
+		if (!input) {
 			return false;
+		}
 		Json data;
 		input >> data;
-		if (data.at("version").get<int>() != 1 || !data.at("menus").is_object())
+		if (data.at("version").get<int>() != 1 || !data.at("menus").is_object()) {
 			return false;
+		}
 		// 全階層を検証してから反映し、壊れたJSONで一部だけ更新されることを防ぐ
-		for (const auto& entry : data.at("menus").items())
+		for (const auto& entry : data.at("menus").items()) {
 			Decode(entry.value(), {});
+		}
 		auto updated = layouts_;
 		for (auto& [key, value] : updated) {
 			value = defaults_.at(key);
-			if (data.at("menus").contains(key))
+			if (data.at("menus").contains(key)) {
 				value = Decode(data.at("menus").at(key), value);
+			}
 		}
-		for (const auto& [key, value] : updated)
+		for (const auto& [key, value] : updated) {
 			layouts_.at(key) = value;
+		}
 		loadedJson_ = data.dump();
 		return true;
 	} catch (const std::exception&) {
@@ -275,18 +292,21 @@ bool MenuLayoutStore::Save(const std::string& path) const {
 	try {
 		// まだ開いていない画面の設定も消さずに残す
 		Json data = loadedJson_.empty() ? Json{{"version", 1}, {"menus", Json::object()}} : Json::parse(loadedJson_);
-		for (const auto& [key, value] : layouts_)
+		for (const auto& [key, value] : layouts_) {
 			data["menus"][key] = Encode(value);
+		}
 		const std::filesystem::path destination(path);
-		if (destination.has_parent_path())
+		if (destination.has_parent_path()) {
 			std::filesystem::create_directories(destination.parent_path());
+		}
 		auto temporary = destination;
 		temporary += L".tmp";
 		std::ofstream output(temporary);
 		output << data.dump(4) << '\n';
 		output.close();
-		if (!output)
+		if (!output) {
 			return false;
+		}
 		return MoveFileExW(temporary.c_str(), destination.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
 	} catch (const std::exception&) {
 		return false;
@@ -300,8 +320,9 @@ std::string MenuLayoutStore::DrawImGui() {
 		if (ImGui::BeginCombo("編集する画面", LayoutDisplayName(selectedKey_).c_str())) {
 			for (const auto& [key, value] : layouts_) {
 				(void)value;
-				if (ImGui::Selectable(LayoutDisplayName(key).c_str(), key == selectedKey_))
+				if (ImGui::Selectable(LayoutDisplayName(key).c_str(), key == selectedKey_)) {
 					selectedKey_ = key;
+				}
 			}
 			ImGui::EndCombo();
 		}
@@ -325,9 +346,11 @@ std::string MenuLayoutStore::DrawImGui() {
 				ImGui::ColorEdit4("スクロールバーのつまみ", &layout.colors.scrollThumb.x);
 				if (selectedKey_ != "title" && ImGui::Button("この配色を他の設定階層にも反映")) {
 					// 最上位のタイトルメニューは変更対象に含めない。
-					for (auto& [key, target] : layouts_)
-						if (key != "title")
+					for (auto& [key, target] : layouts_) {
+						if (key != "title") {
 							target.colors = layout.colors;
+						}
+					}
 				}
 				ImGui::TreePop();
 			}
@@ -357,14 +380,17 @@ std::string MenuLayoutStore::DrawImGui() {
 				}
 				ImGui::TreePop();
 			}
-			if (ImGui::Button("この画面を初期値に戻す"))
+			if (ImGui::Button("この画面を初期値に戻す")) {
 				layout = defaults_.at(selectedKey_);
+			}
 		}
-		if (ImGui::Button("JSONに保存"))
+		if (ImGui::Button("JSONに保存")) {
 			status_ = Save() ? "保存しました" : "保存に失敗しました";
+		}
 		ImGui::SameLine();
-		if (ImGui::Button("JSONを再読込"))
+		if (ImGui::Button("JSONを再読込")) {
 			status_ = Load() ? "読み込みました" : "読み込みに失敗しました。現在の値を維持します";
+		}
 		ImGui::TextWrapped("%s", status_.c_str());
 	}
 	ImGui::End();

@@ -44,7 +44,8 @@ public:
 		ImGui::Separator();
 
 		int index = 0;
-		for (auto it = objects_.begin(); it != objects_.end();) {
+		auto it = objects_.begin();
+		while (it != objects_.end()) {
 			auto& obj = *it;
 			Transform& t = obj->GetTransform();
 

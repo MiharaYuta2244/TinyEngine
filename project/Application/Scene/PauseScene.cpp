@@ -73,7 +73,9 @@ void PauseScene::Update() {
 }
 
 void PauseScene::PrepareDraw() {
-	if (optionsOpen_) optionMenu_->PrepareDraw();
+	if (optionsOpen_) {
+		optionMenu_->PrepareDraw();
+	}
 }
 
 void PauseScene::Draw() {
@@ -81,8 +83,11 @@ void PauseScene::Draw() {
 	bgSprite_->Draw();
 
 	// メニューの描画
-	if (optionsOpen_) optionMenu_->Draw();
-	else menuList_->Draw();
+	if (optionsOpen_) {
+		optionMenu_->Draw();
+	} else {
+		menuList_->Draw();
+	}
 
 	// ポーズテキスト描画
 	if (!optionsOpen_) {

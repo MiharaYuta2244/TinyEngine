@@ -13,13 +13,19 @@ void FFT::GetSpectrum(std::vector<float>& output, IXAudio2SourceVoice& bgmVoice,
 	// バッファ情報
 	const WAVEFORMATEXTENSIBLE& wfex = data.wfex;
 	const int channels = wfex.Format.nChannels;
-	if (wfex.Format.wBitsPerSample != 16 || channels == 0) return;
+	if (wfex.Format.wBitsPerSample != 16 || channels == 0) {
+		return;
+	}
 	const int blockAlign = wfex.Format.nBlockAlign; // 1フレームあたりのバイト数
 
 	// 全サンプル数（フレーム数）
-	if (blockAlign < channels * sizeof(int16_t)) return;
+	if (blockAlign < channels * sizeof(int16_t)) {
+		return;
+	}
 	size_t totalSamples = data.buffer.size() / blockAlign;
-	if (totalSamples == 0) return;
+	if (totalSamples == 0) {
+		return;
+	}
 
 	// 現在の再生サンプル位置
 	size_t currentSampleIndex = state.SamplesPlayed % totalSamples;
@@ -57,8 +63,9 @@ void FFT::GetSpectrum(std::vector<float>& output, IXAudio2SourceVoice& bgmVoice,
 	size_t j = 0;
 	// ビット反転
 	for (size_t i = 0; i < n; ++i) {
-		if (i < j)
+		if (i < j) {
 			std::swap(fftBuffer[i], fftBuffer[j]);
+		}
 		size_t m = n >> 1;
 		while (j >= m && m > 0) {
 			j -= m;

@@ -208,8 +208,9 @@ SkinCluster Model::CreateSkinCluster(
 
 	for (const auto& jointWeight : modelData.skinClusterData) {
 		auto it = skeleton.jointMap.find(jointWeight.first);
-		if (it == skeleton.jointMap.end())
+		if (it == skeleton.jointMap.end()) {
 			continue;
+		}
 
 		skinCluster.inverseBindPoseMatrix[(*it).second] = jointWeight.second.inverseBindPoseMatrix;
 
@@ -345,8 +346,9 @@ ModelData Model::LoadModelFile(const std::string& filename) {
 							// 出力ファイル名を作る（モデル名を元に一意化）
 							std::string baseName = filename;
 							auto pos = baseName.find_last_of('.');
-							if (pos != std::string::npos)
+							if (pos != std::string::npos) {
 								baseName = baseName.substr(0, pos);
+							}
 							std::string outPath = "Resources/Models/" + baseName + "_embedded" + std::to_string(texIndex) + ".png";
 
 							// バイナリ書き出し

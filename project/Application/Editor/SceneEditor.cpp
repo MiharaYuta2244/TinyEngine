@@ -18,8 +18,9 @@ void SceneEditor::Update(const SceneContext& ctx, const std::vector<IGameObject*
 	DebugInput(ctx, enemyManager, isDebugCameraActive);
 
 	// デバッグフラグが立っていなければ早期リターン
-	if (!isDebug_)
+	if (!isDebug_) {
 		return;
+	}
 
 	// 最初のオブジェクトを選択
 	if (selectedGameObject_ == nullptr && !objects_.empty()) {
@@ -209,24 +210,30 @@ void SceneEditor::UpdateImGui(const SceneContext& ctx, Player* player) {
 
 		if (ImGui::DragFloat3("Scale", &selTransform.scale.x, 0.01f)) {
 		}
-		if (ImGui::IsItemActivated())
+		if (ImGui::IsItemActivated()) {
 			dragBeginSnapshot_ = CaptureTransform(selTransform);
-		if (ImGui::IsItemDeactivatedAfterEdit())
+		}
+		if (ImGui::IsItemDeactivatedAfterEdit()) {
 			PushCommand(std::make_unique<TransformCommand>(selectedGameObject_, dragBeginSnapshot_, CaptureTransform(selTransform)));
+		}
 
 		if (ImGui::DragFloat3("Rotate", &selTransform.rotate.x, 0.01f)) {
 		}
-		if (ImGui::IsItemActivated())
+		if (ImGui::IsItemActivated()) {
 			dragBeginSnapshot_ = CaptureTransform(selTransform);
-		if (ImGui::IsItemDeactivatedAfterEdit())
+		}
+		if (ImGui::IsItemDeactivatedAfterEdit()) {
 			PushCommand(std::make_unique<TransformCommand>(selectedGameObject_, dragBeginSnapshot_, CaptureTransform(selTransform)));
+		}
 
 		if (ImGui::DragFloat3("Translate", &selTransform.translate.x, 0.01f)) {
 		}
-		if (ImGui::IsItemActivated())
+		if (ImGui::IsItemActivated()) {
 			dragBeginSnapshot_ = CaptureTransform(selTransform);
-		if (ImGui::IsItemDeactivatedAfterEdit())
+		}
+		if (ImGui::IsItemDeactivatedAfterEdit()) {
 			PushCommand(std::make_unique<TransformCommand>(selectedGameObject_, dragBeginSnapshot_, CaptureTransform(selTransform)));
+		}
 
 		// 固有データ編集用UI
 		if (selectedGameObject_) {

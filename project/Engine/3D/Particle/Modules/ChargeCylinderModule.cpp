@@ -17,8 +17,9 @@ void ChargeCylinderModule::Initialize(ParticleState& particle, EngineContext* ct
 }
 
 void ChargeCylinderModule::Update(ParticleState& particle, float deltaTime, EngineContext* ctx) {
-	if (!ai_ || !enemyTransform_)
+	if (!ai_ || !enemyTransform_) {
 		return;
+	}
 
 	// 敵の座標に追従させる
 	particle.transform.translate = enemyTransform_->translate;

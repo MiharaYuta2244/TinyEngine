@@ -16,8 +16,9 @@ bool ReadColor(std::istream& in, Vector4& color) {
 	}
 
 	for (float value : {color.x, color.y, color.z, color.w}) {
-		if (!std::isfinite(value) || value < 0.0f || value > 1.0f)
+		if (!std::isfinite(value) || value < 0.0f || value > 1.0f) {
 			return false;
+		}
 	}
 
 	return true;
@@ -69,11 +70,13 @@ bool Save(const PostEffectSettings& pfx) {
 	const auto path = Path();
 	std::error_code error;
 
-	if (path.has_parent_path())
+	if (path.has_parent_path()) {
 		std::filesystem::create_directories(path.parent_path(), error);
+	}
 
-	if (error)
+	if (error) {
 		return false;
+	}
 
 	// 書き込み途中に失敗しても、既存の設定ファイルを残せるようにする
 	auto temporary = path;
@@ -82,8 +85,9 @@ bool Save(const PostEffectSettings& pfx) {
 	out << Serialize(pfx);
 	out.close();
 
-	if (!out)
+	if (!out) {
 		return false;
+	}
 
 	// 書き込みとクローズが成功してから、保存先を一時ファイルで置き換える
 	return MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;

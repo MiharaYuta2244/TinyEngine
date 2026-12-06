@@ -96,8 +96,9 @@ DecalManager::DecalData* DecalManager::AddDecal(
 }
 
 void DecalManager::Update(float deltaTime) {
-	if (camera_ == nullptr)
+	if (camera_ == nullptr) {
 		return;
+	}
 
 	// カメラのビュープロジェクション行列を取得
 	Matrix4x4 viewProjMatrix = camera_->GetViewProjectionMatrix();
@@ -146,8 +147,9 @@ void DecalManager::SetGroupTint(const std::string& texturePath, int drawOrder, c
 }
 
 void DecalManager::Draw() {
-	if (decalGroups_.empty())
+	if (decalGroups_.empty()) {
 		return;
+	}
 
 	// デカールのパイプライン設定を適用
 	ctx_->particleCommon->DrawSettingCommon(TinyEngine::ParticleBlendMode::Alpha);
@@ -162,8 +164,9 @@ void DecalManager::Draw() {
 
 	for (const auto& [groupKey, group] : decalGroups_) {
 		uint32_t numInstance = static_cast<uint32_t>(group->decalList.size());
-		if (numInstance == 0)
+		if (numInstance == 0) {
 			continue;
+		}
 
 		// StructuredBufferの場所を設定
 		commandList->SetGraphicsRootDescriptorTable(1, group->instancingSrvHandleGPU);

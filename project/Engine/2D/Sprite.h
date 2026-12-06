@@ -79,14 +79,16 @@ public:
 
 	// 頂点ごとのオフセットを設定
 	void SetVertexOffset(uint32_t index, const Vector2& offset) {
-		if (index < 4)
+		if (index < 4) {
 			vertexOffsets_[index] = offset;
+		}
 	}
 
 	// オフセットをまとめてセットする
 	void SetVertexOffsets(const Vector2 offsets[4]) {
-		for (int i = 0; i < 4; ++i)
+		for (int i = 0; i < 4; ++i) {
 			vertexOffsets_[i] = offsets[i];
+		}
 	}
 
 	/// <summary>

@@ -30,7 +30,9 @@ bool InputBindings::ValidKeyboard(int code) {
 }
 
 bool InputBindings::PadDown(int code, const GamepadState& state) {
-	if (!state.connected) return false;
+	if (!state.connected) {
+		return false;
+	}
 	const auto& b = state.buttons;
 	switch (static_cast<PadBinding>(code)) {
 	case PadBinding::A: return b.a;
@@ -86,6 +88,8 @@ std::wstring InputBindings::Name(bool controller, int code) {
 	wchar_t name[128] = {};
 	const UINT scanCode = static_cast<UINT>(code & 0x7f);
 	const LONG flags = static_cast<LONG>((scanCode << 16) | ((code & 0x80) ? (1u << 24) : 0));
-	if (GetKeyNameTextW(flags, name, 128) > 0) return name;
+	if (GetKeyNameTextW(flags, name, 128) > 0) {
+		return name;
+	}
 	return L"キー " + std::to_wstring(code);
 }

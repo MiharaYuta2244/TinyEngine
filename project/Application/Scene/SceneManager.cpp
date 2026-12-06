@@ -16,24 +16,27 @@ void SceneManager::AddScene(const std::string& sceneName, std::unique_ptr<BaseSc
 }
 
 void SceneManager::ChangeScene(const std::string& sceneName) {
-	if (scenes_.find(sceneName) == scenes_.end() || requestedTransition_ != TransitionType::None)
+	if (scenes_.find(sceneName) == scenes_.end() || requestedTransition_ != TransitionType::None) {
 		return;
+	}
 
 	nextSceneName_ = sceneName;
 	requestedTransition_ = TransitionType::Change;
 }
 
 void SceneManager::PushScene(const std::string& sceneName) {
-	if (scenes_.find(sceneName) == scenes_.end() || requestedTransition_ != TransitionType::None)
+	if (scenes_.find(sceneName) == scenes_.end() || requestedTransition_ != TransitionType::None) {
 		return;
+	}
 
 	nextSceneName_ = sceneName;
 	requestedTransition_ = TransitionType::Push;
 }
 
 void SceneManager::PopScene() {
-	if (sceneStack_.size() <= 1 || requestedTransition_ != TransitionType::None)
+	if (sceneStack_.size() <= 1 || requestedTransition_ != TransitionType::None) {
 		return;
+	}
 
 	requestedTransition_ = TransitionType::Pop;
 }

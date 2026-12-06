@@ -22,7 +22,9 @@ PlayerInputState PlayerInput::Poll(DirectInput* input, GamePad* gamePad, EngineC
 	s.attackPressed = bindings.Pressed(GameAction::Attack, input, gamePad);
 
 	const bool padConnected = gamePad && gamePad->GetState().connected;
-	if (!padConnected) s.aimDir = PollMouseAim(input, ctx, playerPos);
+	if (!padConnected) {
+		s.aimDir = PollMouseAim(input, ctx, playerPos);
+	}
 	if (padConnected) {
 		const auto& padState = gamePad->GetState();
 		// 左スティック入力（デッドゾーンを超えていれば上書き）

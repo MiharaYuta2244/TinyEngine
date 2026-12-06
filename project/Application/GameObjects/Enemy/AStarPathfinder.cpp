@@ -27,6 +27,7 @@ bool CanConnect(const Vector3& start, const Vector3& end, const std::vector<AABB
 			exit = std::min(exit, farTime);
 			return enter <= exit;
 		};
+
 		if (clipAxis(start.x, end.x - start.x, obstacle.min.x, obstacle.max.x) &&
 		    clipAxis(start.z, end.z - start.z, obstacle.min.z, obstacle.max.z) && exit > 0.0f && enter < 1.0f) {
 			return false;
@@ -70,11 +71,13 @@ std::vector<Vector3> AStarPathfinder::FindPath(const Vector3& startPos, const Ve
 	PathNode* targetNode = GetNodeFromWorldPoint(targetPos, grid, gridBottomLeft, GRID_SIZE_X, GRID_SIZE_Z, NODE_DIAMETER);
 
 	// 探索範囲外（グリッドの外）の場合は空の経路を返す
-	if (!startNode || !targetNode)
+	if (!startNode || !targetNode) {
 		return {};
+	}
 
 	// A*の探索準備 (OpenリストとClosedリスト)
 	std::vector<PathNode*> openSet; // 評価候補のノード
+
 	// Closedリストは検索を高速化するため bool の二次元配列を使用
 	std::vector<std::vector<bool>> closedSet(GRID_SIZE_X, std::vector<bool>(GRID_SIZE_Z, false));
 
@@ -92,6 +95,7 @@ std::vector<Vector3> AStarPathfinder::FindPath(const Vector3& startPos, const Ve
 				if (!node.isWalkable || !CanConnect(startPos, node.worldPosition, obstacles)) {
 					continue;
 				}
+
 				node.gCost = 10.0f * std::sqrt(DistanceSquaredXZ(startPos, node.worldPosition)) / NODE_DIAMETER;
 				node.hCost = GetDistance(&node, targetNode);
 				openSet.push_back(&node);
@@ -192,8 +196,9 @@ std::vector<PathNode*> AStarPathfinder::GetNeighbors(PathNode* node, std::vector
 	// 周囲8方向をループ
 	for (int x = -1; x <= 1; ++x) {
 		for (int z = -1; z <= 1; ++z) {
-			if (x == 0 && z == 0)
+			if (x == 0 && z == 0) {
 				continue; // 自分自身は除外
+			}
 
 			int checkX = node->gridX + x;
 			int checkZ = node->gridZ + z;
@@ -204,6 +209,7 @@ std::vector<PathNode*> AStarPathfinder::GetNeighbors(PathNode* node, std::vector
 				if (x != 0 && z != 0 && (!grid[checkX][node->gridZ].isWalkable || !grid[node->gridX][checkZ].isWalkable)) {
 					continue;
 				}
+
 				neighbors.push_back(&grid[checkX][checkZ]);
 			}
 		}
@@ -217,8 +223,9 @@ float AStarPathfinder::GetDistance(PathNode* nodeA, PathNode* nodeB) {
 	int dstZ = std::abs(nodeA->gridZ - nodeB->gridZ);
 
 	// A*の定番の距離計算（直線移動コストを10、斜め移動コストを14とする近似計算）
-	if (dstX > dstZ)
+	if (dstX > dstZ) {
 		return 14.0f * dstZ + 10.0f * (dstX - dstZ);
+	}
 	return 14.0f * dstX + 10.0f * (dstZ - dstX);
 }
 
