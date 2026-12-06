@@ -21,6 +21,8 @@ private:
 	TitleMenuState menuState_ = TitleMenuState::Main;
 
 	// メニュー
+	DecideEffect decideEffect_;
+	TinyEngine::Font titleMenuFont_, settingsMenuFont_;
 	std::unique_ptr<MenuList> menu_;
 	std::unique_ptr<OptionMenu> optionMenu_;
 	std::unique_ptr<MenuList> pausePreview_;

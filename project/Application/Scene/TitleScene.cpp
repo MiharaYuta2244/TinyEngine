@@ -13,9 +13,15 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 	commonData_->currentStageNo = 1;
 	commonData_->currentStageKey = "Stage1";
 
+	decideEffect_.Initialize(ctx.engineContext);
+	decideEffect_.Reset();
+	const auto japanese = Font::MakeJapaneseCharSet(true);
+	titleMenuFont_.Initialize(ctx.engineContext, L"Dela Gothic One", 48, japanese);
+	settingsMenuFont_.Initialize(ctx.engineContext, L"Dela Gothic One", 30, japanese);
+
 	// メニューの生成&初期化
 	menu_ = std::make_unique<MenuList>();
-	menu_->Initialize(ctx.engineContext, L"Dela Gothic One", 48, true);
+	menu_->Initialize(ctx.engineContext, titleMenuFont_, decideEffect_);
 	menu_->AddItem(L"ゲーム開始", [this]() { ctx_.sceneTransition->ChangeScene("StageSelect", FadeStyle::Logo); });
 	menu_->AddItem(L"オプション", [this]() {
 		menuState_ = TitleMenuState::Option;
@@ -28,9 +34,9 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 	menu_->SetStartPos({520.0f, 350.0f});
 	menu_->BindLayout("title");
 
-	// ポーズ画面に移動せずに、起動画面から同じレイアウトを編集できるようにする。
+	// ポーズ画面に移動せずに、起動画面から同じレイアウトを編集できるようにする
 	pausePreview_ = std::make_unique<MenuList>();
-	pausePreview_->Initialize(ctx.engineContext, L"Dela Gothic One", 30, true);
+	pausePreview_->Initialize(ctx.engineContext, settingsMenuFont_, decideEffect_);
 	pausePreview_->AddItem(L"再開", []() {}, true);
 	pausePreview_->AddItem(L"オプション", []() {}, true);
 	pausePreview_->AddItem(L"タイトルへ戻る", []() {}, true);
@@ -40,9 +46,9 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 	previewHeading_ = std::make_unique<TextSprite>();
 	previewHeading_->Initialize(ctx.engineContext, previewFont_.get(), L"ポーズ");
 
-	// オプションの各カテゴリはタイトルとポーズで共通利用する。
+	// オプションの各カテゴリはタイトルとポーズで共通利用する
 	optionMenu_ = std::make_unique<OptionMenu>();
-	optionMenu_->Initialize(ctx.engineContext, &commonData_->postEffectSettings, [this]() {
+	optionMenu_->Initialize(ctx.engineContext, settingsMenuFont_, decideEffect_, &commonData_->postEffectSettings, [this]() {
 		menuState_ = TitleMenuState::Main;
 		menu_->ResetState();
 	});
@@ -164,6 +170,7 @@ void TitleScene::Update() {
 			optionMenu_->Update(ctx_.keyboard, ctx_.gamePad, deltaTime);
 		}
 	}
+	decideEffect_.Update(deltaTime);
 
 	// タイトルロゴ更新
 	titleLogo_->SetPosition(titleLogoPos_);

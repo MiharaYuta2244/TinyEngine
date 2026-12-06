@@ -32,7 +32,7 @@ struct MenuItem {
 class MenuList {
 public:
 	// 初期化
-	void Initialize(EngineContext* ctx, const std::wstring& fontFamily = L"Dela Gothic One", int fontPixelHeight = 48, bool useKanji = false);
+	void Initialize(EngineContext* ctx, TinyEngine::Font& font, DecideEffect& decideEffect);
 
 	// メニューの追加
 	void AddItem(const std::wstring& label, std::function<void()> onSelect, bool keepActive = false);
@@ -60,7 +60,7 @@ public:
 	void SetOffsetY(float offset) { offsetY_ = offset; }
 
 	// 決定ロック状態をリセットする
-	void ResetState();
+	void ResetState(bool resetSelection = false);
 
 	// 同時に表示する項目数(0ならスクロールなし・全表示)
 	void SetVisibleCount(int count) { maxVisibleCount_ = count; }
@@ -71,6 +71,8 @@ private:
 	void CreateRowVisuals(MenuItem& item);
 	void DrawRowBackground(MenuItem& item, int index);
 	void DrawControl(MenuItem& item, int index);
+	bool HasRowPanel(const MenuItem& item) const;
+	int FindHoveredRow(const Vector2& mouse) const;
 	Vector2 GetRowPosition(int index) const;
 
 	// スクロール更新
@@ -95,9 +97,11 @@ private:
 	Vector2 controlSize_ = {180.0f, 32.0f};
 	Vector2 selectorOffset_ = {0.0f, 30.0f};
 	int draggingSlider_ = -1;
+	Vector2 previousPointerPosition_{};
+	bool pointerWasAvailable_ = false;
 
 	// フォント
-	std::unique_ptr<TinyEngine::Font> font_;
+	TinyEngine::Font* font_ = nullptr;
 
 	// メニューのリスト
 	std::vector<MenuItem> items_;
@@ -112,7 +116,7 @@ private:
 	Vector4 selectColor_ = {1.0f, 0.7f, 0.1f, 1.0f}; // セレクト時の色
 
 	// 決定ボタン入力時のエフェクト
-	std::unique_ptr<DecideEffect> decideEffect_;
+	DecideEffect* decideEffect_ = nullptr;
 
 	// 項目移動と音量調整は、独立した長押しタイマーで処理する。
 	MenuInputRepeat navigationRepeat_, adjustmentRepeat_;

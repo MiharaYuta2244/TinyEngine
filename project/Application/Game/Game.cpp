@@ -43,7 +43,9 @@ void Game::Initialize() {
 	sceneManager_->AddScene("Stage1", std::make_unique<GamePlayScene>(1, "Stage1/"));
 	sceneManager_->AddScene("Stage2", std::make_unique<GamePlayScene>(2, "Stage2/"));
 	sceneManager_->AddScene("Stage3", std::make_unique<GamePlayScene>(3, "Stage3/"));
-	sceneManager_->AddScene("Pause", std::make_unique<PauseScene>());
+	auto pauseScene = std::make_unique<PauseScene>();
+	pauseScene->PrepareMenu(&GetEngineContext(), &sceneManager_->GetCommonData()->postEffectSettings);
+	sceneManager_->AddScene("Pause", std::move(pauseScene));
 	sceneManager_->AddScene("Result", std::make_unique<ResultScene>());
 	sceneManager_->AddScene("StageSelect", std::make_unique<StageSelectScene>());
 	sceneManager_->AddScene("Test", std::make_unique<TestScene>());

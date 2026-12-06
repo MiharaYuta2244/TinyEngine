@@ -263,8 +263,6 @@ VisualColor Enemy::GetVisionColorRole() const {
 }
 
 void Enemy::StartKnockBack(Vector3 dir) {
-	Vector3 pos = transform_.translate;
-
 	// 入力方向ベクトルを正規化
 	if (dir.x != 0.0f || dir.z != 0.0f) {
 		dir = MathUtility::Normalize(dir);
@@ -273,7 +271,7 @@ void Enemy::StartKnockBack(Vector3 dir) {
 	}
 
 	// 瞬時に初速を与える
-	velocity_ = {dir.x * knockBackPower_, 0.0f, dir.z * knockBackPower_};
+	velocity_ = {dir.x * Knockback::kPower, 0.0f, dir.z * Knockback::kPower};
 }
 
 void Enemy::Kill() {
@@ -544,21 +542,7 @@ void Enemy::UpdateVisionCone(const std::vector<AABB>& obstacles, DoorManager* do
 }
 
 void Enemy::UpdateKnockback(float deltaTime) {
-	// 速度による移動と減衰
-	if (velocity_.x != 0.0f || velocity_.z != 0.0f) {
-		// 速度による座標の更新
-		transform_.translate.x += velocity_.x * deltaTime;
-		transform_.translate.z += velocity_.z * deltaTime;
-
-		// 摩擦処理
-		velocity_.x = MathUtility::Lerp(velocity_.x, 0.0f, knockBackFriction_ * deltaTime);
-		velocity_.z = MathUtility::Lerp(velocity_.z, 0.0f, knockBackFriction_ * deltaTime);
-
-		// 速度が十分に小さくなったら完全に停止させる
-		if (std::abs(velocity_.x) < 0.1f && std::abs(velocity_.z) < 0.1f) {
-			velocity_ = {0.0f, 0.0f, 0.0f};
-		}
-	}
+	transform_.translate += Knockback::Advance(velocity_, GetKnockBackFriction(), deltaTime);
 }
 
 void Enemy::UpdateAnimation(Vector3 prevPos) {

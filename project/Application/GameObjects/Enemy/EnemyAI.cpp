@@ -299,7 +299,8 @@ void EnemyAI::UpdateVigilance(
 float EnemyAI::GetHoldChargeTime() const { return GameplayTuning::Get().enemy.heldShotDelay; }
 
 void EnemyAI::UpdateHold(float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons) {
-	if (!isShotHoldState_ || hasShotInHold_)
+	// 同じ拘束中に始まった連射は続け、掴み直しで新しい射撃は始めない
+	if (!isShotHoldState_ || (hasShotInHold_ && !isHoldBursting_))
 		return;
 
 	// プレイヤーが向いている方向
@@ -314,7 +315,6 @@ void EnemyAI::UpdateHold(float deltaTime, Player* player, EnemyWeaponManager& en
 			Shot(playerDirection, enemyWeapons, false);
 			TinyEngine::AudioManager::Get().PlaySE(GameAudio::SE::Shot, 0.3f);
 			isShotHoldState_ = false;
-			hasShotInHold_ = true;
 		}
 		return;
 	}
@@ -346,7 +346,6 @@ void EnemyAI::UpdateHold(float deltaTime, Player* player, EnemyWeaponManager& en
 	if (holdBurstElapsed_ >= burstDuration) {
 		isHoldBursting_ = false;
 		isShotHoldState_ = false;
-		hasShotInHold_ = true;
 	}
 }
 
@@ -485,6 +484,7 @@ std::optional<Vector3> EnemyAI::FirePendingShot(const Vector3& muzzle, std::uint
 
 	shot.beamDirection = {std::sin(yaw), 0.0f, std::cos(yaw)};
 	behavior_->Shot(shot);
+	hasShotInHold_ = hasShotInHold_ || shot.firedWhileHeld;
 	return shot.beamDirection;
 }
 

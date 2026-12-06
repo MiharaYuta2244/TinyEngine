@@ -11,6 +11,7 @@
 /// </summary>
 class PauseScene : public BaseScene {
 public:
+	void PrepareMenu(EngineContext* engineContext, PostEffectSettings* effects);
 	void Initialize(const SceneContext& ctx) override;
 
 	void Update() override;
@@ -23,6 +24,8 @@ public:
 
 private:
 	// メニュー
+	DecideEffect decideEffect_;
+	TinyEngine::Font menuFont_;
 	std::unique_ptr<MenuList> menuList_;
 	std::unique_ptr<OptionMenu> optionMenu_;
 	bool optionsOpen_ = false;

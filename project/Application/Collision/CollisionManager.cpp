@@ -224,7 +224,7 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 		if (hitObject && closestHit <= 1.0f) {
 			barricade->LandThrow(closestHit);
 			NotifyContact(*barricade, Thrown, *hitObject, Body, context);
-		} else if (barricade->HasReachedThrowRange()) {
+		} else if (barricade->HasStoppedMoving()) {
 			barricade->LandThrow(1.0f);
 		}
 	}

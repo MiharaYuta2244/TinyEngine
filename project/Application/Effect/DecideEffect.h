@@ -3,21 +3,19 @@
 #include "Sprite.h"
 
 /// <summary>
-/// タイトル、リザルトで決定ボタンを押したときに出るエフェクト
+/// メニューで項目を決定したときに出るエフェクト
 /// </summary>
 class DecideEffect {
 public:
-	void Initialize(EngineContext* ctx, Vector2 pos);
+	void Initialize(EngineContext* ctx);
 
 	void Update(float deltaTime);
 
 	void Draw();
 
 	// アニメーション開始処理
-	void StartAnimation();
-
-	// 座標のSetter
-	void SetPos(Vector2 pos);
+	void StartAnimation(Vector2 pos);
+	void Reset() { isStartAnimation_ = false; }
 
 private:
 	// スプライト

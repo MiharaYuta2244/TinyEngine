@@ -3,6 +3,7 @@
 #include "GameObjects/Enemy/EnemyManager.h"
 #include "GameObjects/Item/Soap.h"
 #include "GameObjects/Item/Molotov.h"
+#include "GameObjects/Knockback.h"
 #include "GameObjects/StageObjects/Barricade/Barricade.h"
 #include "MathOperator.h"
 #include "MathUtility.h"
@@ -290,7 +291,7 @@ void PlayerGrab::ReleaseEnemyByGuard() {
 
 std::optional<PlayerGrab::PreviewParams> PlayerGrab::GetPreviewParams(const Vector3& playerPos, bool enableAttack) const {
 	if (IsHoldingShield()) {
-		return PreviewParams{.position = playerPos, .travelDistance = Barricade::GetThrowRange()};
+		return PreviewParams{.position = playerPos, .power = Knockback::kPower, .friction = Knockback::kFriction};
 	}
 
 	if (const auto* molotov = dynamic_cast<const Molotov*>(heldItem_)) {

@@ -205,8 +205,6 @@ void Framework::Update() {
 	timeManager_->Update();
 	fps_ = 1.0f / timeManager_->GetDeltaTime();
 	input_->Update();
-	engineContext_.menuPointerPosition = input_->GetMousePosition();
-	engineContext_.menuPointerAvailable = true;
 	engineContext_.menuKeyboardAvailable = true;
 
 #ifdef USE_IMGUI
@@ -219,15 +217,29 @@ void Framework::Update() {
 	ImVec2 panelSize = ImGui::GetContentRegionAvail();
 	ImTextureID gameTexId = (ImTextureID)srvManager_->GetGPUDescriptorHandle(gameViewRenderTexture_->GetSRVIndexColor()).ptr;
 	ImGui::Image(gameTexId, panelSize);
-	// ドッキングされたゲーム画面の拡縮を補正し、編集用ウィンドウへのクリックを除外する。
+
+	// ドッキングされたゲーム画面の拡縮を補正し、編集用ウィンドウへのクリックを除外する
 	const auto imagePosition = ImGui::GetItemRectMin();
 	const auto mouse = ImGui::GetIO().MousePos;
 	engineContext_.menuPointerAvailable = ImGui::IsItemHovered() && panelSize.x > 0.0f && panelSize.y > 0.0f;
 	if (engineContext_.menuPointerAvailable) {
-		engineContext_.menuPointerPosition = {(mouse.x - imagePosition.x) * 1280.0f / panelSize.x, (mouse.y - imagePosition.y) * 720.0f / panelSize.y};
+		engineContext_.menuPointerPosition = {(mouse.x - imagePosition.x) * WinApp::kClientWidth / panelSize.x,
+		    (mouse.y - imagePosition.y) * WinApp::kClientHeight / panelSize.y};
 	}
 	engineContext_.menuKeyboardAvailable = !ImGui::GetIO().WantCaptureKeyboard;
 	ImGui::End();
+#else
+	// ウィンドウの拡縮に合わせて、描画と同じ基準座標に変換する。
+	RECT client{};
+	const HWND window = winApp_->GetHWND();
+	const auto mouse = input_->GetMousePosition();
+	engineContext_.menuPointerAvailable = GetForegroundWindow() == window && GetClientRect(window, &client)
+	    && mouse.x >= 0.0f && mouse.y >= 0.0f && mouse.x < static_cast<float>(client.right) && mouse.y < static_cast<float>(client.bottom);
+
+	if (engineContext_.menuPointerAvailable) {
+		engineContext_.menuPointerPosition = {mouse.x * WinApp::kClientWidth / static_cast<float>(client.right),
+		    mouse.y * WinApp::kClientHeight / static_cast<float>(client.bottom)};
+	}
 #endif
 
 	// デバッグカメラ更新

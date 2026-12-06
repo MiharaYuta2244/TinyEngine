@@ -18,7 +18,7 @@ public:
 
 private:
 	// 軌道をシミュレーションして通過点を返す
-	static std::vector<Vector3> SimulateTrajectory(Vector3 pos, Vector2 velocity, float friction);
+	static std::vector<Vector3> SimulateTrajectory(Vector3 pos, Vector3 velocity, float friction);
 
 	// 通過点の累積距離を計算し、総距離を返す
 	static float BuildAccumulatedDistances(const std::vector<Vector3>& points, std::vector<float>& outDistances);
@@ -33,7 +33,6 @@ private:
 	// シミュレーション設定
 	static constexpr float kSimDeltaTime = 1.0f / 60.0f;
 	static constexpr int kMaxSimSteps = 240;
-	static constexpr float kStopSpeed = 0.1f;
 
 	// ドット表示設定
 	static constexpr float kMaxDotScale = 0.28f;

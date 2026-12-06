@@ -48,8 +48,7 @@ public:
 	void SetShotHoldState(bool isShotHoldState) {
 		isShotHoldState_ = isShotHoldState;
 		if (isShotHoldState) {
-			// 掴み直した時に状態を初期化する
-			hasShotInHold_ = false;
+			// 連射の進行だけをリセットし、拘束中の発射履歴は保持する
 			isHoldBursting_ = false;
 			holdBurstElapsed_ = 0.0f;
 			holdBurstShotTimer_ = 0.0f;
@@ -157,7 +156,7 @@ private:
 	float shotTimer_ = 0.0f;          // 射撃までの残り時間タイマー
 	float shotIntervalNormal_ = 1.5f; // 射撃間隔(通常時)
 	bool isShotHoldState_ = true;
-	bool hasShotInHold_ = false; // 拘束時に1度でも射撃したかどうかのフラグ
+	bool hasShotInHold_ = false; // この敵が拘束中に一度でも発射したか
 	std::optional<ShotContext> pendingShot_;
 	bool aimPendingShotAtTarget_ = true;
 	float shotIntervalFirst_ = 1.5f;   // 1発目の射撃間隔

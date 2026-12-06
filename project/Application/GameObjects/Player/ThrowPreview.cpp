@@ -1,4 +1,5 @@
 #include "ThrowPreview.h"
+#include "GameObjects/Knockback.h"
 #include "MathUtility.h"
 #include <cmath>
 #include <numbers>
@@ -47,7 +48,7 @@ void ThrowPreview::Update(float deltaTime, const Vector3& startPos, const Vector
 	std::vector<float> distances;
 	float totalDistance = travelDistance.value_or(0.0f);
 	if (!travelDistance) {
-		points = SimulateTrajectory(startPos, {nd.x * power, nd.y * power}, friction);
+		points = SimulateTrajectory(startPos, {nd.x * power, 0.0f, nd.y * power}, friction);
 		totalDistance = BuildAccumulatedDistances(points, distances);
 	}
 	if (totalDistance <= 0.0001f) {
@@ -86,26 +87,15 @@ void ThrowPreview::Update(float deltaTime, const Vector3& startPos, const Vector
 	}
 }
 
-std::vector<Vector3> ThrowPreview::SimulateTrajectory(Vector3 pos, Vector2 velocity, float friction) {
+std::vector<Vector3> ThrowPreview::SimulateTrajectory(Vector3 pos, Vector3 velocity, float friction) {
 	std::vector<Vector3> points;
-	points.reserve(kMaxSimSteps);
+	points.reserve(kMaxSimSteps + 1);
+	points.push_back(pos);
 
 	for (int step = 0; step < kMaxSimSteps; ++step) {
-		pos.x += velocity.x * kSimDeltaTime;
-		pos.z += velocity.y * kSimDeltaTime;
-
-		// 減衰
-		velocity.x = MathUtility::Lerp(velocity.x, 0.0f, friction * kSimDeltaTime);
-		velocity.y = MathUtility::Lerp(velocity.y, 0.0f, friction * kSimDeltaTime);
-
-		const bool stopped = std::abs(velocity.x) < kStopSpeed && std::abs(velocity.y) < kStopSpeed;
-		if (stopped) {
-			velocity = {0.0f, 0.0f};
-		}
-
+		pos += Knockback::Advance(velocity, friction, kSimDeltaTime);
 		points.push_back(pos);
-
-		if (stopped) {
+		if (velocity.x == 0.0f && velocity.z == 0.0f) {
 			break;
 		}
 	}

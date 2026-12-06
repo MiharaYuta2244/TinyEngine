@@ -51,7 +51,7 @@ bool SameRgb(const Vector4& lhs, const Vector4& rhs) {
 OptionMenu::OptionMenu() = default;
 OptionMenu::~OptionMenu() = default;
 
-void OptionMenu::Initialize(EngineContext* ctx, PostEffectSettings* effects, std::function<void()> onClose) {
+void OptionMenu::Initialize(EngineContext* ctx, TinyEngine::Font& menuFont, DecideEffect& decideEffect, PostEffectSettings* effects, std::function<void()> onClose) {
 	effects_ = effects;
 	ctx_ = ctx;
 	onClose_ = std::move(onClose);
@@ -62,8 +62,7 @@ void OptionMenu::Initialize(EngineContext* ctx, PostEffectSettings* effects, std
 		auto& menu = menus_[i];
 		menu = std::make_unique<MenuList>();
 
-		// 項目と操作説明を日本語で表示するため、漢字を含む文字セットを使用する
-		menu->Initialize(ctx, L"Dela Gothic One", 30, true);
+		menu->Initialize(ctx, menuFont, decideEffect);
 		menu->SetStartPos({400.0f, 290.0f});
 		menu->SetOffsetY(46.0f);
 		menu->SetVisibleCount(7);
@@ -274,17 +273,15 @@ void OptionMenu::ResetState() {
 }
 
 void OptionMenu::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
-	// ImGuiの数値欄を操作している間は、同じキーをメニューにも渡さない。
-	if (!ctx_->menuKeyboardAvailable)
-		return;
-
 	// 割り当て用の入力が階層移動や項目選択にも使われることを防ぐ
 	if (captureAction_ >= 0) {
-		Capture(input, gamePad);
+		if (ctx_->menuKeyboardAvailable) {
+			Capture(input, gamePad);
+		}
 		return;
 	}
 
-	const bool cancel = input->KeyTriggered(DIK_ESCAPE) || (gamePad && gamePad->GetState().connected && gamePad->GetState().buttonsPressed.b);
+	const bool cancel = (ctx_->menuKeyboardAvailable && input->KeyTriggered(DIK_ESCAPE)) || (gamePad && gamePad->GetState().connected && gamePad->GetState().buttonsPressed.b);
 	if (cancel) {
 		if (page_ == Page::Root) {
 			onClose_();

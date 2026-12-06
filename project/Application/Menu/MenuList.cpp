@@ -6,16 +6,10 @@
 
 using namespace TinyEngine;
 
-void MenuList::Initialize(EngineContext* ctx, const std::wstring& fontFamily, int fontPixelHeight, bool useKanji) {
+void MenuList::Initialize(EngineContext* ctx, Font& font, DecideEffect& decideEffect) {
 	ctx_ = ctx;
-
-	// フォント生成
-	font_ = std::make_unique<TinyEngine::Font>();
-	font_->Initialize(ctx_, fontFamily, fontPixelHeight, TinyEngine::Font::MakeJapaneseCharSet(useKanji));
-
-	// 決定ボタン入力時のエフェクト
-	decideEffect_ = std::make_unique<DecideEffect>();
-	decideEffect_->Initialize(ctx, startPos_);
+	font_ = &font;
+	decideEffect_ = &decideEffect;
 
 	// 選択中背景スプライトの生成&初期化
 	selectorBg_ = std::make_unique<Sprite>();
@@ -37,9 +31,15 @@ void MenuList::Initialize(EngineContext* ctx, const std::wstring& fontFamily, in
 	scrollThumb_->SetAnchorPoint({0.0f, 0.0f});
 }
 
-void MenuList::ResetState() {
+void MenuList::ResetState(bool resetSelection) {
 	isDecided_ = false;
 	draggingSlider_ = -1;
+	if (resetSelection) {
+		currentIndex_ = scrollTop_ = 0;
+		scrollOffset_ = 0.0f;
+	}
+	previousPointerPosition_ = ctx_->menuPointerPosition;
+	pointerWasAvailable_ = ctx_->menuPointerAvailable;
 	navigationRepeat_.Reset(true);
 	adjustmentRepeat_.Reset(true);
 	verticalStickDirection_ = horizontalStickDirection_ = 0;
@@ -51,7 +51,7 @@ void MenuList::AddItem(const std::wstring& label, std::function<void()> onSelect
 	item.label = label;
 	item.onSelect = onSelect;
 	item.text = std::make_unique<TinyEngine::TextSprite>();
-	item.text->Initialize(ctx_, font_.get(), label);
+	item.text->Initialize(ctx_, font_, label);
 	item.text->SetAnchorPoint({0.5f, 0.5f});
 	item.text->SetScale(textScale_);
 	CreateRowVisuals(item);
@@ -66,7 +66,7 @@ void MenuList::AddToggleItem(const std::wstring& label, bool* target) {
 	item.onAdjust = [target](int direction) { *target = direction < 0; };
 
 	item.text = std::make_unique<TinyEngine::TextSprite>();
-	item.text->Initialize(ctx_, font_.get(), label);
+	item.text->Initialize(ctx_, font_, label);
 	item.text->SetAnchorPoint({0.5f, 0.5f});
 	item.text->SetScale(textScale_);
 
@@ -83,9 +83,7 @@ void MenuList::AddSliderItem(const std::wstring& label, std::function<float()> v
 	const float scale = static_cast<float>(steps);
 	item.setSliderValue = std::move(changed);
 
-	item.onAdjust = [get = item.sliderValue, set = item.setSliderValue, scale](int direction) {
-		set(std::clamp((std::round(get() * scale) + static_cast<float>(direction)) / scale, 0.0f, 1.0f));
-	};
+	item.onAdjust = [get = item.sliderValue, set = item.setSliderValue, scale](int direction) { set(std::clamp((std::round(get() * scale) + static_cast<float>(direction)) / scale, 0.0f, 1.0f)); };
 
 	CreateControl(item);
 }
@@ -103,9 +101,9 @@ void MenuList::CreateControl(MenuItem& item) {
 	item.background = create();
 	item.fill = create();
 	item.valueText = std::make_unique<TextSprite>();
-	item.valueText->Initialize(ctx_, font_.get(), L"");
+	item.valueText->Initialize(ctx_, font_, L"");
 	item.offText = std::make_unique<TextSprite>();
-	item.offText->Initialize(ctx_, font_.get(), L"Off");
+	item.offText->Initialize(ctx_, font_, L"Off");
 }
 
 void MenuList::CreateRowVisuals(MenuItem& item) {
@@ -252,6 +250,33 @@ Vector2 MenuList::GetRowPosition(int index) const {
 	return {startPos_.x + offset.x, GetRowY(index) + offset.y};
 }
 
+bool MenuList::HasRowPanel(const MenuItem& item) const { return item.toggleValue || item.sliderValue || (layout_ && layout_->rowPanels); }
+
+int MenuList::FindHoveredRow(const Vector2& mouse) const {
+	for (int i = 0; i < static_cast<int>(items_.size()); ++i) {
+		if (!IsRowVisible(i)) {
+			continue;
+		}
+
+		const auto& item = items_[i];
+		const auto pos = GetRowPosition(i);
+		const float scale = textScale_ * (layout_ ? layout_->items[i].textScale : 1.0f);
+		const auto textSize = item.text->GetTextSize();
+		const bool hasPanel = HasRowPanel(item);
+		const float backgroundLeft = pos.x + (hasPanel ? -20.0f : selectorOffset_.x - selectorBgSize_.x * 0.5f);
+		float right = std::max(backgroundLeft + selectorBgSize_.x, pos.x + textSize.x * scale);
+
+		if (item.sliderValue || item.toggleValue) {
+			right = std::max(right, pos.x + checkIconOffsetX_ + std::max(controlSize_.x, controlSize_.y) + 4.0f);
+		}
+
+		if (mouse.x >= std::min(pos.x, backgroundLeft) && mouse.x <= right && mouse.y >= pos.y && mouse.y < pos.y + offsetY_) {
+			return i;
+		}
+	}
+	return -1;
+}
+
 void MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 	ApplyLayout();
 	int index = static_cast<int>(items_.size());
@@ -306,36 +331,46 @@ void MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 		draggingSlider_ = -1;
 	}
 
-	if (!isDecided_ && ctx_->menuPointerAvailable) {
-		const auto mouse = ctx_->menuPointerPosition;
-		if (input->MouseButtonTriggered(0)) {
-			for (int i = 0; i < index; ++i) {
-				if (!IsRowVisible(i))
-					continue;
-				const auto pos = GetRowPosition(i);
-				const float width = std::max(controlSize_.x, controlSize_.y);
-				const float rightEdge = pos.x + std::max(checkIconOffsetX_ + width + 90.0f, selectorBgSize_.x);
-				if (mouse.x >= pos.x && mouse.x <= rightEdge && mouse.y >= pos.y && mouse.y <= pos.y + offsetY_) {
-					currentIndex_ = i;
-					const float controlX = pos.x + checkIconOffsetX_;
-					if (items_[i].sliderValue) {
-						if (mouse.x >= controlX - 4.0f && mouse.x <= controlX + width + 4.0f)
-							draggingSlider_ = i;
-					} else if (items_[i].toggleValue && mouse.x >= controlX && mouse.x <= controlX + width) {
-						// ボタンを直接クリックした場合は、反転ではなく選んだ状態に設定する。
+	const auto mouse = ctx_->menuPointerPosition;
+	const bool pointerMoved = !pointerWasAvailable_ || mouse.x != previousPointerPosition_.x || mouse.y != previousPointerPosition_.y;
+	pointerWasAvailable_ = ctx_->menuPointerAvailable;
+	previousPointerPosition_ = mouse;
+	bool confirmedControl = false;
+
+	if (!isDecided_ && pointerWasAvailable_) {
+		const bool clicked = input->MouseButtonTriggered(0);
+		const bool hover = pointerMoved && navigation == 0 && !decide && adjustment == 0 && draggingSlider_ < 0;
+		if (clicked || hover) {
+			const int hoveredRow = FindHoveredRow(mouse);
+			if (hoveredRow >= 0) {
+				currentIndex_ = hoveredRow;
+				if (clicked) {
+					navigation = 0;
+					decide = false;
+					auto& item = items_[currentIndex_];
+					const float controlX = GetRowPosition(currentIndex_).x + checkIconOffsetX_;
+					const float width = std::max(controlSize_.x, controlSize_.y);
+					if (item.sliderValue) {
+						if (mouse.x >= controlX - 4.0f && mouse.x <= controlX + width + 4.0f) {
+							draggingSlider_ = currentIndex_;
+							confirmedControl = true;
+						}
+					} else if (item.toggleValue && mouse.x >= controlX && mouse.x <= controlX + width) {
+						// ボタンを直接クリックした場合は選んだ状態に設定する
 						const float buttonWidth = (width - std::min(8.0f, width * 0.1f)) * 0.5f;
 						if (mouse.x <= controlX + buttonWidth || mouse.x >= controlX + width - buttonWidth) {
-							*items_[i].toggleValue = mouse.x < controlX + width * 0.5f;
-							TinyEngine::AudioManager::Get().PlaySE(GameAudio::SE::Decide, 0.5f);
+							*item.toggleValue = mouse.x < controlX + width * 0.5f;
+							confirmedControl = true;
 						}
-					} else
+					} else {
 						decide = true;
-					break;
+					}
 				}
 			}
 		}
 
-		if (draggingSlider_ >= 0 && input->MouseButtonDown(0)) {
+		if (draggingSlider_ >= 0) {
+			navigation = 0;
 			auto& item = items_[draggingSlider_];
 			const float start = GetRowPosition(draggingSlider_).x + checkIconOffsetX_;
 			const float value = std::clamp((mouse.x - start) / std::max(controlSize_.x, controlSize_.y), 0.0f, 1.0f);
@@ -347,28 +382,30 @@ void MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 	if (!isDecided_ && navigation != 0) {
 		currentIndex_ = ((currentIndex_ + navigation) % index + index) % index;
 		TinyEngine::AudioManager::Get().PlaySE(GameAudio::SE::Select, 0.5f);
+	} else if (currentIndex_ != indexBeforeInput && !decide && !confirmedControl) {
+		TinyEngine::AudioManager::Get().PlaySE(GameAudio::SE::Select, 0.5f);
 	}
 
-	if (!isDecided_ && items_[currentIndex_].onAdjust && adjustment != 0) {
+	if (!isDecided_ && draggingSlider_ < 0 && !confirmedControl && items_[currentIndex_].onAdjust && adjustment != 0) {
 		auto& item = items_[currentIndex_];
 		const float before = item.sliderValue ? item.sliderValue() : (item.toggleValue ? static_cast<float>(*item.toggleValue) : -1.0f);
 		item.onAdjust(adjustment);
 		const float after = item.sliderValue ? item.sliderValue() : (item.toggleValue ? static_cast<float>(*item.toggleValue) : -2.0f);
-		// 音量が0や100に達した後は、選択音を鳴らし続けない。
-		if (before != after)
+
+		// 音量が0や100に達した後は、選択音を鳴らし続けない
+		if (before != after) {
 			TinyEngine::AudioManager::Get().PlaySE(GameAudio::SE::Select, 0.5f);
+		}
 	}
 
 	// 決定処理
-	if (decide && !isDecided_) {
-		items_[currentIndex_].onSelect();
+	if ((decide || confirmedControl) && !isDecided_) {
+		auto& item = items_[currentIndex_];
+		decideEffect_->StartAnimation(GetRowPosition(currentIndex_));
 		TinyEngine::AudioManager::Get().PlaySE(GameAudio::SE::Decide, 0.5f);
-
-		if (items_[currentIndex_].toggleValue || items_[currentIndex_].keepActive) {
-			// トグル項目はロックせず即座に再入力可能にする
-		} else {
-			decideEffect_->StartAnimation();
-			isDecided_ = true;
+		if (decide) {
+			isDecided_ = !item.toggleValue && !item.keepActive;
+			item.onSelect();
 		}
 	}
 
@@ -396,32 +433,26 @@ void MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 		selectorBgAnimationTime_ = 0.0f;
 	}
 	selectorBgAnimationTime_ = std::min(selectorBgAnimationTime_ + deltaTime, kSelectorBgAnimationDuration);
-
-	// 高さだけを中央に向かって縮め、元の高さに戻す
-	float heightScale = 1.0f;
-	if (selectorBgAnimationTime_ < kSelectorBgAnimationDuration) {
-		const float progress = selectorBgAnimationTime_ / kSelectorBgAnimationDuration;
-		heightScale -= (1.0f - kSelectorBgMinHeightScale) * std::sin(progress * std::numbers::pi_v<float>);
-	}
-
-	selectorBg_->SetSize({selectorBgSize_.x, selectorBgSize_.y * heightScale});
-	const auto rowPosition = GetRowPosition(currentIndex_);
-	selectorBg_->SetPosition({rowPosition.x + selectorOffset_.x, rowPosition.y + selectorOffset_.y});
-	selectorBg_->Update();
-
-	// 決定ボタン入力時エフェクト更新
-	decideEffect_->Update(deltaTime);
-
-	// 選択中メニューの座標をエフェクトに適用
-	decideEffect_->SetPos(rowPosition);
 }
 
 void MenuList::Draw() {
 	ApplyLayout();
 
 	// 背景
-	if (!layout_ || !layout_->rowPanels) {
+	if (!items_.empty() && (!layout_ || !layout_->rowPanels)) {
+		const float progress = selectorBgAnimationTime_ / kSelectorBgAnimationDuration;
+		const float heightScale = 1.0f - (1.0f - kSelectorBgMinHeightScale) * std::sin(progress * std::numbers::pi_v<float>);
+		const auto rowPosition = GetRowPosition(currentIndex_);
+		selectorBg_->SetSize({selectorBgSize_.x, selectorBgSize_.y * heightScale});
+		selectorBg_->SetPosition({rowPosition.x + selectorOffset_.x, rowPosition.y + selectorOffset_.y});
+		selectorBg_->Update();
 		selectorBg_->Draw();
+	}
+
+	for (int i = 0; i < static_cast<int>(items_.size()); ++i) {
+		if (IsRowVisible(i) && HasRowPanel(items_[i])) {
+			DrawRowBackground(items_[i], i);
+		}
 	}
 
 	// 決定時エフェクト
@@ -443,13 +474,14 @@ void MenuList::Draw() {
 			}
 		}
 
-		// 背景を先に描き、項目名と設定部品をその上に表示する。
+		// 項目名と設定部品を背景と決定エフェクトの上に表示する
 		const bool hasControl = item.toggleValue || item.sliderValue;
-		const bool hasPanel = hasControl || (layout_ && layout_->rowPanels);
-		if (hasPanel)
-			DrawRowBackground(item, i);
-		if (hasControl)
+		const bool hasPanel = HasRowPanel(item);
+
+		if (hasControl) {
 			DrawControl(item, i);
+		}
+
 		text->SetColor(i == currentIndex_ ? selectColor_ : normalColor_);
 
 		// 左上基準の座標にテキストサイズの半分を足す

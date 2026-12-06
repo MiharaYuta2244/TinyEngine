@@ -16,7 +16,7 @@ public:
 	OptionMenu();
 	~OptionMenu();
 	// 初期化関数
-	void Initialize(EngineContext* ctx, PostEffectSettings* effects, std::function<void()> onClose);
+	void Initialize(EngineContext* ctx, TinyEngine::Font& menuFont, DecideEffect& decideEffect, PostEffectSettings* effects, std::function<void()> onClose);
 
 	// 割り当て待ちを解除し、設定の最上位階層へ戻す
 	void ResetState();
@@ -29,7 +29,8 @@ public:
 	void PrepareDraw();
 	bool IsColorEditorOpen() const { return page_ == Page::Colors; }
 	bool UsesSettingsPanel() const { return page_ != Page::Root; }
-	// 起動画面の編集機能から、指定した設定階層を表示する。
+
+	// 起動画面の編集機能から、指定した設定階層を表示する
 	bool PreviewLayout(const std::string& key);
 
 private:

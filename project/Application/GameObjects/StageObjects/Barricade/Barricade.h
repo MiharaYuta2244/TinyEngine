@@ -45,9 +45,8 @@ public:
 	void Release();
 
 	void Throw(const Vector3& playerPos, const Vector2& forward, float yaw);
-	static constexpr float GetThrowRange() { return kThrowRange; }
 	bool IsThrown() const { return state_ == State::Thrown; }
-	bool HasReachedThrowRange() const { return throwDistanceLeft_ <= 0.0f; }
+	bool HasStoppedMoving() const { return throwVelocity_.x == 0.0f && throwVelocity_.z == 0.0f; }
 	bool CheckThrowHit(const AABB& target, float& hitTime) const;
 	void LandThrow(float hitTime);
 
@@ -62,14 +61,12 @@ private:
 	void DropShield();
 
 private:
-	static constexpr float kThrowRange = 24.0f;
 	State state_ = State::Attached;
 	Vector2 pullDirection_{};
 	float gripSide_ = 1.0f;
 	float pullTime_ = 0.0f;
 	Transform shieldPose_{{1.0f, 1.25f, 0.18f}, {}, {}};
-	Vector2 throwDirection_{};
-	float throwDistanceLeft_ = 0.0f;
+	Vector3 throwVelocity_{};
 	float droppedTime_ = 0.0f;
 	Segment throwStep_{};
 	AABB collision_{}; // 当たり判定

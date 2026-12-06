@@ -1,4 +1,5 @@
 #pragma once
+#include "GameObjects/Knockback.h"
 #include "AABB.h"
 #include "Behavior/EnemyBehavior.h"
 #include "DecalManager.h"
@@ -75,7 +76,7 @@ public:
 	void StartKnockBack(Vector3 dir);
 
 	// ノックバック中かどうかを取得
-	bool IsKnockBack() const { return std::abs(velocity_.x) > 0.1f || std::abs(velocity_.z) > 0.1f; }
+	bool IsKnockBack() const { return std::abs(velocity_.x) > Knockback::kStopSpeed || std::abs(velocity_.z) > Knockback::kStopSpeed; }
 
 	// 死亡させる処理
 	void Kill();
@@ -122,10 +123,10 @@ public:
 	void SetActive(bool isActive) { isActive_ = isActive; }
 
 	// ノックバックパワーのGetter
-	float GetKnockBackPower() const { return knockBackPower_; }
+	float GetKnockBackPower() const { return Knockback::kPower; }
 
 	// ノックバック摩擦のGetter
-	float GetKnockBackFriction() const { return knockBackFriction_; }
+	float GetKnockBackFriction() const { return Knockback::kFriction; }
 
 	// ダウン状態にする
 	void StartDown(float duration = 3.0f);
@@ -177,14 +178,8 @@ private:
 	bool enableMove_ = true;
 	bool isDead_ = false;
 
-	// ノックバックの強さ
-	float knockBackPower_ = 100.0f;
-
 	// 速度ベクトル
 	Vector3 velocity_ = {0.0f, 0.0f, 0.0f};
-
-	// 摩擦
-	float knockBackFriction_ = 7.0f;
 
 	std::unique_ptr<ObjectRender> render_;               // 描画用インスタンス
 	bool appearanceDirty_ = false;

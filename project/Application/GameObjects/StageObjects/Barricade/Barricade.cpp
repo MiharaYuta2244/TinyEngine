@@ -1,4 +1,5 @@
 #include "Barricade.h"
+#include "GameObjects/Knockback.h"
 #include "MathOperator.h"
 #include "MathUtility.h"
 #include "ModelManager.h"
@@ -12,7 +13,6 @@ constexpr int kPullStages = 3;
 constexpr float kPullTravel = 0.5f;
 constexpr float kGripHeight = 1.44f;
 constexpr float kGripDepth = 2.0f;
-constexpr float kThrowSpeed = 30.0f;
 constexpr float kDroppedLifetime = 2.0f;
 constexpr float kDroppedBlinkDuration = 1.0f;
 constexpr float kDroppedBlinkPeriod = 0.25f;
@@ -53,10 +53,8 @@ void Barricade::Update(float deltaTime) {
 		UpdateCollision();
 		render_->Update(IsPulling() ? GetPullPose() : transform_);
 	} else if (IsThrown()) {
-		const float step = std::min(kThrowSpeed * deltaTime, throwDistanceLeft_);
-		throwStep_ = {shieldPose_.translate, {throwDirection_.x * step, 0.0f, throwDirection_.y * step}};
+		throwStep_ = {shieldPose_.translate, Knockback::Advance(throwVelocity_, Knockback::kFriction, deltaTime)};
 		shieldPose_.translate = throwStep_.origin + throwStep_.diff;
-		throwDistanceLeft_ -= step;
 		render_->Update(shieldPose_);
 	} else if (state_ == State::Dropped) {
 		droppedTime_ += deltaTime;
@@ -160,8 +158,9 @@ void Barricade::Throw(const Vector3& playerPos, const Vector2& forward, float ya
 	// 手元からの経路も判定し、至近距離の敵や壁を飛び越えないようにする
 	shieldPose_.translate = {playerPos.x, playerPos.y + 1.0f, playerPos.z};
 	shieldPose_.rotate = {0.0f, yaw, 0.0f};
-	throwDirection_ = forward;
-	throwDistanceLeft_ = kThrowRange;
+	const Vector3 direction{forward.x, 0.0f, forward.y};
+	throwVelocity_ = (forward.x != 0.0f || forward.y != 0.0f) ? MathUtility::Normalize(direction) * Knockback::kPower : Vector3{};
+	throwStep_ = {shieldPose_.translate, {}};
 	state_ = State::Thrown;
 }
 

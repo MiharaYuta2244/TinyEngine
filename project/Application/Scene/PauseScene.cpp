@@ -5,13 +5,13 @@
 
 using namespace TinyEngine;
 
-void PauseScene::Initialize(const SceneContext& ctx) {
-	ctx_ = ctx;
-	optionsOpen_ = false;
-
+void PauseScene::PrepareMenu(EngineContext* engineContext, PostEffectSettings* effects) {
+	const auto japanese = Font::MakeJapaneseCharSet(true);
+	decideEffect_.Initialize(engineContext);
+	menuFont_.Initialize(engineContext, L"Dela Gothic One", 30, japanese);
 	// メニューの生成&初期化
 	menuList_ = std::make_unique<MenuList>();
-	menuList_->Initialize(ctx.engineContext, L"Dela Gothic One", 30, true);
+	menuList_->Initialize(engineContext, menuFont_, decideEffect_);
 
 	// メニュー項目の追加
 	menuList_->AddItem(L"再開", [this]() { ctx_.sceneTransition->PopScene(); });
@@ -19,30 +19,40 @@ void PauseScene::Initialize(const SceneContext& ctx) {
 	menuList_->AddItem(L"タイトルへ戻る", [this]() { ctx_.sceneTransition->ChangeScene("Title", FadeStyle::Logo); });
 	menuList_->BindLayout("pause");
 	optionMenu_ = std::make_unique<OptionMenu>();
-	optionMenu_->Initialize(ctx.engineContext, &ctx_.sceneManager->GetCommonData()->postEffectSettings,
+	optionMenu_->Initialize(engineContext, menuFont_, decideEffect_, effects,
 	    [this]() { optionsOpen_ = false; menuList_->ResetState(); });
 
 	// 背景スプライト生成&初期化
 	bgSprite_ = std::make_unique<Sprite>();
-	bgSprite_->Initialize(ctx.engineContext, "white.png");
+	bgSprite_->Initialize(engineContext, "white.png");
 	bgSprite_->SetColor({0, 0, 0, 0.8f});
 	bgSprite_->SetSize({1280.0f, 720.0f});
 
 	// フォント生成&初期化
 	font_ = std::make_unique<Font>();
-	font_->Initialize(ctx.engineContext, L"Dela Gothic One", 20, Font::MakeJapaneseCharSet(true));
+	font_->Initialize(engineContext, L"Dela Gothic One", 20, japanese);
 
 	// テキスト生成&初期化
 	textSprite_ = std::make_unique<TextSprite>();
-	textSprite_->Initialize(ctx.engineContext, font_.get(), L"ポーズ");
+	textSprite_->Initialize(engineContext, font_.get(), L"ポーズ");
 	textSprite_->SetPosition({518.0f, 50.0f});
 	textSprite_->SetColor({0.5f, 0.5f, 0.0f, 1.0f});
 }
 
+void PauseScene::Initialize(const SceneContext& ctx) {
+	ctx_ = ctx;
+	optionsOpen_ = false;
+	menuList_->ResetState(true);
+	optionMenu_->ResetState();
+	decideEffect_.Reset();
+}
+
 void PauseScene::Update() {
+	const float deltaTime = ctx_.timeManager->GetDeltaTime();
+	bgSprite_->Update();
 	if (optionsOpen_) {
-		optionMenu_->Update(ctx_.keyboard, ctx_.gamePad, ctx_.timeManager->GetDeltaTime());
-		bgSprite_->Update();
+		optionMenu_->Update(ctx_.keyboard, ctx_.gamePad, deltaTime);
+		decideEffect_.Update(deltaTime);
 		return;
 	}
 
@@ -57,14 +67,9 @@ void PauseScene::Update() {
 		return;
 	}
 
-	// 背景更新
-	bgSprite_->Update();
-
 	// メニューの更新
-	menuList_->Update(ctx_.keyboard, ctx_.gamePad, ctx_.timeManager->GetDeltaTime());
-
-	// ポーズテキストの更新
-	textSprite_->Update();
+	menuList_->Update(ctx_.keyboard, ctx_.gamePad, deltaTime);
+	decideEffect_.Update(deltaTime);
 }
 
 void PauseScene::PrepareDraw() {
