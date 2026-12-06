@@ -1,11 +1,11 @@
 #include "Button.h"
+#include "UI/TitlePalette.h"
+#include <algorithm>
+#include <cmath>
+#include <numbers>
 
 namespace {
-const Vector4 kNormalColor = {1.0f, 1.0f, 1.0f, 1.0f};
-const Vector4 kSelectedColor = {1.0f, 1.0f, 0.0f, 1.0f};
-const Vector4 kDisabledColor = {0.4f, 0.4f, 0.4f, 0.6f};
-constexpr float kNormalScale = 1.0f;
-constexpr float kSelectedScale = 1.2f;
+constexpr float kSelectionDuration = 0.24f;
 } // namespace
 
 void Button::Initialize(EngineContext* ctx, TinyEngine::Font* font, const std::wstring& label, const Vector2& center, std::function<void()> onDecide) {
@@ -18,16 +18,22 @@ void Button::Initialize(EngineContext* ctx, TinyEngine::Font* font, const std::w
 	text_->SetPosition(center);
 }
 
-void Button::Update(bool isSelected) {
+void Button::PlaySelectionFeedback() { selectionTimeLeft_ = kSelectionDuration; }
+
+void Button::Update(bool isSelected, float deltaTime) {
+	selectionTimeLeft_ = isSelected ? std::max(0.0f, selectionTimeLeft_ - deltaTime) : 0.0f;
+	const float phase = std::numbers::pi_v<float> * selectionTimeLeft_ / kSelectionDuration;
+	const float wave = std::sin(phase);
+	const float pulse = wave * wave;
+
 	if (!isEnabled_) {
-		text_->SetColor(kDisabledColor);
-		text_->SetScale(kNormalScale);
+		text_->SetColor(TitlePalette::MutedText);
 	} else {
-		text_->SetColor(isSelected ? kSelectedColor : kNormalColor);
-		text_->SetScale(isSelected ? kSelectedScale : kNormalScale);
+		text_->SetColor(isSelected ? TitlePalette::Gold : TitlePalette::Text);
 	}
 
-	// テキスト更新
+	text_->SetPosition({position_.x, position_.y - 5.0f * pulse});
+	text_->SetScale(1.0f + 0.09f * pulse);
 	text_->Update();
 }
 

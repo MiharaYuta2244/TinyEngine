@@ -14,7 +14,8 @@ public:
 	void Initialize(EngineContext* ctx, TinyEngine::Font* font, const std::wstring& label, const Vector2& center, std::function<void()> onDecide);
 
 	// 更新処理
-	void Update(bool isSelected);
+	void Update(bool isSelected, float deltaTime);
+	void PlaySelectionFeedback();
 
 	// 描画処理
 	void Draw();
@@ -55,6 +56,7 @@ private:
 
 	// 座標
 	Vector2 position_ = {0.0f, 0.0f};
+	float selectionTimeLeft_ = 0.0f;
 
 	// 押せるかどうか
 	bool isEnabled_ = true;

@@ -3,6 +3,7 @@
 #include "GameObjects/PlaytestConfig.h"
 #include "MathUtility.h"
 #include "SceneManager.h"
+#include "UI/TitlePalette.h"
 #include "WinApp.h"
 #include <algorithm>
 #include <cmath>
@@ -13,14 +14,11 @@ using namespace TinyEngine;
 namespace {
 using Page = OptionMenu::Page;
 constexpr Vector3 kTitleCameraPosition{0.0f, 0.0f, -20.5f};
-constexpr Vector4 kTitleClearColor{0.008f, 0.012f, 0.022f, 1.0f};
-constexpr Vector4 kEffectsPanelColor{0.035f, 0.050f, 0.092f, 1.0f};
-
 constexpr std::array<Vector4, 3> kMainColors = {
     {
-     {0.15f, 0.37f, 0.70f, 1.0f},
-     {0.11f, 0.51f, 0.50f, 1.0f},
-     {0.34f, 0.23f, 0.65f, 1.0f},
+     TitlePalette::Blue,
+     TitlePalette::Teal,
+     TitlePalette::Violet,
      }
 };
 
@@ -100,7 +98,7 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 	if (!sceneTarget_) {
 		auto* engine = ctx_.engineContext;
 		sceneTarget_ = std::make_unique<RenderTexture>();
-		sceneTarget_->Initialize(engine->object3dCommon->GetDxCommon(), engine->srvManager, WinApp::kClientWidth, WinApp::kClientHeight, kTitleClearColor);
+		sceneTarget_->Initialize(engine->object3dCommon->GetDxCommon(), engine->srvManager, WinApp::kClientWidth, WinApp::kClientHeight, TitlePalette::Background);
 	}
 
 	decideEffect_.Initialize(ctx.engineContext);
@@ -457,7 +455,7 @@ void TitleScene::UpdateBackdrop(float deltaTime, bool interacted) {
 		const auto& stationTint = kOptionColors[static_cast<std::size_t>(active ? page : kStationPages[i])];
 		const float brightness = active ? 0.15f + backdropPulse_ * 0.04f : 0.09f;
 		const Vector4 litColor{0.026f + stationTint.x * brightness, 0.038f + stationTint.y * brightness, 0.060f + stationTint.z * brightness, 1.0f};
-		block.SetColor(kStationPages[i] == Page::Effects ? kEffectsPanelColor : litColor);
+		block.SetColor(kStationPages[i] == Page::Effects ? TitlePalette::Panel : litColor);
 		block.Update();
 	}
 

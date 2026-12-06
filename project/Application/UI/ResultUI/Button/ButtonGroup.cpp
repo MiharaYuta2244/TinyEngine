@@ -16,7 +16,7 @@ void ButtonGroup::Add(EngineContext* ctx, TinyEngine::Font* font, const std::wst
 	buttons_.back().Initialize(ctx, font, label, center, std::move(onDecide));
 }
 
-void ButtonGroup::Update(DirectInput* input, GamePad* gamePad) {
+void ButtonGroup::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 	if (buttons_.empty()) {
 		return;
 	}
@@ -38,6 +38,7 @@ void ButtonGroup::Update(DirectInput* input, GamePad* gamePad) {
 
 			if (next != selectedIndex_) {
 				selectedIndex_ = next;
+				buttons_[selectedIndex_].PlaySelectionFeedback();
 
 				TinyEngine::AudioManager::Get().PlaySE(GameAudio::SE::Select, 0.5f);
 			}
@@ -57,7 +58,7 @@ void ButtonGroup::Update(DirectInput* input, GamePad* gamePad) {
 	}
 
 	for (int i = 0; i < static_cast<int>(buttons_.size()); ++i) {
-		buttons_[i].Update(i == selectedIndex_);
+		buttons_[i].Update(i == selectedIndex_, deltaTime);
 	}
 }
 

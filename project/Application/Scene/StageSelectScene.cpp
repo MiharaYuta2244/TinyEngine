@@ -1,6 +1,7 @@
 #include "StageSelectScene.h"
 #include "Game/GameAudio.h"
 #include "SceneManager.h"
+#include "UI/TitlePalette.h"
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -95,7 +96,7 @@ void StageSelectScene::Initialize(const SceneContext& ctx) {
 	background_ = std::make_unique<Sprite>();
 	background_->Initialize(ctx_.engineContext, "white.png");
 	background_->SetSize({1280.0f, 720.0f});
-	background_->SetColor({0.1f, 0.1f, 0.2f, 1.0f});
+	background_->SetColor(TitlePalette::Background);
 	background_->SetZDepth(100.0f); // 3Dの奥に回す
 
 	// ステージのスクショ生成&初期化

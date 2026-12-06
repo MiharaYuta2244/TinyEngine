@@ -23,26 +23,24 @@ public:
 	void Draw();
 
 private:
-	// スプライト生成ヘルパー関数
-	std::unique_ptr<TinyEngine::Sprite> CreateDigitSprite(EngineContext* ctx, const std::string& textureName, const Vector2& pos);
-	std::unique_ptr<TinyEngine::Sprite> CreateSymbolSprite(EngineContext* ctx, const std::string& textureName, const Vector2& pos);
-
-private:
 	// フォント
 	std::unique_ptr<TinyEngine::Font> font_;
 
 	// 表示テキスト
+	TinyEngine::Sprite scoreDivider_;
+	TinyEngine::TextSprite timeLabel_;
+	TinyEngine::TextSprite killCountLabel_;
 	std::unique_ptr<TinyEngine::TextSprite> timeText_;      // クリアタイマー
 	std::unique_ptr<TinyEngine::TextSprite> killCountText_; // キル数
 
 	// フォント設定
 	const std::wstring kFontFamily = L"Dela Gothic One";
-	const int kFontPixelHeight = 80;
-	const std::wstring kCharSet = L"0123456789:-体";
+	const int kFontPixelHeight = 68;
+	const std::wstring kCharSet = L"0123456789:-体クリアタイム撃破数";
 
 	// 表示位置(テキストの左上基準)
-	const Vector2 kTimeBasePos = {490.0f, 300.0f};
-	const Vector2 kKillCountBasePos = {490.0f, 400.0f};
+	const Vector2 kTimeBasePos = {680.0f, 194.0f};
+	const Vector2 kKillCountBasePos = {680.0f, 380.0f};
 
 	// ワイプアニメーション用
 	std::unique_ptr<SpriteScaleWipeAnimator> timerWipe_;

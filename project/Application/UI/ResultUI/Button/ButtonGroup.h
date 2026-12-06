@@ -18,7 +18,7 @@ public:
 	void Add(EngineContext* ctx, TinyEngine::Font* font, const std::wstring& label, const Vector2& center, std::function<void()> onDecide);
 
 	// 更新処理
-	void Update(DirectInput* input, GamePad* gamePad);
+	void Update(DirectInput* input, GamePad* gamePad, float deltaTime);
 
 	// 描画処理
 	void Draw();

@@ -1,4 +1,6 @@
 #include "ResultScoreDisplay.h"
+#include "UI/PanelSprite.h"
+#include "UI/TitlePalette.h"
 #include <algorithm>
 #include <iomanip>
 #include <sstream>
@@ -12,6 +14,20 @@ void ResultScoreDisplay::Initialize(EngineContext* ctx, bool isClear, float clea
 	// フォント生成
 	font_ = std::make_unique<Font>();
 	font_->Initialize(ctx, kFontFamily, kFontPixelHeight, kCharSet);
+
+	InitializePanelSprite(scoreDivider_, ctx, {680.0f, 312.0f}, {488.0f, 2.0f}, TitlePalette::Border);
+
+	timeLabel_.Initialize(ctx, font_.get(), L"クリアタイム");
+	timeLabel_.SetPosition({680.0f, 154.0f});
+	timeLabel_.SetScale(0.34f);
+	timeLabel_.SetColor(TitlePalette::MutedText);
+	timeLabel_.Update();
+
+	killCountLabel_.Initialize(ctx, font_.get(), L"撃破数");
+	killCountLabel_.SetPosition({680.0f, 340.0f});
+	killCountLabel_.SetScale(0.34f);
+	killCountLabel_.SetColor(TitlePalette::MutedText);
+	killCountLabel_.Update();
 
 	// 表示文字列の作成
 	std::wstring timeStr;
@@ -39,14 +55,16 @@ void ResultScoreDisplay::Initialize(EngineContext* ctx, bool isClear, float clea
 	timeText_ = std::make_unique<TextSprite>();
 	timeText_->Initialize(ctx, font_.get(), timeStr);
 	timeText_->SetPosition(kTimeBasePos);
+	timeText_->SetColor(TitlePalette::Text);
 
 	// キル数表示
 	killCountText_ = std::make_unique<TextSprite>();
 	killCountText_->Initialize(ctx, font_.get(), killStr);
 	killCountText_->SetPosition(kKillCountBasePos);
+	killCountText_->SetColor(TitlePalette::Text);
 
 	// ワイプアニメーションの初期化
-	Vector2 wipeSize = {350.0f, 100.0f};
+	const Vector2 wipeSize = {std::max(timeText_->GetTextSize().x, killCountText_->GetTextSize().x) + 8.0f, std::max(timeText_->GetTextSize().y, killCountText_->GetTextSize().y)};
 
 	timerWipe_ = std::make_unique<SpriteScaleWipeAnimator>();
 	timerWipe_->Initialize(ctx, kTimeBasePos, wipeSize);
@@ -82,6 +100,10 @@ void ResultScoreDisplay::Update(float deltaTime) {
 }
 
 void ResultScoreDisplay::Draw() {
+	scoreDivider_.Draw();
+	timeLabel_.Draw();
+	killCountLabel_.Draw();
+
 	// クリアタイム描画
 	if (timerWipe_->GetBeforeAnimationFinished()) {
 		timeText_->Draw();

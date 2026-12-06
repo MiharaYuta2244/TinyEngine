@@ -1,4 +1,6 @@
 #include "SpriteScaleWipeAnimator.h"
+#include "UI/PanelSprite.h"
+#include "UI/TitlePalette.h"
 
 using namespace TinyEngine;
 
@@ -8,10 +10,7 @@ void SpriteScaleWipeAnimator::Initialize(EngineContext* ctx, Vector2 basePos, Ve
 
 	// アニメーション用単色スプライト生成&初期化
 	sprite_ = std::make_unique<Sprite>();
-	sprite_->Initialize(ctx, "white.png");
-	sprite_->SetAnchorPoint({0.0f, 0.0f});
-	sprite_->SetPosition(basePos_);
-	sprite_->SetSize(spriteSize_);
+	InitializePanelSprite(*sprite_, ctx, basePos_, {0.0f, baseSize_.y}, TitlePalette::Blue);
 }
 
 void SpriteScaleWipeAnimator::Update(float deltaTime) {
@@ -29,11 +28,12 @@ void SpriteScaleWipeAnimator::Update(float deltaTime) {
 	// == アニメーションの継続フラグ ==
 	bool wasPlayingBefore = scaleBeforeAnim_.anim.GetIsActive();
 	bool playingBefore = scaleBeforeAnim_.anim.Update(deltaTime, scaleBeforeAnim_.temp);
-	bool playingAfter = scaleAfterAnim_.anim.Update(deltaTime, scaleAfterAnim_.temp);
+	scaleAfterAnim_.anim.Update(deltaTime, scaleAfterAnim_.temp);
 
 	// 行きのアニメーションが終わったら戻りのアニメーションを開始
 	if (wasPlayingBefore && !playingBefore) {
 		scaleAfterAnim_.anim.Start(baseSize_.x, 0.0f, 0.2f, EaseType::EASEOUTCUBIC);
+		scaleAfterAnim_.temp = baseSize_.x;
 		isBeforeAnimFinished_ = true;
 	}
 
@@ -41,7 +41,7 @@ void SpriteScaleWipeAnimator::Update(float deltaTime) {
 	if (playingBefore) {
 		spriteSize_.x = scaleBeforeAnim_.temp;
 		spritePos_.x = basePos_.x;
-	} else if (playingAfter) {
+	} else if (isBeforeAnimFinished_) {
 		spriteSize_.x = scaleAfterAnim_.temp;
 		float rightFixed = basePos_.x + baseSize_.x;
 		spritePos_.x = rightFixed - spriteSize_.x;

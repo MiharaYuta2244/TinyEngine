@@ -8,7 +8,6 @@ using namespace TinyEngine;
 
 namespace {
 constexpr float kW = 1280.0f, kH = 720.0f;
-const Vector4 kCoverColor = {0.16f, 0.16f, 0.16f, 1.0f}; // 暗転の背景色
 constexpr float kLineHeight = 140.0f;                     // 横ラインの太さ
 constexpr float kBarWidth = 140.0f;                       // 縦バーの太さ
 constexpr float kBarHeight = 1000.0f;
@@ -186,10 +185,10 @@ void FadeManager::InitializeLogoStyle(EngineContext* ctx) {
 		s->SetSize({0.0f, 0.0f});
 	};
 
-	makeRect(coverL_, kCoverColor, {0.0f, 0.0f});
-	makeRect(coverR_, kCoverColor, {0.0f, 0.0f});
-	makeRect(line_, ColorPalette::DarkYellow(), {0.0f, 0.0f});
-	makeRect(bar_, ColorPalette::DarkYellow(), {0.5f, 0.5f});
+	makeRect(coverL_, TitlePalette::Background, {0.0f, 0.0f});
+	makeRect(coverR_, TitlePalette::Background, {0.0f, 0.0f});
+	makeRect(line_, TitlePalette::Blue, {0.0f, 0.0f});
+	makeRect(bar_, TitlePalette::Violet, {0.5f, 0.5f});
 	bar_->SetRotation(kBarAngle);
 
 	// シーン遷移時のロゴ生成&初期化
@@ -202,12 +201,12 @@ void FadeManager::InitializeLogoStyle(EngineContext* ctx) {
 void FadeManager::UpdateLogoOut(float t) {
 	logoActive_ = true;
 
-	// 左右からグレーのパネルが閉じる
+	// 左右からパネルが閉じる
 	float half = kW * 0.5f * EaseOut(Phase(t, 0.0f, 0.2f));
 	SetRect(coverL_.get(), 0.0f, 0.0f, half, kH);
 	SetRect(coverR_.get(), kW - half, 0.0f, half, kH);
 
-	// 白い横ラインが左→右へ伸び、後半で右端へ縮む
+	// 横ラインが左→右へ伸び、後半で右端へ縮む
 	float lineLeft = kW * EaseOut(Phase(t, 0.5f, 0.7f));
 	float lineRight = kW * EaseOut(Phase(t, 0.2f, 0.45f));
 	float lineW = std::max(lineRight - lineLeft, 0.0f);
@@ -253,7 +252,7 @@ void FadeManager::ApplyLogoCrop(float visibleLeft, float alpha) {
 	logo_->SetSize({vw, dispH});
 	logo_->SetTextureLeftTop({(vl - left) / logoScale_, 0.0f});
 	logo_->SetTextureSize({vw / logoScale_, logoTexSize_.y});
-	Vector4 color = ColorPalette::Yellow();
+	const auto& color = TitlePalette::Gold;
 	logo_->SetColor({color.x, color.y, color.z, alpha});
 }
 

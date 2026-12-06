@@ -1,5 +1,5 @@
 #pragma once
-#include "ColorPalette.h"
+#include "UI/TitlePalette.h"
 #include "EngineContext.h"
 #include "FadeStyle.h"
 #include "IFadeState.h"
@@ -108,9 +108,9 @@ private:
 	// 各レイヤーのRGBAカラー初期値
 	std::array<Vector4, kLayerCount> layerColors_ = {
 	    {
-         ColorPalette::NeonPurple(), // 奥
-	        ColorPalette::NeonBlue(),   // 中
-	        ColorPalette::Black(),      // 手前
+         TitlePalette::Violet,     // 奥
+	        TitlePalette::Blue,       // 中
+	        TitlePalette::Background, // 手前
 	    }
     };
 
