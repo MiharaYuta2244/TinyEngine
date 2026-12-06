@@ -6,6 +6,7 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
+#include <string_view>
 #ifdef USE_IMGUI
 #include "imgui.h"
 #endif
@@ -14,7 +15,7 @@ namespace {
 using Json = nlohmann::json;
 
 #ifdef USE_IMGUI
-const char* DisplayName(const std::string& key) {
+const char* DisplayName(std::string_view key) {
 	if (key == "title") {
 		return "タイトル";
 	}
@@ -55,7 +56,14 @@ const char* DisplayName(const std::string& key) {
 		return "アクセシビリティ：カラー設定";
 	}
 
-	return key.c_str();
+	return "メニュー";
+}
+
+std::string LayoutDisplayName(std::string_view key) {
+	if (key.starts_with("title.option.")) {
+		return std::string("タイトル / ") + DisplayName(key.substr(6));
+	}
+	return DisplayName(key);
 }
 #endif
 
@@ -125,8 +133,11 @@ MenuLayoutParameters Decode(const Json& data, MenuLayoutParameters value) {
 	value.position = ReadVector(data, "position", value.position, -3000.0f, 3000.0f);
 	value.rowSpacing = ReadNumber(data, "rowSpacing", value.rowSpacing, 10.0f, 200.0f);
 	value.textScale = ReadNumber(data, "textScale", value.textScale, 0.2f, 3.0f);
-	if (data.contains("visibleCount"))
+
+	if (data.contains("visibleCount")) {
 		value.visibleCount = std::clamp(data.at("visibleCount").get<int>(), 1, 20);
+	}
+
 	value.selectorSize = ReadVector(data, "selectorSize", value.selectorSize, 1.0f, 3000.0f);
 	value.selectorOffset = ReadVector(data, "selectorOffset", value.selectorOffset, -3000.0f, 3000.0f);
 	value.controlOffsetX = ReadNumber(data, "controlOffsetX", value.controlOffsetX, -2000.0f, 2000.0f);
@@ -142,12 +153,17 @@ MenuLayoutParameters Decode(const Json& data, MenuLayoutParameters value) {
 
 	if (data.contains("items")) {
 		const auto& items = data.at("items");
-		if (!items.is_array() || items.size() > 100)
+		if (!items.is_array() || items.size() > 100) {
 			throw std::runtime_error("項目の形式が不正です");
+		}
+
 		value.items.clear();
+
 		for (const auto& item : items) {
-			if (!item.is_object())
+			if (!item.is_object()) {
 				throw std::runtime_error("項目の形式が不正です");
+			}
+
 			value.items.push_back({ReadVector(item, "offset", {}, -3000.0f, 3000.0f), ReadNumber(item, "textScale", 1.0f, 0.2f, 3.0f)});
 		}
 	}
@@ -281,10 +297,10 @@ std::string MenuLayoutStore::DrawImGui() {
 #ifdef USE_IMGUI
 	if (ImGui::Begin("メニューレイアウト")) {
 		ImGui::TextUnformatted(FilePath());
-		if (ImGui::BeginCombo("編集する画面", DisplayName(selectedKey_))) {
+		if (ImGui::BeginCombo("編集する画面", LayoutDisplayName(selectedKey_).c_str())) {
 			for (const auto& [key, value] : layouts_) {
 				(void)value;
-				if (ImGui::Selectable(DisplayName(key), key == selectedKey_))
+				if (ImGui::Selectable(LayoutDisplayName(key).c_str(), key == selectedKey_))
 					selectedKey_ = key;
 			}
 			ImGui::EndCombo();

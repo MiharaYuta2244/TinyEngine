@@ -119,18 +119,19 @@ void MenuList::CreateRowVisuals(MenuItem& item) {
 }
 
 void MenuList::DrawRowBackground(MenuItem& item, int index) {
-	// 操作部品の有無にかかわらず、同じ幅・行間・選択線で統一する。
+	// 操作部品の有無にかかわらず、同じ幅・行間・選択線で統一する
 	const auto row = GetRowPosition(index);
 	const auto colors = layout_ ? layout_->colors : MenuPalette{};
+	const bool selected = index == currentIndex_;
 	const float height = std::max(offsetY_ - 4.0f, 1.0f);
 	const Vector2 center = {row.x - 20.0f + selectorBgSize_.x * 0.5f, row.y + offsetY_ * 0.5f};
 	item.panel->SetPosition(center);
 	item.panel->SetSize({selectorBgSize_.x, height});
-	item.panel->SetColor(index == currentIndex_ ? colors.selectedRowBackground : colors.rowBackground);
+	item.panel->SetColor(selected ? colors.selectedRowBackground : colors.rowBackground);
 	item.panel->Update();
 	item.panel->Draw();
 
-	if (index == currentIndex_) {
+	if (selected) {
 		item.edge->SetPosition({center.x, center.y - height * 0.5f + 1.0f});
 		item.edge->SetSize({selectorBgSize_.x, 2.0f});
 		item.edge->SetColor(colors.accent);
@@ -171,7 +172,7 @@ void MenuList::DrawControl(MenuItem& item, int index) {
 		item.offText->Update();
 		item.offText->Draw();
 	} else {
-		// 設定された枠色を残し、内側を音量に比例して塗りつぶす。
+		// 設定された枠色を残し、内側を音量に比例して塗りつぶす
 		const float value = std::clamp(item.sliderValue(), 0.0f, 1.0f);
 		const float border = std::min(3.0f, height * 0.2f);
 		const float innerWidth = width - border * 2.0f;
@@ -182,14 +183,14 @@ void MenuList::DrawControl(MenuItem& item, int index) {
 		item.valueText->SetText(std::to_wstring(static_cast<int>(std::round(value * static_cast<float>(item.sliderSteps)))));
 		item.valueText->SetAnchorPoint({0.0f, 0.5f});
 		item.valueText->SetPosition({x + width + 8.0f, y});
-		item.valueText->SetColor(colors.controlText);
+		item.valueText->SetColor(titleStyle_ ? colors.text : colors.controlText);
 	}
 
 	item.valueText->SetScale(scale);
 	item.valueText->Update();
 	item.valueText->Draw();
 }
-void MenuList::BindLayout(const std::string& key) {
+void MenuList::BindLayout(const std::string& key, const MenuLayoutParameters* customDefaults) {
 	layoutKey_ = key;
 	MenuLayoutParameters defaults;
 	defaults.rowPanels = key != "title";
@@ -220,6 +221,12 @@ void MenuList::BindLayout(const std::string& key) {
 	}
 
 	defaults.items.resize(items_.size());
+
+	if (customDefaults) {
+		defaults = *customDefaults;
+		defaults.items.resize(items_.size());
+	}
+
 	layout_ = &MenuLayoutStore::Get().Register(key, defaults);
 	ApplyLayout();
 }
@@ -277,11 +284,11 @@ int MenuList::FindHoveredRow(const Vector2& mouse) const {
 	return -1;
 }
 
-void MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
+bool MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime, const Vector2* projectedPointer) {
 	ApplyLayout();
 	int index = static_cast<int>(items_.size());
 	if (index == 0)
-		return;
+		return false;
 
 	const int indexBeforeInput = currentIndex_;
 	const bool keyboard = ctx_->menuKeyboardAvailable;
@@ -331,11 +338,13 @@ void MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 		draggingSlider_ = -1;
 	}
 
-	const auto mouse = ctx_->menuPointerPosition;
-	const bool pointerMoved = !pointerWasAvailable_ || mouse.x != previousPointerPosition_.x || mouse.y != previousPointerPosition_.y;
+	const auto screenPointer = ctx_->menuPointerPosition;
+	const auto mouse = projectedPointer ? *projectedPointer : screenPointer;
+	const bool pointerMoved = !pointerWasAvailable_ || screenPointer.x != previousPointerPosition_.x || screenPointer.y != previousPointerPosition_.y;
 	pointerWasAvailable_ = ctx_->menuPointerAvailable;
-	previousPointerPosition_ = mouse;
+	previousPointerPosition_ = screenPointer;
 	bool confirmedControl = false;
+	bool changedControl = false;
 
 	if (!isDecided_ && pointerWasAvailable_) {
 		const bool clicked = input->MouseButtonTriggered(0);
@@ -375,7 +384,9 @@ void MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 			const float start = GetRowPosition(draggingSlider_).x + checkIconOffsetX_;
 			const float value = std::clamp((mouse.x - start) / std::max(controlSize_.x, controlSize_.y), 0.0f, 1.0f);
 			const float steps = static_cast<float>(item.sliderSteps);
+			const float before = item.sliderValue();
 			item.setSliderValue(std::round(value * steps) / steps);
+			changedControl = before != item.sliderValue();
 		}
 	}
 
@@ -394,14 +405,18 @@ void MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 
 		// 音量が0や100に達した後は、選択音を鳴らし続けない
 		if (before != after) {
+			changedControl = true;
 			TinyEngine::AudioManager::Get().PlaySE(GameAudio::SE::Select, 0.5f);
 		}
 	}
 
 	// 決定処理
-	if ((decide || confirmedControl) && !isDecided_) {
+	const bool confirmed = (decide || confirmedControl) && !isDecided_;
+	if (confirmed) {
 		auto& item = items_[currentIndex_];
-		decideEffect_->StartAnimation(GetRowPosition(currentIndex_));
+		if (!titleStyle_) {
+			decideEffect_->StartAnimation(GetRowPosition(currentIndex_));
+		}
 		TinyEngine::AudioManager::Get().PlaySE(GameAudio::SE::Decide, 0.5f);
 		if (decide) {
 			isDecided_ = !item.toggleValue && !item.keepActive;
@@ -429,17 +444,18 @@ void MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 	UpdateScrollBar();
 
 	// 背景スプライトの座標を選択中アイテムに合わせる
-	if (currentIndex_ != indexBeforeInput) {
+	if (currentIndex_ != indexBeforeInput || (titleStyle_ && (confirmed || changedControl))) {
 		selectorBgAnimationTime_ = 0.0f;
 	}
 	selectorBgAnimationTime_ = std::min(selectorBgAnimationTime_ + deltaTime, kSelectorBgAnimationDuration);
+	return currentIndex_ != indexBeforeInput || confirmed || changedControl;
 }
 
 void MenuList::Draw() {
 	ApplyLayout();
 
 	// 背景
-	if (!items_.empty() && (!layout_ || !layout_->rowPanels)) {
+	if (!titleStyle_ && !items_.empty() && (!layout_ || !layout_->rowPanels)) {
 		const float progress = selectorBgAnimationTime_ / kSelectorBgAnimationDuration;
 		const float heightScale = 1.0f - (1.0f - kSelectorBgMinHeightScale) * std::sin(progress * std::numbers::pi_v<float>);
 		const auto rowPosition = GetRowPosition(currentIndex_);
@@ -449,14 +465,14 @@ void MenuList::Draw() {
 		selectorBg_->Draw();
 	}
 
-	for (int i = 0; i < static_cast<int>(items_.size()); ++i) {
-		if (IsRowVisible(i) && HasRowPanel(items_[i])) {
-			DrawRowBackground(items_[i], i);
+	if (!titleStyle_) {
+		for (int i = 0; i < static_cast<int>(items_.size()); ++i) {
+			if (IsRowVisible(i) && HasRowPanel(items_[i])) {
+				DrawRowBackground(items_[i], i);
+			}
 		}
+		decideEffect_->Draw();
 	}
-
-	// 決定時エフェクト
-	decideEffect_->Draw();
 
 	for (int i = 0; i < items_.size(); i++) {
 		// 表示範囲外は描画しない
@@ -482,14 +498,16 @@ void MenuList::Draw() {
 			DrawControl(item, i);
 		}
 
-		text->SetColor(i == currentIndex_ ? selectColor_ : normalColor_);
+		const bool selected = i == currentIndex_;
+		text->SetColor(selected ? selectColor_ : normalColor_);
 
 		// 左上基準の座標にテキストサイズの半分を足す
 		Vector2 size = text->GetTextSize();
 		const auto position = GetRowPosition(i);
 		const float scale = textScale_ * (layout_ ? layout_->items[i].textScale : 1.0f);
 		text->SetScale(scale);
-		text->SetPosition({position.x + size.x * scale * 0.5f, position.y + (hasPanel ? offsetY_ * 0.5f : size.y * scale * 0.5f)});
+		const float inset = titleStyle_ && selected ? 8.0f + 9.0f * (1.0f - selectorBgAnimationTime_ / kSelectorBgAnimationDuration) : 0.0f;
+		text->SetPosition({position.x + size.x * scale * 0.5f + inset, position.y + (hasPanel ? offsetY_ * 0.5f : size.y * scale * 0.5f)});
 
 		// 揺れ
 		float angle = 0.0f;

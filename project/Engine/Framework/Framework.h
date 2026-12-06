@@ -52,7 +52,7 @@ public:
 
 	void SRVManagerPreDraw();
 
-	void BeginRender();
+	void BeginRender(RenderTexture* sceneTarget = nullptr);
 
 	void EndRender();
 
@@ -135,6 +135,7 @@ private:
 
 	// RenderTexture
 	std::unique_ptr<RenderTexture> renderTexture_;
+	RenderTexture* activeRenderTexture_ = nullptr;
 
 	// Gameパネル表示用
 	std::unique_ptr<RenderTexture> gameViewRenderTexture_;

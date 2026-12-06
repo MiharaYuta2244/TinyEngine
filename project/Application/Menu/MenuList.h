@@ -43,11 +43,12 @@ public:
 	void AddToggleItem(const std::wstring& label, bool* target);
 	void AddSliderItem(const std::wstring& label, std::function<float()> value, std::function<void(float)> changed, int steps = 100);
 
-	// JSONの識別名と紐付け、編集値を描画と入力判定の両方に反映する。
-	void BindLayout(const std::string& key);
+	// JSONの識別名と紐付け、編集値を描画と入力判定の両方に反映する
+	void BindLayout(const std::string& key, const MenuLayoutParameters* customDefaults = nullptr);
+	void SetTitleStyle() { titleStyle_ = true; }
 
 	// 更新処理
-	void Update(DirectInput* input, GamePad* gamePad, float deltaTime);
+	bool Update(DirectInput* input, GamePad* gamePad, float deltaTime, const Vector2* projectedPointer = nullptr);
 
 	// 描画処理
 	void Draw();
@@ -99,6 +100,7 @@ private:
 	int draggingSlider_ = -1;
 	Vector2 previousPointerPosition_{};
 	bool pointerWasAvailable_ = false;
+	bool titleStyle_ = false;
 
 	// フォント
 	TinyEngine::Font* font_ = nullptr;

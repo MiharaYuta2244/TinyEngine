@@ -43,7 +43,7 @@ void Sprite::Initialize(EngineContext* ctx, std::string textureFilePath) {
 	AdjustTextureSize();
 }
 
-void Sprite::Update() {
+void Sprite::Update(const Matrix4x4* worldViewProjection) {
 	left_ = 0.0f - anchorPoint_.x;
 	right_ = 1.0f - anchorPoint_.x;
 	top_ = 0.0f - anchorPoint_.y;
@@ -87,7 +87,7 @@ void Sprite::Update() {
 	Matrix4x4 viewMatrix = MathUtility::MakeIdentity4x4();
 	Matrix4x4 projectionMatrix = MathUtility::MakeOrthographicMatrix(0.0f, 0.0f, static_cast<float>(WinApp::kClientWidth), static_cast<float>(WinApp::kClientHeight), 0.0f, 100.0f);
 	Matrix4x4 worldViewProjectionMatrix = MathUtility::Multiply(worldMatrix_, MathUtility::Multiply(viewMatrix, projectionMatrix));
-	*transformationMatrixData_ = {worldViewProjectionMatrix};
+	*transformationMatrixData_ = {worldViewProjection ? *worldViewProjection : worldViewProjectionMatrix};
 
 	// uvTransform
 	Matrix4x4 uvTransformMatrix = MathUtility::MakeScaleMatrix(uvTransform_.scale);

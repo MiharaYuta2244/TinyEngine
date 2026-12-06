@@ -22,7 +22,7 @@ public:
 	void Initialize(EngineContext* ctx, std::string textureFilePath);
 
 	// 更新関数
-	void Update();
+	void Update(const Matrix4x4* worldViewProjection = nullptr);
 
 	// 描画関数
 	void Draw();

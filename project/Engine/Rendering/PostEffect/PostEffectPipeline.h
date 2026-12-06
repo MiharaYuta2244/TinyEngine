@@ -15,6 +15,7 @@ public:
 	void Inititlize(DirectXCommon* dxCommon, SrvManager* srvManager, TextureManager* textureManager, RenderTexture* sceneTarget);
 
 	void DrawBloom(const Vector4& color, const std::function<void()>& drawMask);
+	void SetSceneTarget(RenderTexture* sceneTarget) { sceneTarget_ = sceneTarget; }
 
 	void SetEffects(const std::vector<PostEffectType>& types);
 

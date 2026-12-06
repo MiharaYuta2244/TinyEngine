@@ -15,13 +15,14 @@ RenderTexture::~RenderTexture(){
 	Logger::Log("RenderTexture Destructor Called!\n", LogLevel::Error);
 }
 
-void RenderTexture::Initialize(DirectXCommon* dx, SrvManager* srv, uint32_t width, uint32_t height) {
+void RenderTexture::Initialize(DirectXCommon* dx, SrvManager* srv, uint32_t width, uint32_t height, Vector4 clearColor) {
 	dxCommon_ = dx;
 	srvManager_ = srv;
+	clearColor_ = clearColor;
 
 	auto device = dx->GetDevice();
 
-	resourceColor_ = dx->CreateRenderTextureResource(dx->GetDevice(), width, height, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, {0.2f, 0.2f, 0.2f, 1.0f});
+	resourceColor_ = dx->CreateRenderTextureResource(dx->GetDevice(), width, height, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, clearColor_);
 	resourceDepth_ = dx->CreateDepthStencilTextureResource(device, width, height);
 
 	// RTVのインデックスを確保し、それを使って作成・ハンドル取得を行う
@@ -72,7 +73,7 @@ void RenderTexture::BeginRender(DirectXCommon* dx) {
 	cmd->OMSetRenderTargets(1, &rtvHandle_, false, &dsvHandle_);
 
 	// Color Clear
-	float clearColor[4] = {0.2f, 0.2f, 0.2f, 1.0f};
+	const float clearColor[4] = {clearColor_.x, clearColor_.y, clearColor_.z, clearColor_.w};
 	cmd->ClearRenderTargetView(rtvHandle_, clearColor, 0, nullptr);
 
 	// Depth Clear

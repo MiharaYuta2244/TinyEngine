@@ -3,6 +3,10 @@
 #include "Menu/MenuList.h"
 #include "Menu/OptionMenu.h"
 #include "GameTimer.h"
+#include "Object3d.h"
+#include "RenderTexture.h"
+#include <array>
+#include <optional>
 
 class TitleScene : public BaseScene {
 public:
@@ -12,10 +16,23 @@ public:
 
 	void Draw() override;
 	void PrepareDraw() override;
+	RenderTexture* GetRenderTarget() override { return sceneTarget_.get(); }
 
 	void Finalize() override;
 
 private:
+	void UpdateBackdrop(float deltaTime, bool interacted);
+	bool ShowsWorldPanel() const;
+	std::optional<Vector2> ProjectMenuPointer();
+	void PrepareWorldPanel();
+	void DrawWorldPanels();
+
+	struct PanelSurface {
+		std::unique_ptr<RenderTexture> target;
+		TinyEngine::Sprite face;
+		OptionMenu::Page page = OptionMenu::Page::Count;
+	};
+
 	// メイン/オプションのメニュー状態
 	enum class TitleMenuState { Main, Option };
 	TitleMenuState menuState_ = TitleMenuState::Main;
@@ -25,22 +42,33 @@ private:
 	TinyEngine::Font titleMenuFont_, settingsMenuFont_;
 	std::unique_ptr<MenuList> menu_;
 	std::unique_ptr<OptionMenu> optionMenu_;
+	std::unique_ptr<OptionMenu> pauseOptionPreview_;
 	std::unique_ptr<MenuList> pausePreview_;
 	bool previewPause_ = false;
+	bool previewPauseOptions_ = false;
 	std::unique_ptr<TinyEngine::Font> previewFont_;
 	std::unique_ptr<TinyEngine::TextSprite> previewHeading_;
 
 	// タイトルロゴ
 	std::unique_ptr<TinyEngine::Sprite> titleLogo_;
-	Vector2 titleLogoPos_ = {70.0f, 100.0f};        // ロゴの座標
-	Vector4 logoColor_ = {1.0f, 0.7f, 0.1f, 1.0f}; // 色
 
 	// 背景
-	std::unique_ptr<TinyEngine::Sprite> background_;
-	Vector3 voronoiParams_ = {5.0f, 2.0f, 1.0f};         // ボロノイノイズのパラメータ
-	float voronoiTimer_ = 0.0f;                          // ボロノイノイズ用タイマー
-	Vector4 voronoiColor_ = {0.0f, 0.2f, 0.2f, 1.0f};    // ボロノイノイズの色
-	Vector4 backgroundColor_ = {0.0f, 0.0f, 0.0f, 1.0f}; // 背景色
+	Camera backdropCamera_;
+	std::unique_ptr<RenderTexture> sceneTarget_;
+	std::array<TinyEngine::Object3d, 12> backdropBlocks_;
+	std::array<TinyEngine::Object3d, 5> panelBlocks_;
+	std::array<TinyEngine::Object3d, 10> stationFragments_;
+	std::array<PanelSurface, 2> panelSurfaces_;
+	std::size_t activePanel_ = 0;
+	Vector4 backdropTint_{0.20f, 0.64f, 0.67f, 1.0f};
+	float backdropTime_ = 0.0f;
+	float backdropPulse_ = 0.0f;
+	float cameraTravel_ = 1.0f;
+	float focusRow_ = 0.0f;
+	Vector3 cameraDestination_{0.0f, 0.0f, -20.5f};
+	Vector3 cameraAnchor_ = cameraDestination_;
+	Vector3 cameraDeparture_ = cameraDestination_;
+	OptionMenu::Page backdropPage_ = OptionMenu::Page::Count;
 
 	// ポストエフェクトパラメータ
 	ScanlineParam scanlineParam_;                 // 走査線

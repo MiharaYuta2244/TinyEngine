@@ -73,8 +73,9 @@ void Game::Update() {
 }
 
 void Game::Draw() {
-	if (auto* scene = sceneManager_->GetCurrentScene()) scene->PrepareDraw();
-	Framework::BeginRender();
+	auto* scene = sceneManager_->GetCurrentScene();
+	if (scene) scene->PrepareDraw();
+	Framework::BeginRender(scene ? scene->GetRenderTarget() : nullptr);
 
 	Framework::SRVManagerPreDraw();
 

@@ -7,7 +7,7 @@ public:
 	// デストラクタ
 	~RenderTexture();
 
-	void Initialize(DirectXCommon* dx, SrvManager* srv, uint32_t width, uint32_t height);
+	void Initialize(DirectXCommon* dx, SrvManager* srv, uint32_t width, uint32_t height, Vector4 clearColor = {0.2f, 0.2f, 0.2f, 1.0f});
 	void BeginRender(DirectXCommon* dx);
 	void EndRender(DirectXCommon* dx);
 
@@ -19,6 +19,7 @@ public:
 private:
 	DirectXCommon* dxCommon_ = nullptr;
 	SrvManager* srvManager_ = nullptr;
+	Vector4 clearColor_{};
 
 	Microsoft::WRL::ComPtr<ID3D12Resource> resourceColor_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> resourceDepth_;

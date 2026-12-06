@@ -299,7 +299,7 @@ void Framework::PostDraw() {
 
 #if USE_IMGUI
 	// RenderTextureからSwapChainへコピー
-	postEffectPipeline_->Excute(dxCommon_.get(), srvManager_.get(), renderTexture_->GetSRVIndexColor(), renderTexture_->GetSRVIndexDepth(), gameViewRenderTexture_.get());
+	postEffectPipeline_->Excute(dxCommon_.get(), srvManager_.get(), activeRenderTexture_->GetSRVIndexColor(), activeRenderTexture_->GetSRVIndexDepth(), gameViewRenderTexture_.get());
 
 	// レンダーターゲットをバックバッファに戻す
 	auto cmd = dxCommon_->GetCommandList();
@@ -314,7 +314,7 @@ void Framework::PostDraw() {
 
 #else
 	// RenderTextureからSwapChainへコピー
-	postEffectPipeline_->Excute(dxCommon_.get(), srvManager_.get(), renderTexture_->GetSRVIndexColor(), renderTexture_->GetSRVIndexDepth());
+	postEffectPipeline_->Excute(dxCommon_.get(), srvManager_.get(), activeRenderTexture_->GetSRVIndexColor(), activeRenderTexture_->GetSRVIndexDepth());
 #endif
 
 
@@ -330,6 +330,10 @@ void Framework::PostDraw() {
 
 void Framework::SRVManagerPreDraw() { srvManager_->PreDraw(); }
 
-void Framework::BeginRender() { renderTexture_->BeginRender(dxCommon_.get()); }
+void Framework::BeginRender(RenderTexture* sceneTarget) {
+	activeRenderTexture_ = sceneTarget ? sceneTarget : renderTexture_.get();
+	postEffectPipeline_->SetSceneTarget(activeRenderTexture_);
+	activeRenderTexture_->BeginRender(dxCommon_.get());
+}
 
-void Framework::EndRender() { renderTexture_->EndRender(dxCommon_.get()); }
+void Framework::EndRender() { activeRenderTexture_->EndRender(dxCommon_.get()); }
