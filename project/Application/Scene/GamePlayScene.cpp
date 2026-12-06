@@ -1,8 +1,8 @@
 #include "GamePlayScene.h"
+#include "Effect/EffectGenerator.h"
 #include "Game/GameAudio.h"
 #include "InputBindings.h"
 #include "MathUtility.h"
-#include "Effect/EffectGenerator.h"
 #include "SceneManager.h"
 #include "Utility/GameplayTuning.h"
 #include "WinApp.h"
@@ -17,7 +17,7 @@ constexpr float kLowHealthThreshold = 2.0f;
 constexpr float kCriticalHealthThreshold = 1.0f;
 constexpr float kLowHealthBlinkPeriod = 1.0f;
 constexpr float kCriticalHealthBlinkPeriod = 0.5f;
-}
+} // namespace
 
 void GamePlayScene::Initialize(const SceneContext& ctx) {
 	ctx_ = ctx;
@@ -81,11 +81,17 @@ void GamePlayScene::Initialize(const SceneContext& ctx) {
 	constexpr float height = static_cast<float>(WinApp::kClientHeight);
 	constexpr float thickness = 8.0f;
 	constexpr Vector2 positions[] = {
-	    {0.0f, 0.0f}, {0.0f, height - thickness}, {0.0f, thickness}, {width - thickness, thickness},
+	    {0.0f,              0.0f              },
+	    {0.0f,              height - thickness},
+	    {0.0f,              thickness         },
+	    {width - thickness, thickness         },
 	};
 
 	constexpr Vector2 sizes[] = {
-	    {width, thickness}, {width, thickness}, {thickness, height - 2.0f * thickness}, {thickness, height - 2.0f * thickness},
+	    {width,     thickness                },
+	    {width,     thickness                },
+	    {thickness, height - 2.0f * thickness},
+	    {thickness, height - 2.0f * thickness},
 	};
 
 	for (size_t i = 0; i < lowHealthBorder_.size(); ++i) {
@@ -221,8 +227,7 @@ void GamePlayScene::Update() {
 
 	// プレイヤーの更新処理
 	player_->Update(
-	    deltaTime, ctx_.keyboard, ctx_.gamePad, enemyManager_.get(), stage_->GetSoapManager()->GetObjects(),
-	    stage_->GetMolotovManager()->GetObjects(), stage_->GetBarricadeManager()->GetObjects());
+	    deltaTime, ctx_.keyboard, ctx_.gamePad, enemyManager_.get(), stage_->GetSoapManager()->GetObjects(), stage_->GetMolotovManager()->GetObjects(), stage_->GetBarricadeManager()->GetObjects());
 
 	// 敵の更新処理
 	enemyManager_->Update(deltaTime, player_.get(), *enemyWeaponManager_, stage_->GetSolidObstacles(), stage_->GetDoorManager(), stage_->GetGlassManager());
@@ -530,9 +535,7 @@ void GamePlayScene::Draw() {
 	stage_->DrawTransparent();
 
 	// 画面の手前に低HPの警告枠を描画
-	const bool showLowHealthBorder = effects.steadyLowHealthWarning
-	    ? !player_->IsDead() && player_->GetCurrentHP() <= kLowHealthThreshold
-	    : isLowHealthBorderVisible_;
+	const bool showLowHealthBorder = effects.steadyLowHealthWarning ? !player_->IsDead() && player_->GetCurrentHP() <= kLowHealthThreshold : isLowHealthBorderVisible_;
 	if (effects.lowHealthWarningEnabled && showLowHealthBorder) {
 		const auto& warningColor = GetVisualColor(palette, VisualColor::LowHealthFrame);
 		for (auto& edge : lowHealthBorder_) {
@@ -540,6 +543,7 @@ void GamePlayScene::Draw() {
 			edge.Draw();
 		}
 	}
+
 	if (effects.numericHealthDisplay) {
 		const float hp = std::max(0.0f, player_->GetCurrentHP());
 		numericHealthText_.SetText(std::format(L"HP {:g} / {:g}", hp, player_->GetMaxHP()));
@@ -571,8 +575,7 @@ void GamePlayScene::OnEnemyDeath(Enemy& enemy) {
 
 	const float radius = enemy.GetDeathBlastRadius();
 	const Vector3 towardEnemy = enemy.GetPos() - player_->GetPosition();
-	if (enemy.GetEnemyType() == EnemyType::Bomber && radius > 0.0f &&
-	    MathUtility::LengthSquared(towardEnemy) <= radius * radius && !player_->BlocksWithShield(towardEnemy)) {
+	if (enemy.GetEnemyType() == EnemyType::Bomber && radius > 0.0f && MathUtility::LengthSquared(towardEnemy) <= radius * radius && !player_->BlocksWithShield(towardEnemy)) {
 		player_->Damage(player_->GetMaxHP());
 		TriggerPlayerHitEffect();
 		if (!ctx_.currentCamera->GetIsShake()) {
@@ -589,9 +592,7 @@ void GamePlayScene::OnGlassBreak(Glass& glass, const Vector3& hitDirection) {
 	GenerateGlassBreakEffect({position.x, 1.0f, position.z}, {scale.x, 1.0f, scale.z});
 }
 
-void GamePlayScene::TriggerPlayerHitEffect() {
-	postEffectController_->GetGlitchTimer() = 0.5f;
-}
+void GamePlayScene::TriggerPlayerHitEffect() { postEffectController_->GetGlitchTimer() = 0.5f; }
 
 void GamePlayScene::GenerateEnemyDeathEffect(Enemy* enemy) {
 	if (enemy->GetDeathBlastRadius() <= 0.0f) {

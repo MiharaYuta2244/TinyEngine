@@ -337,6 +337,7 @@ void Stage::DrawItemHighlights(Camera& camera, const Player& player) {
 		if (!chest->IsOpen()) {
 			addHighlight(chest->GetTransform().translate);
 		}
+
 		if (const auto* center = chest->GetVisibleRewardPosition()) {
 			addHighlight(*center);
 			if (!player.IsDead()) {

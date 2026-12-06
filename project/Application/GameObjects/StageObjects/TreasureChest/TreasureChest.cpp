@@ -57,6 +57,7 @@ void TreasureChest::Update(float deltaTime) {
 void TreasureChest::Draw() {
 	outline_.Apply(render_, !IsOpen());
 	render_.Draw();
+
 	if (GetVisibleRewardPosition()) {
 		outline_.Apply(reward_->render, true);
 		reward_->render.Draw();

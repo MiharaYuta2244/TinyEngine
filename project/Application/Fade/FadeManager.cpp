@@ -188,8 +188,8 @@ void FadeManager::InitializeLogoStyle(EngineContext* ctx) {
 
 	makeRect(coverL_, TitlePalette::Background, {0.0f, 0.0f});
 	makeRect(coverR_, TitlePalette::Background, {0.0f, 0.0f});
-	makeRect(line_, TitlePalette::Blue, {0.0f, 0.0f});
-	makeRect(bar_, TitlePalette::Violet, {0.5f, 0.5f});
+	makeRect(line_, TitlePalette::Gold, {0.0f, 0.0f});
+	makeRect(bar_, TitlePalette::Gold, {0.5f, 0.5f});
 	bar_->SetRotation(kBarAngle);
 
 	// シーン遷移時のロゴ生成&初期化

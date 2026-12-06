@@ -130,8 +130,8 @@ private:
 	float logoFadeDuration_ = 1.0f; // 行き・帰りそれぞれの長さ
 
 	std::unique_ptr<TinyEngine::Sprite> coverL_, coverR_; // 画面を覆うグレーのパネル
-	std::unique_ptr<TinyEngine::Sprite> line_;            // 白い横ライン
-	std::unique_ptr<TinyEngine::Sprite> bar_;             // 傾いた白い縦バー
+	std::unique_ptr<TinyEngine::Sprite> line_;            // 横ライン
+	std::unique_ptr<TinyEngine::Sprite> bar_;             // 傾いた縦バー
 	std::unique_ptr<TinyEngine::Sprite> logo_;            // ロゴ
 	Vector2 logoTexSize_{};
 	float logoScale_ = 1.0f;
