@@ -411,6 +411,7 @@ void GPUParticle::CreateResources() {
 	mappedMaterial_->color = {1.0f, 1.0f, 1.0f, 1.0f};
 	mappedMaterial_->uvTransform = MathUtility::MakeIdentity4x4();
 	mappedMaterial_->alphaCutoff = 0.0f;
+	mappedMaterial_->replaceRgb = 0;
 }
 
 void GPUParticle::DispatchInitialize() {

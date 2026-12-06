@@ -2,10 +2,13 @@
 #include "AnimationLibrary.h"
 #include "GameObjects/StageObjects/Door/Door.h"
 #include "GameObjects/StageObjects/Glass/Glass.h"
+#include "ParticleModule.h"
 #include "WinApp.h"
 #include <numbers>
 
 namespace {
+constexpr Vector3 kPreviewEnemyPosition{34.0f, 0.0f, 9.0f};
+
 void DrawSprite(TinyEngine::Sprite& sprite, Vector2 position, Vector2 size, Vector4 color) {
 	sprite.SetPosition(position);
 	sprite.SetSize(size);
@@ -56,6 +59,22 @@ void ColorPreviewScene::Initialize(EngineContext& ctx) {
     });
 
 	common->SetDefaultCamera(previousCamera);
+	chargeParticles_.Initialize(&ctx, kPreviewEnemyPosition, "SolarGlow.png", nullptr, nullptr, ParticleMeshType::Square);
+	chargeCylinder_.Initialize(&ctx, kPreviewEnemyPosition, "gradationLine.png", nullptr, nullptr, ParticleMeshType::Cylinder);
+	chargeParticles_.SetCamera(&camera_);
+	chargeCylinder_.SetCamera(&camera_);
+	constexpr Vector4 chargeColor{1.0f, 0.2f, 0.2f, 1.0f};
+	constexpr float flatAngle = std::numbers::pi_v<float> / 2.0f;
+	const std::array<TinyEngine::Particle::RenderInstance, 3> sparks = {{
+	    {{{0.35f, 0.35f, 0.35f}, {flatAngle, 0, 0}, {33.1f, 1.0f, 10.2f}}, chargeColor},
+	    {{{0.30f, 0.30f, 0.30f}, {flatAngle, 0, 0}, {35.2f, 1.0f, 9.1f}}, chargeColor},
+	    {{{0.25f, 0.25f, 0.25f}, {flatAngle, 0, 0}, {34.0f, 1.0f, 7.8f}}, chargeColor},
+	}};
+	const std::array<TinyEngine::Particle::RenderInstance, 1> cylinder = {{
+	    {{{2.4f, 2.0f, 2.4f}, {}, kPreviewEnemyPosition}, chargeColor},
+	}};
+	chargeParticles_.SetRenderInstances(sparks);
+	chargeCylinder_.SetRenderInstances(cylinder);
 
 	blood_.Initialize(&ctx);
 	blood_.SetCamera(&camera_);
@@ -83,7 +102,11 @@ void ColorPreviewScene::Draw(EngineContext& ctx, const VisualPalette& palette, V
 	auto* previousCamera = common->GetDefaultCamera();
 	common->SetDefaultCamera(&camera_);
 	const auto vision = editedColor == VisualColor::NormalVision || editedColor == VisualColor::HeldVision ? editedColor : VisualColor::AlertVision;
-	cone_.SetColor(GetVisualColor(palette, vision));
+	const bool showCharge = editedColor == VisualColor::AlertVision || editedColor == VisualColor::HeldVision;
+	const auto& visionColor = GetVisualColor(palette, vision);
+	const bool useTint = HasCustomVisionColor(palette, vision);
+	cone_.SetColor(visionColor, useTint);
+	cone_.SetChargeProgress(showCharge ? 0.55f : 0.0f);
 	cone_.Update({}, {}, {});
 	common->SetDefaultCamera(previousCamera);
 	blood_.Update(0.0f);
@@ -101,6 +124,14 @@ void ColorPreviewScene::Draw(EngineContext& ctx, const VisualPalette& palette, V
 	const auto& tint = GetVisualColor(palette, glow);
 	bloom_.DrawBloom({tint.x, tint.y, tint.z, 0.2f}, [this]() { player_.GetObject3d()->DrawBloomMask(); });
 	cone_.Draw();
+
+	if (showCharge) {
+		const Vector4 tint = useTint ? Vector4{visionColor.x, visionColor.y, visionColor.z, 1.0f} : Vector4{1, 1, 1, 1};
+		chargeParticles_.SetColor(tint, useTint);
+		chargeCylinder_.SetColor(tint, useTint);
+		chargeParticles_.Draw();
+		chargeCylinder_.Draw();
+	}
 
 	constexpr float width = static_cast<float>(WinApp::kClientWidth);
 	constexpr float height = static_cast<float>(WinApp::kClientHeight);

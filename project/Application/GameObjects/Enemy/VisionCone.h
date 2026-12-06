@@ -52,7 +52,10 @@ public:
 	void SetScale(const Vector3& scale) { transform_.scale = scale; }
 	void SetRotate(const Vector3& rotate) { transform_.rotate = rotate; }
 	void SetTranslate(const Vector3& translate) { transform_.translate = translate; }
-	void SetColor(const Vector4& color) { material_.color = color; }
+	void SetColor(const Vector4& color, bool tintChargeWarning = false) {
+		material_.color = color;
+		material_.useTintedChargeWarning = tintChargeWarning ? 1 : 0;
+	}
 	void SetTransform(const Transform& transform) { transform_ = transform; }
 	void SetChargeProgress(float progress) { material_.chargeProgress = progress; }
 	void SetIgnoreObstacles(bool ignore) { ignoreObstacles_ = ignore; }

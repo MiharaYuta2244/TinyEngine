@@ -253,7 +253,7 @@ void TitleScene::PrepareDraw() {
 void TitleScene::Draw() {
 	// 背景描画
 	background_->Draw();
-	const bool accessibilityOpen = !previewPause_ && menuState_ == TitleMenuState::Option && optionMenu_->IsAccessibilityOpen();
+	const bool settingsPanelOpen = !previewPause_ && menuState_ == TitleMenuState::Option && optionMenu_->UsesSettingsPanel();
 
 	// メニュー描画
 	if (previewPause_) {
@@ -271,7 +271,7 @@ void TitleScene::Draw() {
 	}
 
 	// タイトルロゴ描画
-	if (!accessibilityOpen) titleLogo_->Draw();
+	if (!settingsPanelOpen) titleLogo_->Draw();
 
 	if (isRecommended_) {
 		// 黒背景描画

@@ -28,7 +28,7 @@ public:
 	void Draw();
 	void PrepareDraw();
 	bool IsColorEditorOpen() const { return page_ == Page::Colors; }
-	bool IsAccessibilityOpen() const { return page_ == Page::Accessibility || IsColorEditorOpen(); }
+	bool UsesSettingsPanel() const { return page_ != Page::Root; }
 	// 起動画面の編集機能から、指定した設定階層を表示する。
 	bool PreviewLayout(const std::string& key);
 
@@ -83,7 +83,7 @@ private:
 	static constexpr int kSwatchCount = 32;
 	int swatchIndex_ = 0;
 	std::unique_ptr<ColorPreviewScene> previewScene_;
-	TinyEngine::Sprite colorPanel_, previewImage_, activeSwatch_, focusedSwatch_;
+	TinyEngine::Sprite settingsPanel_, previewImage_, activeSwatch_, focusedSwatch_;
 	std::array<TinyEngine::Sprite, kSwatchCount> swatches_;
 	TinyEngine::TextSprite previewTitle_, previewTarget_;
 };

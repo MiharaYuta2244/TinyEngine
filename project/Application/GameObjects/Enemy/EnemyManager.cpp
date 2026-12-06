@@ -99,11 +99,11 @@ void EnemyManager::PostUpdate() {
 	}
 }
 
-void EnemyManager::Draw() {
+void EnemyManager::Draw(const VisualPalette& palette) {
 	for (auto& enemy : enemies_) {
 		// アクティブな敵のみ描画
 		if (enemy->IsActive()) {
-			enemy->Draw();
+			enemy->Draw(palette);
 		}
 	}
 }

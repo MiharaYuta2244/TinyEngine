@@ -44,7 +44,7 @@ public:
 	void PostUpdate();
 
 	// 描画処理
-	void Draw();
+	void Draw(const VisualPalette& palette);
 
 	// 視界の描画
 	void DrawVision(const VisualPalette& palette);
@@ -143,6 +143,7 @@ public:
 	void SetFootprintManager(FootprintManager* footprintManager) { footprintManager_ = footprintManager; }
 
 private:
+	VisualColor GetVisionColorRole() const;
 	// 当たり判定の更新
 	void UpdateCollision();
 

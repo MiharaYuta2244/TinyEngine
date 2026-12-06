@@ -35,6 +35,12 @@ inline const Vector4& GetVisualColor(const VisualPalette& palette, VisualColor c
 	return palette[static_cast<std::size_t>(color)];
 }
 
+inline bool HasCustomVisionColor(const VisualPalette& palette, VisualColor role) {
+	const auto& color = GetVisualColor(palette, role);
+	const auto& standard = GetVisualColor(kStandardPalette, role);
+	return color.x != standard.x || color.y != standard.y || color.z != standard.z;
+}
+
 struct VisualColorSettings {
 	VisualPreset preset = VisualPreset::Standard;
 	VisualPalette custom = kStandardPalette;

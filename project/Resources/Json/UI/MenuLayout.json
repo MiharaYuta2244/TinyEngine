@@ -435,15 +435,15 @@
                 28.0
             ],
             "headingPosition": [
-                260.0,
-                210.0
+                86.0,
+                98.0
             ],
-            "headingScale": 1.25,
+            "headingScale": 1.5,
             "helpPosition": [
-                80.0,
-                650.0
+                86.0,
+                645.0
             ],
-            "helpScale": 1.7000000476837158,
+            "helpScale": 1.2,
             "items": [
                 {
                     "offset": [
@@ -469,20 +469,20 @@
             ],
             "navigationRepeatInterval": 0.09000000357627869,
             "position": [
-                260.0,
-                270.0
+                100.0,
+                186.0
             ],
             "repeatDelay": 0.699999988079071,
             "rowPanels": true,
-            "rowSpacing": 80.0,
+            "rowSpacing": 54.0,
             "scrollBarOffsetX": 885.0,
             "selectorOffset": [
                 420.0,
                 22.0
             ],
             "selectorSize": [
-                920.0,
-                44.0
+                1080.0,
+                50.0
             ],
             "textScale": 1.0,
             "visibleCount": 3
@@ -581,15 +581,15 @@
                 28.0
             ],
             "headingPosition": [
-                260.0,
-                210.0
+                86.0,
+                98.0
             ],
-            "headingScale": 1.25,
+            "headingScale": 1.5,
             "helpPosition": [
-                80.0,
-                650.0
+                86.0,
+                645.0
             ],
-            "helpScale": 1.7000000476837158,
+            "helpScale": 1.2,
             "items": [
                 {
                     "offset": [
@@ -657,20 +657,20 @@
             ],
             "navigationRepeatInterval": 0.09000000357627869,
             "position": [
-                260.0,
-                270.0
+                100.0,
+                186.0
             ],
             "repeatDelay": 0.699999988079071,
             "rowPanels": true,
-            "rowSpacing": 48.0,
-            "scrollBarOffsetX": 925.0,
+            "rowSpacing": 54.0,
+            "scrollBarOffsetX": 1086.0,
             "selectorOffset": [
                 420.0,
                 22.0
             ],
             "selectorSize": [
-                920.0,
-                44.0
+                1080.0,
+                50.0
             ],
             "textScale": 1.0,
             "visibleCount": 7
@@ -769,15 +769,15 @@
                 32.0
             ],
             "headingPosition": [
-                260.0,
-                210.0
+                86.0,
+                98.0
             ],
-            "headingScale": 1.25,
+            "headingScale": 1.5,
             "helpPosition": [
-                80.0,
-                650.0
+                86.0,
+                645.0
             ],
-            "helpScale": 1.7000000476837158,
+            "helpScale": 1.2,
             "items": [
                 {
                     "offset": [
@@ -845,20 +845,20 @@
             ],
             "navigationRepeatInterval": 0.09000000357627869,
             "position": [
-                260.0,
-                270.0
+                100.0,
+                186.0
             ],
             "repeatDelay": 0.699999988079071,
             "rowPanels": true,
-            "rowSpacing": 48.0,
-            "scrollBarOffsetX": 925.0,
+            "rowSpacing": 54.0,
+            "scrollBarOffsetX": 1086.0,
             "selectorOffset": [
                 420.0,
                 22.0
             ],
             "selectorSize": [
-                920.0,
-                44.0
+                1080.0,
+                50.0
             ],
             "textScale": 1.0,
             "visibleCount": 7
@@ -957,15 +957,15 @@
                 32.0
             ],
             "headingPosition": [
-                260.0,
-                210.0
+                86.0,
+                98.0
             ],
-            "headingScale": 1.25,
+            "headingScale": 1.5,
             "helpPosition": [
-                80.0,
-                650.0
+                86.0,
+                645.0
             ],
-            "helpScale": 1.7000000476837158,
+            "helpScale": 1.2,
             "items": [
                 {
                     "offset": [
@@ -991,20 +991,20 @@
             ],
             "navigationRepeatInterval": 0.09000000357627869,
             "position": [
-                260.0,
-                270.0
+                100.0,
+                186.0
             ],
             "repeatDelay": 0.699999988079071,
             "rowPanels": true,
-            "rowSpacing": 48.0,
+            "rowSpacing": 54.0,
             "scrollBarOffsetX": 925.0,
             "selectorOffset": [
                 420.0,
                 22.0
             ],
             "selectorSize": [
-                920.0,
-                44.0
+                1080.0,
+                50.0
             ],
             "textScale": 1.0,
             "visibleCount": 3
@@ -1103,15 +1103,15 @@
                 32.0
             ],
             "headingPosition": [
-                260.0,
-                210.0
+                86.0,
+                98.0
             ],
-            "headingScale": 1.25,
+            "headingScale": 1.5,
             "helpPosition": [
-                80.0,
-                650.0
+                86.0,
+                645.0
             ],
-            "helpScale": 1.7000000476837158,
+            "helpScale": 1.2,
             "items": [
                 {
                     "offset": [
@@ -1179,20 +1179,20 @@
             ],
             "navigationRepeatInterval": 0.09000000357627869,
             "position": [
-                260.0,
-                270.0
+                100.0,
+                186.0
             ],
             "repeatDelay": 0.699999988079071,
             "rowPanels": true,
-            "rowSpacing": 48.0,
-            "scrollBarOffsetX": 925.0,
+            "rowSpacing": 54.0,
+            "scrollBarOffsetX": 1086.0,
             "selectorOffset": [
                 420.0,
                 22.0
             ],
             "selectorSize": [
-                920.0,
-                44.0
+                1080.0,
+                50.0
             ],
             "textScale": 1.0,
             "visibleCount": 7

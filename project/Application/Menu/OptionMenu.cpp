@@ -55,6 +55,7 @@ void OptionMenu::Initialize(EngineContext* ctx, PostEffectSettings* effects, std
 	effects_ = effects;
 	ctx_ = ctx;
 	onClose_ = std::move(onClose);
+	settingsPanel_.Initialize(ctx, "white.png");
 
 	// 各階層の表示位置とスクロール範囲を統一する
 	for (int i = 0; i < static_cast<int>(menus_.size()); ++i) {
@@ -202,7 +203,6 @@ void OptionMenu::InitializeColorMenu(EngineContext* ctx) {
 
 	menu.AddItem(L"戻る", [this]() { Enter(Page::Accessibility); });
 
-	colorPanel_.Initialize(ctx, "white.png");
 	previewImage_.Initialize(ctx, "white.png");
 	activeSwatch_.Initialize(ctx, "white.png");
 	focusedSwatch_.Initialize(ctx, "white.png");
@@ -318,8 +318,8 @@ void OptionMenu::Update(DirectInput* input, GamePad* gamePad, float deltaTime) {
 
 void OptionMenu::Draw() {
 	// 現在の階層と入力待ち状態に応じて、見出しと操作説明を切り替える
-	if (IsAccessibilityOpen()) {
-		DrawSprite(colorPanel_, {56.0f, 72.0f}, {1168.0f, 554.0f}, {0.015f, 0.030f, 0.037f, 1.0f});
+	if (UsesSettingsPanel()) {
+		DrawSprite(settingsPanel_, {56.0f, 72.0f}, {1168.0f, 554.0f}, {0.015f, 0.030f, 0.037f, 1.0f});
 	}
 
 	Menu(page_).Draw();

@@ -5,7 +5,8 @@ struct Material
     float4 color;
     float4x4 uvTransform;
     float alphaCutoff;
-    float3 padding;
+    int replaceRgb;
+    float2 padding;
 };
 
 struct PixelShaderOutput
@@ -29,6 +30,13 @@ PixelShaderOutput main(VertexShaderOutput input)
     
     PixelShaderOutput output;   
     output.color = gMaterial.color * textureColor * input.color;
+    if (gMaterial.replaceRgb != 0)
+    {
+        // 元の発光の強さを保ち、選択した色で描画する
+        float textureIntensity = max(textureColor.r, max(textureColor.g, textureColor.b));
+        float particleIntensity = max(input.color.r, max(input.color.g, input.color.b));
+        output.color.rgb = gMaterial.color.rgb * textureIntensity * particleIntensity;
+    }
     
     return output;
 }

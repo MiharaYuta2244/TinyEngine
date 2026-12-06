@@ -13,7 +13,7 @@ struct Material
     int enableLaser;
     float shotProgress;
     int enableWallPattern;
-    float padding;
+    int useTintedChargeWarning;
 };
 
 struct DirectionalLight
@@ -275,7 +275,8 @@ PixelShaderOutput main(VertexShaderOutput input)
         if (input.texcoord.y < gMaterial.shotProgress)
         {
             // 警告色
-            float4 warningColor = float4(1.0f, 0.8f, 0.0f, saturate(output.color.a * 1.5f));
+            float3 warningRgb = gMaterial.useTintedChargeWarning != 0 ? lerp(gMaterial.color.rgb, float3(1.0f, 1.0f, 1.0f), 0.3f) : float3(1.0f, 0.8f, 0.0f);
+            float4 warningColor = float4(warningRgb, saturate(output.color.a * 1.5f));
             
             // 元の色と警告色をブレンド
             output.color = lerp(output.color, warningColor, 0.8f);

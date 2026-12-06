@@ -476,7 +476,7 @@ void GamePlayScene::Draw() {
 	stage_->Draw(ctx_.currentCamera);
 
 	// 敵の描画処理
-	enemyManager_->Draw();
+	enemyManager_->Draw(palette);
 
 	// 血痕描画
 	decalManager_->SetGroupTint("Blood.png", kPlayerBloodLayer, GetVisualColor(palette, VisualColor::PlayerBlood));

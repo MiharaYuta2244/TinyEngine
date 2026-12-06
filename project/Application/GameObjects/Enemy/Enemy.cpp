@@ -200,7 +200,7 @@ void Enemy::PostUpdate() {
 	}
 }
 
-void Enemy::Draw() {
+void Enemy::Draw(const VisualPalette& palette) {
 	if (!isDead_) {
 		// 描画
 		if (isBlinkVisible_) {
@@ -227,14 +227,20 @@ void Enemy::Draw() {
 			particle->Draw();
 		}
 
-		// チャージパーティクルの描画
-		if (!isDown_ && isMove_ && chargeParticle_) {
-			chargeParticle_->Draw();
-		}
-
-		// シリンダーチャージパーティクル描画
-		if (!isDown_ && isMove_ && chargeCylinderEffect_) {
-			chargeCylinderEffect_->Draw();
+		// 警戒・拘束時の視界色を、発射前の粒子とシリンダーにも反映する
+		if (!isDown_ && isMove_ && (chargeParticle_ || chargeCylinderEffect_)) {
+			const auto role = GetVisionColorRole();
+			const auto& color = GetVisualColor(palette, role);
+			const bool useTint = HasCustomVisionColor(palette, role);
+			const Vector4 tint = useTint ? Vector4{color.x, color.y, color.z, 1.0f} : Vector4{1.0f, 1.0f, 1.0f, 1.0f};
+			if (chargeParticle_) {
+				chargeParticle_->SetColor(tint, useTint);
+				chargeParticle_->Draw();
+			}
+			if (chargeCylinderEffect_) {
+				chargeCylinderEffect_->SetColor(tint, useTint);
+				chargeCylinderEffect_->Draw();
+			}
 		}
 	}
 }
@@ -245,11 +251,15 @@ void Enemy::DrawVision(const VisualPalette& palette) {
 
 	// 視界の描画
 	if (enableMove_ && !isDown_ && !IsBurning()) {
-		const auto state = ai_->GetState();
-		const auto role = state == EnemyAI::State::Vigilance ? VisualColor::AlertVision : (state == EnemyAI::State::Hold ? VisualColor::HeldVision : VisualColor::NormalVision);
-		visionCone_->SetColor(GetVisualColor(palette, role));
+		const auto role = GetVisionColorRole();
+		visionCone_->SetColor(GetVisualColor(palette, role), HasCustomVisionColor(palette, role));
 		visionCone_->Draw();
 	}
+}
+
+VisualColor Enemy::GetVisionColorRole() const {
+	const auto state = ai_->GetState();
+	return state == EnemyAI::State::Vigilance ? VisualColor::AlertVision : (state == EnemyAI::State::Hold ? VisualColor::HeldVision : VisualColor::NormalVision);
 }
 
 void Enemy::StartKnockBack(Vector3 dir) {

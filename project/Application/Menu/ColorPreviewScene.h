@@ -3,6 +3,7 @@
 #include "GameObjects/Enemy/VisionCone.h"
 #include "GameObjects/StageObjects/Ground/Ground.h"
 #include "GameObjects/StageObjects/Wall/Wall.h"
+#include "Particle.h"
 #include "PostEffectPipeline.h"
 #include "RenderTexture.h"
 #include "Sprite.h"
@@ -21,6 +22,7 @@ private:
 	Wall wall_;
 	ObjectRender player_, enemy_;
 	TinyEngine::VisionCone cone_;
+	TinyEngine::Particle chargeParticles_, chargeCylinder_;
 	TinyEngine::DecalManager blood_;
 	std::array<TinyEngine::Sprite, 4> frame_;
 	RenderTexture target_;

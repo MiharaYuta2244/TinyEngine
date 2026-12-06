@@ -42,7 +42,7 @@ public:
 	void Update(
 	    float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager);
 	void PostUpdate();
-	void Draw();
+	void Draw(const VisualPalette& palette);
 	void DrawVision(const VisualPalette& palette);
 	void DrawImGui();
 	void SetMove();

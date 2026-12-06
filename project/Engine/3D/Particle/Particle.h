@@ -71,7 +71,10 @@ public:
 	void Draw();
 
 	// setter
-	void SetColor(Vector4 color) { materialData_->color = color; }
+	void SetColor(Vector4 color, bool replaceRgb = false) {
+		materialData_->color = color;
+		materialData_->replaceRgb = replaceRgb ? 1 : 0;
+	}
 	void SetWorldMatrix(Matrix4x4 worldMatrix) { worldMatrix_ = worldMatrix; }
 	void SetCamera(Camera* camera) { camera_ = camera; }
 	void SetIsBillboard(bool isBillboard) { isBillboard_ = isBillboard; }
