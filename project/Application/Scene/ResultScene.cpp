@@ -205,10 +205,12 @@ void ResultScene::Update() {
 	scoreDisplay_->Update(deltaTime);
 
 #ifdef USE_IMGUI
-	// ボタングループのImGui描画
-	ImGui::Begin("Button Editor");
-	buttons_->DrawImGui();
-	ImGui::End();
+	if (ctx_.engineContext->editorVisible) {
+		// ボタングループのImGui描画
+		ImGui::Begin("Button Editor");
+		buttons_->DrawImGui();
+		ImGui::End();
+	}
 #endif
 
 	// ボタングループの更新

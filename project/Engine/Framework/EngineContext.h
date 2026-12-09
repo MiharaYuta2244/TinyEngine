@@ -29,5 +29,7 @@ struct EngineContext {
 	Vector2 menuPointerPosition{};
 	bool menuPointerAvailable = true;
 	bool menuKeyboardAvailable = true;
+	bool editorVisible = false;
+	bool usingGamePad = false;
 	TimeManager* timeManager = nullptr;
 };

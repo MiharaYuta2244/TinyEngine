@@ -115,8 +115,7 @@ void Enemy::Update(
 	// タイマーの更新(無敵・点滅)
 	UpdateTimers(deltaTime);
 
-	// エフェクトの更新
-	UpdateEffects(deltaTime);
+	UpdateChargeEffect();
 
 	// 停止状態の時は早期リターン
 	if (!isMove_ && !IsBurning()) {
@@ -491,13 +490,14 @@ void Enemy::UpdateTimers(float deltaTime) {
 	}
 }
 
-void Enemy::UpdateEffects(float deltaTime) {
-	// マズルフラッシュパーティクルの更新と自動削除
+void Enemy::UpdateMuzzleParticles() {
 	for (auto& particle : muzzleParticles_) {
 		particle->Update();
 	}
 	std::erase_if(muzzleParticles_, [](const std::unique_ptr<Particle>& p) { return p->IsFinished(); });
+}
 
+void Enemy::UpdateChargeEffect() {
 	// チャージエフェクトはAIの「チャージ中」判定に完全に同期させる
 	const bool isCharging = ai_->IsCharging();
 

@@ -28,13 +28,17 @@ struct GamepadState {
 /// </summary>
 class GamePad {
 public:
+	static constexpr float kStickInputThreshold = 0.1f;
+
 	GamePad();
 	~GamePad();
 
 	void Update(DWORD padIndex = 0);
 	const GamepadState& GetState() const { return state_; }
+	bool HasNewInput() const { return hasNewInput_; }
 
 	// 振動
+	void SetRumbleEnabled(bool enabled, DWORD padIndex = 0);
 	void Rumble(float leftMotor, float rightMotor, DWORD padIndex = 0);
 
 private:
@@ -47,6 +51,9 @@ private:
 
 	GamepadState state_{};
 	GamepadButtons prevButtons_{};
+	WORD previousButtonMask_ = 0;
+	bool hasNewInput_ = false;
+	bool rumbleSuppressed_[XUSER_MAX_COUNT]{};
 
 	static float NormalizeThumb(SHORT v, SHORT deadzone);
 	static float NormalizeTrigger(BYTE v, BYTE threshold);

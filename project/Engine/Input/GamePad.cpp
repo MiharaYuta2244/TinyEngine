@@ -114,6 +114,8 @@ static GamepadButtons DiffReleased(const GamepadButtons& now, const GamepadButto
 
 void GamePad::Update(DWORD padIndex) {
 	GamepadState out{};
+	hasNewInput_ = false;
+
 	if (!pXInputGetState_) {
 		state_ = out;
 		return;
@@ -125,6 +127,7 @@ void GamePad::Update(DWORD padIndex) {
 		// 未接続
 		out.connected = false;
 		prevButtons_ = {}; // 接続切れ時は前回情報をクリア
+		previousButtonMask_ = 0;
 		state_ = out;
 		return;
 	}
@@ -150,11 +153,36 @@ void GamePad::Update(DWORD padIndex) {
 	out.axes.lt = NormalizeTrigger(xi.Gamepad.bLeftTrigger, TH_T);
 	out.axes.rt = NormalizeTrigger(xi.Gamepad.bRightTrigger, TH_T);
 
+	// 押しっぱなしやスティックの微小な揺れで操作デバイスを奪い返さない。
+	const auto stickMoved = [](float x, float y, float previousX, float previousY) {
+		const bool active = std::abs(x) > kStickInputThreshold || std::abs(y) > kStickInputThreshold;
+		const bool wasActive = std::abs(previousX) > kStickInputThreshold || std::abs(previousY) > kStickInputThreshold;
+		return active && (!wasActive || std::abs(x - previousX) > 0.2f || std::abs(y - previousY) > 0.2f);
+	};
+	const auto& previous = state_.axes;
+	hasNewInput_ = (xi.Gamepad.wButtons & ~previousButtonMask_) != 0
+	    || stickMoved(out.axes.lx, out.axes.ly, previous.lx, previous.ly)
+	    || stickMoved(out.axes.rx, out.axes.ry, previous.rx, previous.ry)
+	    || (out.axes.lt > 0.5f && previous.lt <= 0.5f)
+	    || (out.axes.rt > 0.5f && previous.rt <= 0.5f);
+	previousButtonMask_ = xi.Gamepad.wButtons;
 	state_ = out;
 }
 
+void GamePad::SetRumbleEnabled(bool enabled, DWORD padIndex) {
+	const bool suppressed = !enabled;
+	if (padIndex >= XUSER_MAX_COUNT || rumbleSuppressed_[padIndex] == suppressed) {
+		return;
+	}
+	// 新しい振動を抑止する前に、作動中のモーターを停止する。
+	if (suppressed) {
+		Rumble(0.0f, 0.0f, padIndex);
+	}
+	rumbleSuppressed_[padIndex] = suppressed;
+}
+
 void GamePad::Rumble(float leftMotor, float rightMotor, DWORD padIndex) {
-	if (!pXInputSetState_) {
+	if (!pXInputSetState_ || padIndex >= XUSER_MAX_COUNT || rumbleSuppressed_[padIndex]) {
 		return;
 	}
 	auto clamp = [](float v) { return (v < 0.f) ? 0.f : (v > 1.f ? 1.f : v); };

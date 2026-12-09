@@ -190,18 +190,20 @@ void StageSelectScene::Update() {
 	screenshotFrame_->Update();
 
 #ifdef USE_IMGUI
-	ImGui::Begin("StageSelect");
-	ImGui::DragFloat("Camera Distance", &cameraDistance_, 0.1f);
-	ImGui::DragFloat("Camera Height", &cameraHeight_, 0.1f);
-	ImGui::DragFloat("Camera Pitch", &cameraPitch_, 0.01f);
-	ImGui::DragFloat("Camera Lateral", &cameraLateral_, 0.1f);
-	ImGui::DragFloat("Move Duration", &cameraMoveDuration_, 0.01f, 0.1f, 3.0f);
-	ImGui::DragFloat("Model Scale", &modelScale_, 0.05f);
-	ImGui::DragFloat("Model Height", &modelHeight_, 0.05f);
-	ImGui::DragFloat("Rotate Speed", &rotateSpeed_, 0.01f);
-	ImGui::DragFloat("Bob Amplitude", &bobAmplitude_, 0.01f);
-	ImGui::DragFloat("Ring Radius", &ringRadius_, 0.05f);
-	ImGui::End();
+	if (ctx_.engineContext->editorVisible) {
+		ImGui::Begin("StageSelect");
+		ImGui::DragFloat("Camera Distance", &cameraDistance_, 0.1f);
+		ImGui::DragFloat("Camera Height", &cameraHeight_, 0.1f);
+		ImGui::DragFloat("Camera Pitch", &cameraPitch_, 0.01f);
+		ImGui::DragFloat("Camera Lateral", &cameraLateral_, 0.1f);
+		ImGui::DragFloat("Move Duration", &cameraMoveDuration_, 0.01f, 0.1f, 3.0f);
+		ImGui::DragFloat("Model Scale", &modelScale_, 0.05f);
+		ImGui::DragFloat("Model Height", &modelHeight_, 0.05f);
+		ImGui::DragFloat("Rotate Speed", &rotateSpeed_, 0.01f);
+		ImGui::DragFloat("Bob Amplitude", &bobAmplitude_, 0.01f);
+		ImGui::DragFloat("Ring Radius", &ringRadius_, 0.05f);
+		ImGui::End();
+	}
 #endif
 
 	// ポストエフェクト

@@ -18,7 +18,7 @@ void SceneEditor::Update(const SceneContext& ctx, const std::vector<IGameObject*
 	DebugInput(ctx, enemyManager, isDebugCameraActive);
 
 	// デバッグフラグが立っていなければ早期リターン
-	if (!isDebug_) {
+	if (!ctx.engineContext->editorVisible || !isDebug_) {
 		return;
 	}
 
@@ -322,7 +322,8 @@ void SceneEditor::UpdatePicking(const SceneContext& ctx) {
 void SceneEditor::DebugInput(const SceneContext& ctx, EnemyManager* enemyManager, bool& isDebugCameraActive) {
 #if _DEBUG || NDEBUG
 	// ステージ編集モード切り替え
-	if (ctx.keyboard->KeyTriggered(DIK_F2)) {
+	const bool editorVisible = ctx.engineContext->editorVisible;
+	if (editorVisible ? ctx.keyboard->KeyTriggered(DIK_F2) : isDebugCameraActive) {
 		isDebugCameraActive = !isDebugCameraActive;
 		Camera& camera = *ctx.currentCamera;
 
@@ -333,12 +334,17 @@ void SceneEditor::DebugInput(const SceneContext& ctx, EnemyManager* enemyManager
 			camera.SetTranslation({0.0f, 200.0f, 0.0f});
 			camera.UpdateViewMatrix();
 		} else {
-			// SetPivot は位置も移動するため、保存した位置はその後に戻す。
+			// SetPivot は位置も移動するため、保存した位置はその後に戻す
 			camera.SetPivot(gameCameraPivot_);
 			camera.SetTranslation(gameCameraTranslation_);
 			camera.SetRotate(gameCameraEuler_);
 		}
+
 		isDebug_ = isDebugCameraActive;
+	}
+
+	if (!editorVisible) {
+		return;
 	}
 
 	// 敵の動きをON

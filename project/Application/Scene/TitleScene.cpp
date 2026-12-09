@@ -219,9 +219,10 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 
 void TitleScene::Update() {
 	const float deltaTime = ctx_.timeManager->GetDeltaTime();
-	const auto preview = MenuLayoutStore::Get().DrawImGui();
+	const auto preview = ctx_.engineContext->editorVisible ? MenuLayoutStore::Get().DrawImGui() : std::string{};
 	previewPause_ = preview == "pause";
 	previewPauseOptions_ = preview.starts_with("option.");
+
 	if (previewPauseOptions_) {
 		if (!pauseOptionPreview_) {
 			pauseOptionPreview_ = std::make_unique<OptionMenu>();
@@ -229,6 +230,7 @@ void TitleScene::Update() {
 		}
 		pauseOptionPreview_->PreviewLayout(preview);
 	}
+
 	if (preview == "title") {
 		if (menuState_ != TitleMenuState::Main) {
 			menu_->ResetState();
@@ -241,7 +243,7 @@ void TitleScene::Update() {
 
 #if defined(NDEBUG) || defined(_DEBUG)
 	// エフェクトエディタシーンへの遷移
-	if (menuState_ == TitleMenuState::Main && ctx_.keyboard->KeyTriggered(DIK_F5)) {
+	if (ctx_.engineContext->editorVisible && menuState_ == TitleMenuState::Main && ctx_.keyboard->KeyTriggered(DIK_F5)) {
 		ctx_.sceneTransition->ChangeScene("EffectEditor", FadeStyle::Logo);
 	}
 #endif
@@ -329,32 +331,34 @@ void TitleScene::Update() {
 	}
 
 #ifdef USE_IMGUI
-	ImGui::Begin("PostEffect");
+	if (ctx_.engineContext->editorVisible) {
+		ImGui::Begin("PostEffect");
 
-	// =======================
-	// Scanline
-	// =======================
-	if (ImGui::CollapsingHeader("Scanline")) {
-		ImGui::DragFloat("ScanlineCount", &scanlineParam_.scanlineCount, 1.0f, 1.0f, 2000.0f);
-		ImGui::DragFloat("Intensity", &scanlineParam_.intensity, 0.01f, 0.0f, 5.0f);
-		ImGui::DragFloat("Speed", &scanlineParam_.speed, 0.01f, 0.0f, 5.0f);
+		// =======================
+		// Scanline
+		// =======================
+		if (ImGui::CollapsingHeader("Scanline")) {
+			ImGui::DragFloat("ScanlineCount", &scanlineParam_.scanlineCount, 1.0f, 1.0f, 2000.0f);
+			ImGui::DragFloat("Intensity", &scanlineParam_.intensity, 0.01f, 0.0f, 5.0f);
+			ImGui::DragFloat("Speed", &scanlineParam_.speed, 0.01f, 0.0f, 5.0f);
+		}
+
+		// =======================
+		// Fisheye
+		// =======================
+		if (ImGui::CollapsingHeader("Fisheye")) {
+			ImGui::DragFloat("Strength", &barrelDistortionParam_.strength, 0.01f, 0.0f, 5.0f);
+		}
+
+		// =======================
+		// Glitch
+		// =======================
+		if (ImGui::CollapsingHeader("Glitch")) {
+			ImGui::DragFloat("Intensity", &glitchParam_.intensity, 0.01f, 0.0f, 5.0f);
+		}
+
+		ImGui::End();
 	}
-
-	// =======================
-	// Fisheye
-	// =======================
-	if (ImGui::CollapsingHeader("Fisheye")) {
-		ImGui::DragFloat("Strength", &barrelDistortionParam_.strength, 0.01f, 0.0f, 5.0f);
-	}
-
-	// =======================
-	// Glitch
-	// =======================
-	if (ImGui::CollapsingHeader("Glitch")) {
-		ImGui::DragFloat("Intensity", &glitchParam_.intensity, 0.01f, 0.0f, 5.0f);
-	}
-
-	ImGui::End();
 #endif
 
 	auto* scanline = ctx_.engineContext->postEffectPipeline->GetPass(PostEffectType::Scanline);

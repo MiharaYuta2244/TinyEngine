@@ -179,7 +179,9 @@ void GamePlayScene::Initialize(const SceneContext& ctx) {
 void GamePlayScene::Update() {
 	ctx_.currentCamera->SetShakeEnabled(!commonData_->postEffectSettings.disableCameraShake);
 #ifdef USE_IMGUI
-	GameplayTuning::DrawImGui();
+	if (ctx_.engineContext->editorVisible) {
+		GameplayTuning::DrawImGui();
+	}
 #endif
 	float deltaTime = ctx_.timeManager->GetDeltaTime();
 
@@ -209,7 +211,8 @@ void GamePlayScene::Update() {
 	}
 
 	// ポーズ画面
-	if (InputBindings::Get().Pressed(GameAction::Pause, ctx_.keyboard, ctx_.gamePad)) {
+	if ((ctx_.engineContext->menuKeyboardAvailable && ctx_.keyboard->KeyTriggered(DIK_ESCAPE))
+	    || InputBindings::Get().Pressed(GameAction::Pause, ctx_.keyboard, ctx_.gamePad)) {
 		ctx_.sceneTransition->PushScene("Pause");
 		return;
 	}
@@ -315,18 +318,13 @@ void GamePlayScene::Update() {
 		}
 	}
 
-	// ステージオブジェクト管理インスタンスImGui
-	stage_->DrawImGui();
-
-	// 敵の管理インスタンスImGui
-	enemyManager_->DrawImGui();
-
-	// 操作方法UIの更新&ImGui
 	controlUI_->Update();
-	controlUI_->DrawImGui();
-
-	// プレイヤーのImGui
-	player_->DrawImGui();
+	if (ctx_.engineContext->editorVisible) {
+		stage_->DrawImGui();
+		enemyManager_->DrawImGui();
+		controlUI_->DrawImGui();
+		player_->DrawImGui();
+	}
 
 #if defined(NDEBUG) || defined(_DEBUG)
 	// 毎フレームオブジェクトリストを生成してシーンエディターに渡す
@@ -450,10 +448,12 @@ void GamePlayScene::Update() {
 	decalManager_->Update(deltaTime);
 
 #ifdef USE_IMGUI
-	ImGui::Begin("Camera");
-	ImGui::DragFloat("angle", &cameraAngle_, 0.01f);
-	ImGui::DragFloat("speed", &tiltSpeed_, 0.01f);
-	ImGui::End();
+	if (ctx_.engineContext->editorVisible) {
+		ImGui::Begin("Camera");
+		ImGui::DragFloat("angle", &cameraAngle_, 0.01f);
+		ImGui::DragFloat("speed", &tiltSpeed_, 0.01f);
+		ImGui::End();
+	}
 #endif
 
 	// 枠が点灯するフレームで警告音を一度鳴らす。

@@ -41,6 +41,8 @@ public:
 	    float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager,
 	    const std::optional<Vector3>& distraction);
 
+	void UpdateMuzzleParticles();
+
 	// 押し戻し完了後に呼ぶ最終更新処理
 	void PostUpdate();
 
@@ -160,8 +162,7 @@ private:
 	// タイマーの更新
 	void UpdateTimers(float deltaTime);
 
-	// エフェクトの更新
-	void UpdateEffects(float deltaTime);
+	void UpdateChargeEffect();
 
 	// 状態に応じた視界の更新処理
 	void UpdateVisionCone(const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager);

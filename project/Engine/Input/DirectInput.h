@@ -27,11 +27,13 @@ public:
 	bool KeyDown(uint8_t keyCode) const;
 	bool KeyTriggered(uint8_t keyCode) const;
 	bool KeyReleased(uint8_t keyCode) const;
+	bool HasKeyPress() const;
 
 	// マウス
 	bool MouseButtonDown(uint8_t button) const;
 	bool MouseButtonTriggered(uint8_t button) const;
 	bool MouseButtonReleased(uint8_t button) const;
+	bool HasMouseInput() const;
 	float GetMouseDeltaX() const { return static_cast<float>(mouseState_.lX); }
 	float GetMouseDeltaY() const { return static_cast<float>(mouseState_.lY); }
 	float GetMouseWheel() const { return static_cast<float>(mouseState_.lZ); }

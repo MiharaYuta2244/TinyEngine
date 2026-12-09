@@ -36,10 +36,14 @@ void DirectInput::Initialize(WinApp* winApp) {
 void DirectInput::Update() {
 	// キーボード
 	keyboard_->Acquire();
-	// 現フレーム → 前フレームへコピー
+
+	// 現フレームから前フレームへコピー
 	memcpy(preKey_, key_, sizeof(key_));
+
 	// 最新の状態を取得
-	keyboard_->GetDeviceState(sizeof(key_), key_);
+	if (FAILED(keyboard_->GetDeviceState(sizeof(key_), key_))) {
+		std::memset(key_, 0, sizeof(key_));
+	}
 
 	// マウス
 	mouse_->Acquire();
@@ -57,6 +61,7 @@ bool DirectInput::KeyDown(uint8_t keyCode) const {
 	if (key_[keyCode]) {
 		return true;
 	}
+
 	// 押していない
 	return false;
 }
@@ -66,6 +71,7 @@ bool DirectInput::KeyTriggered(uint8_t keyCode) const {
 	if (!preKey_[keyCode] && key_[keyCode]) {
 		return true;
 	}
+
 	// トリガーでない
 	return false;
 }
@@ -75,7 +81,32 @@ bool DirectInput::KeyReleased(uint8_t keyCode) const {
 	if (preKey_[keyCode] && !key_[keyCode]) {
 		return true;
 	}
+
 	// トリガーでない
+	return false;
+}
+
+bool DirectInput::HasKeyPress() const {
+	for (int i = 0; i < 256; ++i) {
+		if (KeyTriggered(static_cast<uint8_t>(i))) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool DirectInput::HasMouseInput() const {
+	if (mouseState_.lX != 0 || mouseState_.lY != 0 || mouseState_.lZ != 0) {
+		return true;
+	}
+
+	for (uint8_t i = 0; i < 8; ++i) {
+		if (MouseButtonTriggered(i)) {
+			return true;
+		}
+	}
+
 	return false;
 }
 

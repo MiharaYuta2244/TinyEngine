@@ -3,6 +3,8 @@
 using namespace TinyEngine;
 
 void DecideEffect::Initialize(EngineContext* ctx) {
+	ctx_ = ctx;
+
 	// 1枚目
 	spriteFirst_ = std::make_unique<Sprite>();
 	spriteFirst_->Initialize(ctx, "white.png");
@@ -20,10 +22,12 @@ void DecideEffect::Initialize(EngineContext* ctx) {
 
 void DecideEffect::Update(float deltaTime) {
 #ifdef USE_IMGUI
-	ImGui::Begin("DecideEffect");
-	ImGui::ColorEdit4("First Color", &spriteFirstColor_.x);
-	ImGui::ColorEdit4("Second Color", &spriteSecondColor_.x);
-	ImGui::End();
+	if (ctx_->editorVisible) {
+		ImGui::Begin("DecideEffect");
+		ImGui::ColorEdit4("First Color", &spriteFirstColor_.x);
+		ImGui::ColorEdit4("Second Color", &spriteSecondColor_.x);
+		ImGui::End();
+	}
 #endif
 
 	if (!isStartAnimation_) {

@@ -205,46 +205,77 @@ void Framework::Update() {
 	timeManager_->Update();
 	fps_ = 1.0f / timeManager_->GetDeltaTime();
 	input_->Update();
+	gamePad_->Update();
 	engineContext_.menuKeyboardAvailable = true;
 
 #ifdef USE_IMGUI
-	// ImGui前処理
-	imGuiManager_->BeginFrame();
-	imGuiManager_->BeginDockSpace();
-
-	// 先にGameウィンドウにテクスチャを敷いておく
-	ImGui::Begin("Game");
-	ImVec2 panelSize = ImGui::GetContentRegionAvail();
-	ImTextureID gameTexId = (ImTextureID)srvManager_->GetGPUDescriptorHandle(gameViewRenderTexture_->GetSRVIndexColor()).ptr;
-	ImGui::Image(gameTexId, panelSize);
-
-	// ドッキングされたゲーム画面の拡縮を補正し、編集用ウィンドウへのクリックを除外する
-	const auto imagePosition = ImGui::GetItemRectMin();
-	const auto mouse = ImGui::GetIO().MousePos;
-	engineContext_.menuPointerAvailable = ImGui::IsItemHovered() && panelSize.x > 0.0f && panelSize.y > 0.0f;
-	if (engineContext_.menuPointerAvailable) {
-		engineContext_.menuPointerPosition = {(mouse.x - imagePosition.x) * WinApp::kClientWidth / panelSize.x,
-		    (mouse.y - imagePosition.y) * WinApp::kClientHeight / panelSize.y};
+	if (input_->KeyTriggered(DIK_F8)) {
+		editorVisibilityRequested_ = !editorVisibilityRequested_;
 	}
-	engineContext_.menuKeyboardAvailable = !ImGui::GetIO().WantCaptureKeyboard;
-	ImGui::End();
-#else
-	// ウィンドウの拡縮に合わせて、描画と同じ基準座標に変換する。
-	RECT client{};
-	const HWND window = winApp_->GetHWND();
-	const auto mouse = input_->GetMousePosition();
-	engineContext_.menuPointerAvailable = GetForegroundWindow() == window && GetClientRect(window, &client)
-	    && mouse.x >= 0.0f && mouse.y >= 0.0f && mouse.x < static_cast<float>(client.right) && mouse.y < static_cast<float>(client.bottom);
 
-	if (engineContext_.menuPointerAvailable) {
-		engineContext_.menuPointerPosition = {mouse.x * WinApp::kClientWidth / static_cast<float>(client.right),
-		    mouse.y * WinApp::kClientHeight / static_cast<float>(client.bottom)};
+	engineContext_.editorVisible = editorVisibilityRequested_;
+	imGuiManager_->BeginFrame();
+
+	if (engineContext_.editorVisible) {
+		imGuiManager_->BeginDockSpace();
+		if (ImGui::BeginMenuBar()) {
+			if (ImGui::BeginMenu("View")) {
+				if (ImGui::MenuItem("Show Editor", "F8", true)) {
+					editorVisibilityRequested_ = false;
+				}
+				ImGui::EndMenu();
+			}
+			ImGui::EndMenuBar();
+		}
+
+		// ドッキングされたゲーム画面の拡縮を補正し、編集用ウィンドウへのクリックを除外する
+		engineContext_.menuPointerAvailable = false;
+		if (ImGui::Begin("Game")) {
+			const ImVec2 panelSize = ImGui::GetContentRegionAvail();
+
+			if (panelSize.x > 0.0f && panelSize.y > 0.0f) {
+				const ImTextureID gameTexId = (ImTextureID)srvManager_->GetGPUDescriptorHandle(gameViewRenderTexture_->GetSRVIndexColor()).ptr;
+				ImGui::Image(gameTexId, panelSize);
+				engineContext_.menuPointerAvailable = ImGui::IsItemHovered();
+
+				if (engineContext_.menuPointerAvailable) {
+					const auto imagePosition = ImGui::GetItemRectMin();
+					const auto mouse = ImGui::GetIO().MousePos;
+					engineContext_.menuPointerPosition = {(mouse.x - imagePosition.x) * WinApp::kClientWidth / panelSize.x, (mouse.y - imagePosition.y) * WinApp::kClientHeight / panelSize.y};
+				}
+			}
+		}
+
+		engineContext_.menuKeyboardAvailable = !ImGui::GetIO().WantCaptureKeyboard;
+		ImGui::End();
 	}
 #endif
+	if (!engineContext_.editorVisible) {
+		// ウィンドウの拡縮に合わせて、描画と同じ基準座標に変換する
+		RECT client{};
+		const HWND window = winApp_->GetHWND();
+		const auto mouse = input_->GetMousePosition();
+		engineContext_.menuPointerAvailable = GetForegroundWindow() == window && GetClientRect(window, &client) && mouse.x >= 0.0f && mouse.y >= 0.0f && mouse.x < static_cast<float>(client.right) &&
+		                                      mouse.y < static_cast<float>(client.bottom);
+		if (engineContext_.menuPointerAvailable) {
+			engineContext_.menuPointerPosition = {mouse.x * WinApp::kClientWidth / static_cast<float>(client.right), mouse.y * WinApp::kClientHeight / static_cast<float>(client.bottom)};
+		}
+	}
+
+	const bool keyboardMouseInput = input_->HasKeyPress() || (engineContext_.menuPointerAvailable && input_->HasMouseInput());
+	const bool gamePadInput = gamePad_->HasNewInput();
+
+	if (!gamePad_->GetState().connected) {
+		engineContext_.usingGamePad = false;
+	} else if (keyboardMouseInput != gamePadInput) {
+		// 両方が同じフレームに入力された場合は、現在の操作デバイスを維持する
+		engineContext_.usingGamePad = gamePadInput;
+	}
+
+	gamePad_->SetRumbleEnabled(engineContext_.usingGamePad);
 
 	// デバッグカメラ更新
 	debugCamera_->Update(*input_, *gamePad_);
-	gamePad_->Update();
 }
 
 void Framework::Finalize() {
@@ -294,37 +325,28 @@ void Framework::PreDraw() {
 }
 
 void Framework::PostDraw() {
-	// SRVヒープをコマンドリストにセットするための前処理
 	SRVManagerPreDraw();
 
-#if USE_IMGUI
-	// RenderTextureからSwapChainへコピー
-	postEffectPipeline_->Excute(dxCommon_.get(), srvManager_.get(), activeRenderTexture_->GetSRVIndexColor(), activeRenderTexture_->GetSRVIndexDepth(), gameViewRenderTexture_.get());
+	// エディタ表示中はGameパネル用、ゲーム表示中はバックバッファに出力する
+	RenderTexture* outputTarget = engineContext_.editorVisible ? gameViewRenderTexture_.get() : nullptr;
+	postEffectPipeline_->Excute(dxCommon_.get(), srvManager_.get(), activeRenderTexture_->GetSRVIndexColor(), activeRenderTexture_->GetSRVIndexDepth(), outputTarget);
 
-	// レンダーターゲットをバックバッファに戻す
-	auto cmd = dxCommon_->GetCommandList();
-	D3D12_CPU_DESCRIPTOR_HANDLE backBufferRTV = dxCommon_->GetCurrentBackBufferRTV();
-	cmd->OMSetRenderTargets(1, &backBufferRTV, false, nullptr);
-
-	// ビューポートとシザー矩形もバックバッファのサイズに合わせる
-	D3D12_VIEWPORT vp = dxCommon_->CreateViewport();
-	D3D12_RECT sc = dxCommon_->CreateScissor();
-	cmd->RSSetViewports(1, &vp);
-	cmd->RSSetScissorRects(1, &sc);
-
-#else
-	// RenderTextureからSwapChainへコピー
-	postEffectPipeline_->Excute(dxCommon_.get(), srvManager_.get(), activeRenderTexture_->GetSRVIndexColor(), activeRenderTexture_->GetSRVIndexDepth());
-#endif
-
-
-	// ImGuiの内部コマンドを生成する
 #ifdef USE_IMGUI
-	imGuiManager_->EndDockSpace();
-	imGuiManager_->Render(dxCommon_->GetCommandList());
+	if (engineContext_.editorVisible) {
+		auto cmd = dxCommon_->GetCommandList();
+		const auto backBufferRTV = dxCommon_->GetCurrentBackBufferRTV();
+		cmd->OMSetRenderTargets(1, &backBufferRTV, false, nullptr);
+		const auto viewport = dxCommon_->CreateViewport();
+		const auto scissor = dxCommon_->CreateScissor();
+		cmd->RSSetViewports(1, &viewport);
+		cmd->RSSetScissorRects(1, &scissor);
+		imGuiManager_->EndDockSpace();
+		imGuiManager_->Render(cmd);
+	} else {
+		ImGui::EndFrame();
+	}
 #endif
 
-	// 描画終了
 	dxCommon_->EndFrame();
 }
 

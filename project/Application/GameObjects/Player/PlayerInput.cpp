@@ -5,11 +5,14 @@
 PlayerInputState PlayerInput::Poll(DirectInput* input, GamePad* gamePad, EngineContext* ctx, const Vector3& playerPos, bool isHolding) {
 	PlayerInputState s;
 
+	const bool usingGamePad = ctx && ctx->usingGamePad && gamePad && gamePad->GetState().connected;
+	auto* keyboardMouse = usingGamePad ? nullptr : input;
+	auto* activeGamePad = usingGamePad ? gamePad : nullptr;
 	const auto& bindings = InputBindings::Get();
-	s.moveDir.x = static_cast<float>(bindings.Down(GameAction::Right, input, gamePad)) - static_cast<float>(bindings.Down(GameAction::Left, input, gamePad));
-	s.moveDir.y = static_cast<float>(bindings.Down(GameAction::Up, input, gamePad)) - static_cast<float>(bindings.Down(GameAction::Down, input, gamePad));
-	s.grabHeld = bindings.Down(GameAction::Grab, input, gamePad);
-	s.grabPressed = bindings.Pressed(GameAction::Grab, input, gamePad);
+	s.moveDir.x = static_cast<float>(bindings.Down(GameAction::Right, keyboardMouse, activeGamePad)) - static_cast<float>(bindings.Down(GameAction::Left, keyboardMouse, activeGamePad));
+	s.moveDir.y = static_cast<float>(bindings.Down(GameAction::Up, keyboardMouse, activeGamePad)) - static_cast<float>(bindings.Down(GameAction::Down, keyboardMouse, activeGamePad));
+	s.grabHeld = bindings.Down(GameAction::Grab, keyboardMouse, activeGamePad);
+	s.grabPressed = bindings.Pressed(GameAction::Grab, keyboardMouse, activeGamePad);
 
 	if (bindings.toggleGrab) {
 		// 実際の掴み状態から判定し、投げた後や掴めなかった後は次の押下で掴めるようにする
@@ -19,26 +22,23 @@ PlayerInputState PlayerInput::Poll(DirectInput* input, GamePad* gamePad, EngineC
 
 	s.grabReleased = previousGrabHeld_ && !s.grabHeld;
 	previousGrabHeld_ = s.grabHeld;
-	s.attackPressed = bindings.Pressed(GameAction::Attack, input, gamePad);
+	s.attackPressed = bindings.Pressed(GameAction::Attack, keyboardMouse, activeGamePad);
 
-	const bool padConnected = gamePad && gamePad->GetState().connected;
-	if (!padConnected) {
-		s.aimDir = PollMouseAim(input, ctx, playerPos);
-	}
-	if (padConnected) {
-		const auto& padState = gamePad->GetState();
+	if (usingGamePad) {
+		const auto& axes = gamePad->GetState().axes;
+		constexpr float threshold = GamePad::kStickInputThreshold;
+
 		// 左スティック入力（デッドゾーンを超えていれば上書き）
-		if (std::abs(padState.axes.lx) > 0.1f || std::abs(padState.axes.ly) > 0.1f) {
-			s.moveDir.x = padState.axes.lx;
-			s.moveDir.y = -padState.axes.ly;
+		if (std::abs(axes.lx) > threshold || std::abs(axes.ly) > threshold) {
+			s.moveDir = {axes.lx, -axes.ly};
 		}
 
 		// 右スティック入力
-		if (std::abs(padState.axes.rx) > 0.1f || std::abs(padState.axes.ry) > 0.1f) {
-			s.aimDir.x = padState.axes.rx;
-			s.aimDir.y = -padState.axes.ry;
+		if (std::abs(axes.rx) > threshold || std::abs(axes.ry) > threshold) {
+			s.aimDir = {axes.rx, -axes.ry};
 		}
-
+	} else if (ctx && ctx->menuPointerAvailable) {
+		s.aimDir = PollMouseAim(ctx, playerPos);
 	}
 
 	// 斜め入力のクランプ
@@ -51,14 +51,14 @@ PlayerInputState PlayerInput::Poll(DirectInput* input, GamePad* gamePad, EngineC
 	return s;
 }
 
-Vector2 PlayerInput::PollMouseAim(DirectInput* input, EngineContext* ctx, const Vector3& playerPos)const{
+Vector2 PlayerInput::PollMouseAim(EngineContext* ctx, const Vector3& playerPos) const {
 	Vector2 aimDir = {0};
 
 	// マウスカーソル位置からプレイヤーの向く方向を計算
 	if (ctx && ctx->object3dCommon) {
 		Camera* camera = ctx->object3dCommon->GetDefaultCamera();
 		if (camera) {
-			Vector2 mousePos = input->GetMousePosition();
+			const Vector2 mousePos = ctx->menuPointerPosition;
 
 			// スクリーン座標からNDC座標
 			float nx = (2.0f * mousePos.x) / static_cast<float>(WinApp::kClientWidth) - 1.0f;

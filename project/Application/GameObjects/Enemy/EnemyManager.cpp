@@ -61,6 +61,9 @@ void EnemyManager::Update(
 
 	// 生きている敵をすべて更新
 	for (auto& enemy : enemies_) {
+		// 発射パーティクルはダウン中やアクティブ範囲外でも寿命を進める
+		enemy->UpdateMuzzleParticles();
+
 		Vector3 enemyPos = enemy->GetPos();
 		float dx = playerPos.x - enemyPos.x;
 		float dy = playerPos.y - enemyPos.y;

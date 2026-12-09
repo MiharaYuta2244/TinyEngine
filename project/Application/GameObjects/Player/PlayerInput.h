@@ -22,7 +22,7 @@ public:
 
 private:
 	// マウスのレイ計算
-	Vector2 PollMouseAim(DirectInput* input, EngineContext* ctx, const Vector3& playerPos) const;
+	Vector2 PollMouseAim(EngineContext* ctx, const Vector3& playerPos) const;
 
 private:
 	bool previousGrabHeld_ = false;

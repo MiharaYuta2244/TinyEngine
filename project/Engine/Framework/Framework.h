@@ -98,6 +98,7 @@ private:
 #ifdef USE_IMGUI
 	// ImGuiManager
 	std::unique_ptr<ImGuiManager> imGuiManager_;
+	bool editorVisibilityRequested_ = true;
 #endif
 
 	// テクスチャマネージャー

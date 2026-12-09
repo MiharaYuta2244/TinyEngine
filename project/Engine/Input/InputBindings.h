@@ -23,6 +23,7 @@ public:
 	static bool KeyboardDown(int code, DirectInput* input);
 
 	// 操作に対応する入力の押下状態と、押した瞬間を取得する
+	// 使用しない入力機器にはnullptrを渡す
 	bool Down(GameAction action, DirectInput* input, GamePad* gamePad) const;
 	bool Pressed(GameAction action, DirectInput* input, GamePad* gamePad) const;
 

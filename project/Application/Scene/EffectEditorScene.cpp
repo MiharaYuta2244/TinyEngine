@@ -67,11 +67,13 @@ void EffectEditorScene::Update() {
 	float deltaTime = ctx_.timeManager->GetDeltaTime();
 
 #ifdef USE_IMGUI
-	DrawEffectList();
-	DrawEmitterList();
-	DrawInspector();
-	DrawPreviewControls();
-	HandleShortcuts();
+	if (ctx_.engineContext->editorVisible) {
+		DrawEffectList();
+		DrawEmitterList();
+		DrawInspector();
+		DrawPreviewControls();
+		HandleShortcuts();
+	}
 #endif
 
 	UpdatePreview(deltaTime);

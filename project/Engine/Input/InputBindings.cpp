@@ -60,13 +60,13 @@ bool InputBindings::KeyboardDown(int code, DirectInput* input) {
 
 bool InputBindings::Down(GameAction action, DirectInput* input, GamePad* gamePad) const {
 	const int i = static_cast<int>(action);
-	return KeyboardDown(keyboard[i], input) || (gamePad && PadDown(pad[i], gamePad->GetState()));
+	return (input && KeyboardDown(keyboard[i], input)) || (gamePad && PadDown(pad[i], gamePad->GetState()));
 }
 
 bool InputBindings::Pressed(GameAction action, DirectInput* input, GamePad* gamePad) const {
 	const int i = static_cast<int>(action);
 	const int code = keyboard[i];
-	bool pressed = code >= kMouseBase ? input->MouseButtonTriggered(static_cast<uint8_t>(code - kMouseBase)) : input->KeyTriggered(static_cast<uint8_t>(code));
+	const bool pressed = input && (code >= kMouseBase ? input->MouseButtonTriggered(static_cast<uint8_t>(code - kMouseBase)) : input->KeyTriggered(static_cast<uint8_t>(code)));
 	return pressed || (gamePad && PadDown(pad[i], gamePad->GetState()) && !previousPad_[i]);
 }
 

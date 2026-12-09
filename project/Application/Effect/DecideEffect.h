@@ -18,6 +18,8 @@ public:
 	void Reset() { isStartAnimation_ = false; }
 
 private:
+	EngineContext* ctx_ = nullptr;
+
 	// スプライト
 	std::unique_ptr<TinyEngine::Sprite> spriteFirst_;  // 1枚目
 	std::unique_ptr<TinyEngine::Sprite> spriteSecond_; // 2枚目
