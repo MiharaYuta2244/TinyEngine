@@ -406,6 +406,8 @@ xcopy /Y "$(windowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDi
   <ItemGroup>
     <ClInclude Include="Application\Collision\CollisionEvent.h" />
     <ClInclude Include="Application\Fade\FadeStyle.h" />
+    <ClInclude Include="Application\GameObjects\Knockback.h" />
+    <ClInclude Include="Application\GameObjects\ObjectRender\InteractionOutline.h" />
     <ClInclude Include="Application\GameObjects\PlayTestConfig.h" />
     <ClInclude Include="Application\Game\GameAudio.h" />
     <ClInclude Include="Engine\Animation\AnimationLibrary.h" />

@@ -73,7 +73,7 @@ void Enemy::Initialize(EngineContext* ctx, Vector3 pos, EnemyType type, DecalMan
 
 void Enemy::Update(
     float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager,
-    const std::optional<Vector3>& distraction) {
+    const std::optional<Vector3>& distraction, uint32_t visionFrame) {
 	if (isDead_) {
 		return;
 	}
@@ -137,7 +137,7 @@ void Enemy::Update(
 	}
 
 	// 状態に応じた視界の更新処理
-	UpdateVisionCone(obstacles, doorManager, glassManager);
+	UpdateVisionCone(obstacles, doorManager, glassManager, visionFrame);
 
 	// 「!」マークのアニメーションが終了していれば「!」マークインスタンスを削除
 	if (exclamationMark_) {
@@ -530,7 +530,7 @@ void Enemy::UpdateChargeEffect() {
 	}
 }
 
-void Enemy::UpdateVisionCone(const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager) {
+void Enemy::UpdateVisionCone(const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager, uint32_t visionFrame) {
 	const bool obscure = PlaytestConfig::obscureMode;
 	visionCone_->SetIgnoreObstacles(obscure);
 
@@ -542,7 +542,7 @@ void Enemy::UpdateVisionCone(const std::vector<AABB>& obstacles, DoorManager* do
 	// 視界
 	visionCone_->SetTranslate(transform_.translate);
 	visionCone_->SetRotate(transform_.rotate);
-	visionCone_->Update(obstacles, doorManager->GetObjects(), glassManager->GetObjects());
+	visionCone_->Update(obstacles, doorManager->GetObjects(), glassManager->GetObjects(), visionFrame);
 }
 
 void Enemy::UpdateKnockback(float deltaTime) {

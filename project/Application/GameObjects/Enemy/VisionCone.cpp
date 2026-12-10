@@ -6,6 +6,7 @@
 #include "MathUtility.h"
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 using namespace TinyEngine;
 using namespace DirectX;
@@ -17,6 +18,7 @@ void VisionCone::Initialize(EngineContext* ctx, float radius, float angleDegrees
 	radius_ = radius;
 	angleDegrees_ = angleDegrees;
 	segments_ = segments;
+	lastUpdateFrame_.reset();
 
 	// トランスフォームの初期化
 	transform_ = {
@@ -129,38 +131,65 @@ void VisionCone::CreateConstantBuffers() {
 	cameraResource_->Map(0, nullptr, reinterpret_cast<void**>(&cameraData_));
 }
 
-void VisionCone::Update(const std::vector<AABB>& obstacles, const std::list<std::unique_ptr<Door>>& doors, const std::list<std::unique_ptr<Glass>>& glasses) {
+void VisionCone::Update(
+    const std::vector<AABB>& obstacles, const std::list<std::unique_ptr<Door>>& doors, const std::list<std::unique_ptr<Glass>>& glasses,
+    std::optional<uint32_t> frame) {
 	// ワールド行列の再計算
 	worldMatrix_ = MathUtility::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
 
+	// 初回と更新再開時は、古い交差結果を残さないよう全頂点を更新する
+	const bool refreshAll = !frame || !lastUpdateFrame_ || *frame - *lastUpdateFrame_ != 1u;
+	if (refreshAll) {
+		UpdateMesh(obstacles, doors, glasses, 0, 1);
+	} else if (!ignoreObstacles_) {
+		// 更新しない頂点には前フレームのローカル座標とUVを保持する
+		UpdateMesh(obstacles, doors, glasses, *frame % 2u, 2);
+	}
+	lastUpdateFrame_ = frame;
+
+	// WVP行列の計算
+	Camera* camera = ctx_->object3dCommon->GetDefaultCamera();
+	if (camera) {
+		cameraData_->worldPosition = camera->GetTranslation();
+		const Matrix4x4& viewProjectionMatrix = camera->GetViewProjectionMatrix();
+		worldViewProjectionMatrix_ = MathUtility::Multiply(worldMatrix_, viewProjectionMatrix);
+	} else {
+		worldViewProjectionMatrix_ = worldMatrix_;
+	}
+
+	// 定数バッファへ書き込み
+	transformMatrixData_->WVP = worldViewProjectionMatrix_;
+	transformMatrixData_->World = worldMatrix_;
+	transformMatrixData_->WorldInverseTranspose = MathUtility::MakeIdentity4x4();
+}
+
+void VisionCone::UpdateMesh(
+    const std::vector<AABB>& obstacles, const std::list<std::unique_ptr<Door>>& doors, const std::list<std::unique_ptr<Glass>>& glasses,
+    uint32_t firstRay, uint32_t rayStep) {
 	// 頂点バッファをMapしてアクセス可能にする
 	VertexData* vertices = nullptr;
-	vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertices));
-
-	vertices[0].position = {0.0f, 0.0f, 0.0f, 1.0f};
+	const D3D12_RANGE readRange{0, 0};
+	vertexResource_->Map(0, &readRange, reinterpret_cast<void**>(&vertices));
 
 	float halfAngle = angleDegrees_ * 0.5f;
 	float angleStep = angleDegrees_ / segments_;
 
 	// 各セグメントについてレイキャストを行う
-	for (uint32_t i = 0; i <= segments_; ++i) {
+	for (uint32_t i = firstRay; i <= segments_; i += rayStep) {
 		float currentAngle = -halfAngle + (angleStep * i);
 		float rad = currentAngle * (std::numbers::pi_v<float> / 180.0f);
 
 		// ローカル座標系での最大到達点
 		Vector3 localTarget = {std::sin(rad) * radius_, 0.0f, std::cos(rad) * radius_};
 
-		// ワールド座標に変換してレイを生成
-		Vector3 worldOrigin = transform_.translate;
-		Vector3 worldTarget = MathUtility::Transform(localTarget, worldMatrix_);
-
-		Segment ray;
-		ray.origin = worldOrigin;
-		ray.diff = {worldTarget.x - worldOrigin.x, worldTarget.y - worldOrigin.y, worldTarget.z - worldOrigin.z};
-
 		float closestT = 1.0f;
 
 		if (!ignoreObstacles_) {
+			// ワールド座標に変換してレイを生成
+			const Vector3 worldOrigin = transform_.translate;
+			const Vector3 worldTarget = MathUtility::Transform(localTarget, worldMatrix_);
+			const Segment ray{worldOrigin, {worldTarget.x - worldOrigin.x, worldTarget.y - worldOrigin.y, worldTarget.z - worldOrigin.z}};
+
 			// 全ての壁に対して交差判定を行う
 			for (const auto& obstacle : obstacles) {
 				float t = 0.0f;
@@ -203,21 +232,6 @@ void VisionCone::Update(const std::vector<AABB>& obstacles, const std::list<std:
 
 	// 頂点バッファのアンマップ
 	vertexResource_->Unmap(0, nullptr);
-
-	// WVP行列の計算
-	Camera* camera = ctx_->object3dCommon->GetDefaultCamera();
-	if (camera) {
-		cameraData_->worldPosition = camera->GetTranslation();
-		const Matrix4x4& viewProjectionMatrix = camera->GetViewProjectionMatrix();
-		worldViewProjectionMatrix_ = MathUtility::Multiply(worldMatrix_, viewProjectionMatrix);
-	} else {
-		worldViewProjectionMatrix_ = worldMatrix_;
-	}
-
-	// 定数バッファへ書き込み
-	transformMatrixData_->WVP = worldViewProjectionMatrix_;
-	transformMatrixData_->World = worldMatrix_;
-	transformMatrixData_->WorldInverseTranspose = MathUtility::MakeIdentity4x4();
 }
 
 void VisionCone::Draw(const std::string& texturePath) {

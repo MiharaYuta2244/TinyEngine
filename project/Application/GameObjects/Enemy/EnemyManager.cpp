@@ -15,6 +15,7 @@ void EnemyManager::Initialize(EngineContext* ctx, DecalManager* bloodDecalManage
 	ctx_ = ctx;
 	bloodDecalManager_ = bloodDecalManager;
 	blastWarnings_.clear();
+	visionFrame_ = 0;
 
 	// 足跡管理インスタンス生成&初期化
 	footprintManager_ = std::make_unique<FootprintManager>();
@@ -27,6 +28,7 @@ void EnemyManager::Initialize(EngineContext* ctx, DecalManager* bloodDecalManage
 
 void EnemyManager::Update(
     float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager) {
+	++visionFrame_;
 
 	// 敵がアクティブかどうかに関わらず、足跡は毎フレーム更新
 	footprintManager_->Update(deltaTime);
@@ -86,8 +88,9 @@ void EnemyManager::Update(
 					}
 				}
 			}
+
 			enemy->SetActive(true);
-			enemy->Update(deltaTime, player, enemyWeapons, obstacles, doorManager, glassManager, distraction);
+			enemy->Update(deltaTime, player, enemyWeapons, obstacles, doorManager, glassManager, distraction, visionFrame_);
 		} else {
 			// 範囲外ならアクティブフラグをおろし、更新をスキップ
 			enemy->SetActive(false);

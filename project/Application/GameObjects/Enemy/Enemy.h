@@ -1,20 +1,20 @@
 #pragma once
-#include "GameObjects/Knockback.h"
 #include "AABB.h"
 #include "Behavior/EnemyBehavior.h"
 #include "DecalManager.h"
+#include "Effect/FootprintManager.h"
 #include "EnemyAI.h"
 #include "EnemyAnimator.h"
 #include "EnemyType.h"
 #include "ExclamationMark.h"
-#include "Effect/FootprintManager.h"
 #include "GameObjects/IGameObject.h"
+#include "GameObjects/Knockback.h"
 #include "GameObjects/ObjectRender/ObjectRender.h"
 #include "GameTimer.h"
 #include "Particle.h"
-#include "VisionCone.h"
 #include "PiyoEffect.h"
 #include "Utility/VisualPalette.h"
+#include "VisionCone.h"
 
 class EnemyWeaponManager;
 class Player;
@@ -39,7 +39,7 @@ public:
 	// 更新処理
 	void Update(
 	    float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager,
-	    const std::optional<Vector3>& distraction);
+	    const std::optional<Vector3>& distraction, uint32_t visionFrame);
 
 	void UpdateMuzzleParticles();
 
@@ -165,11 +165,11 @@ private:
 	void UpdateChargeEffect();
 
 	// 状態に応じた視界の更新処理
-	void UpdateVisionCone(const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager);
+	void UpdateVisionCone(const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager, uint32_t visionFrame);
 
 	// ノックバックの更新
 	void UpdateKnockback(float deltaTime);
-	
+
 	// アニメーションの更新処理
 	void UpdateAnimation(Vector3 prevPos);
 
@@ -182,7 +182,7 @@ private:
 	// 速度ベクトル
 	Vector3 velocity_ = {0.0f, 0.0f, 0.0f};
 
-	std::unique_ptr<ObjectRender> render_;               // 描画用インスタンス
+	std::unique_ptr<ObjectRender> render_; // 描画用インスタンス
 	bool appearanceDirty_ = false;
 	std::unique_ptr<ObjectRender> renderGun_;            // 武器描画用インスタンス
 	std::unique_ptr<EnemyAI> ai_;                        // AI

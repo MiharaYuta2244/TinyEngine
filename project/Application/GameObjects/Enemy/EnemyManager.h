@@ -68,6 +68,7 @@ private:
 
 	// 敵オブジェクトのリスト
 	std::list<std::unique_ptr<Enemy>> enemies_;
+	uint32_t visionFrame_ = 0;
 
 	// 血痕管理クラスポインタ
 	TinyEngine::DecalManager* bloodDecalManager_ = nullptr;

@@ -8,6 +8,7 @@
 #include <d3d12.h>
 #include <list>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 #include <wrl.h>
@@ -40,7 +41,10 @@ public:
 	/// <summary>
 	/// 更新処理
 	/// </summary>
-	void Update(const std::vector<AABB>& obstacles, const std::list<std::unique_ptr<Door>>& doors, const std::list<std::unique_ptr<Glass>>& glasses);
+	/// <param name="frame">レイを分散する際の更新フレーム番号。省略時は全方向を更新</param>
+	void Update(
+	    const std::vector<AABB>& obstacles, const std::list<std::unique_ptr<Door>>& doors, const std::list<std::unique_ptr<Glass>>& glasses,
+	    std::optional<uint32_t> frame = std::nullopt);
 
 	/// <summary>
 	/// 描画処理
@@ -58,7 +62,12 @@ public:
 	}
 	void SetTransform(const Transform& transform) { transform_ = transform; }
 	void SetChargeProgress(float progress) { material_.chargeProgress = progress; }
-	void SetIgnoreObstacles(bool ignore) { ignoreObstacles_ = ignore; }
+	void SetIgnoreObstacles(bool ignore) {
+		if (ignoreObstacles_ != ignore) {
+			ignoreObstacles_ = ignore;
+			lastUpdateFrame_.reset();
+		}
+	}
 
 	// Getter
 	Transform& GetTransform() { return transform_; }
@@ -74,6 +83,10 @@ private:
 	/// 各種定数バッファの生成
 	/// </summary>
 	void CreateConstantBuffers();
+
+	void UpdateMesh(
+	    const std::vector<AABB>& obstacles, const std::list<std::unique_ptr<Door>>& doors, const std::list<std::unique_ptr<Glass>>& glasses,
+	    uint32_t firstRay, uint32_t rayStep);
 
 private:
 	EngineContext* ctx_ = nullptr;
@@ -110,6 +123,7 @@ private:
 
 	// 交差判定フラグ
 	bool ignoreObstacles_ = false;
+	std::optional<uint32_t> lastUpdateFrame_;
 };
 
 } // namespace TinyEngine
