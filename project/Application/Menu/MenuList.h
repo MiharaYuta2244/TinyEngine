@@ -8,6 +8,7 @@
 #include <Sprite.h>
 #include <functional>
 #include <array>
+#include <optional>
 #include <string>
 
 struct MenuItem {
@@ -24,6 +25,9 @@ struct MenuItem {
 	bool keepActive = false;
 	std::function<std::wstring()> dynamicLabel;
 	std::function<void(int)> onAdjust;
+
+	// 行の左端と中央の高さを基準に、クリックで増減する方向を返す
+	std::function<int(Vector2)> pointerAdjustment;
 };
 
 /// <summary>
@@ -38,6 +42,7 @@ public:
 	void AddItem(const std::wstring& label, std::function<void()> onSelect, bool keepActive = false);
 	void SetDynamicLabel(std::function<std::wstring()> label) { items_.back().dynamicLabel = std::move(label); }
 	void SetAdjustment(std::function<void(int)> adjust) { items_.back().onAdjust = std::move(adjust); }
+	void SetPointerAdjustment(std::function<int(Vector2)> adjust) { items_.back().pointerAdjustment = std::move(adjust); }
 
 	// ON/OFFを切り替えるトグル項目
 	void AddToggleItem(const std::wstring& label, bool* target);
@@ -45,6 +50,9 @@ public:
 
 	// JSONの識別名と紐付け、編集値を描画と入力判定の両方に反映する
 	void BindLayout(const std::string& key, const MenuLayoutParameters* customDefaults = nullptr);
+
+	// 保存対象外のレイアウトを参照する。レイアウトは呼び出し側で保持する
+	void SetLayout(MenuLayoutParameters& layout);
 	void SetTitleStyle() { titleStyle_ = true; }
 
 	// 更新処理
@@ -53,6 +61,8 @@ public:
 	// 描画処理
 	void Draw();
 	int SelectedIndex() const { return currentIndex_; }
+	void SetSelectedIndex(int index);
+	std::optional<Vector2> GetVisibleRowCenter(int index) const;
 
 	// メニューの開始座標を変更する
 	void SetStartPos(const Vector2& pos) { startPos_ = pos; }

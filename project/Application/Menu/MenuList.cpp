@@ -35,14 +35,19 @@ void MenuList::ResetState(bool resetSelection) {
 	isDecided_ = false;
 	draggingSlider_ = -1;
 	if (resetSelection) {
-		currentIndex_ = scrollTop_ = 0;
-		scrollOffset_ = 0.0f;
+		SetSelectedIndex(0);
 	}
 	previousPointerPosition_ = ctx_->menuPointerPosition;
 	pointerWasAvailable_ = ctx_->menuPointerAvailable;
 	navigationRepeat_.Reset(true);
 	adjustmentRepeat_.Reset(true);
 	verticalStickDirection_ = horizontalStickDirection_ = 0;
+}
+
+void MenuList::SetSelectedIndex(int index) {
+	currentIndex_ = std::clamp(index, 0, std::max(0, static_cast<int>(items_.size()) - 1));
+	scrollTop_ = maxVisibleCount_ > 0 ? std::max(0, currentIndex_ - maxVisibleCount_ + 1) : 0;
+	scrollOffset_ = static_cast<float>(scrollTop_);
 }
 
 void MenuList::AddItem(const std::wstring& label, std::function<void()> onSelect, bool keepActive) {
@@ -229,7 +234,11 @@ void MenuList::BindLayout(const std::string& key, const MenuLayoutParameters* cu
 		defaults.items.resize(items_.size());
 	}
 
-	layout_ = &MenuLayoutStore::Get().Register(key, defaults);
+	SetLayout(MenuLayoutStore::Get().Register(key, defaults));
+}
+
+void MenuList::SetLayout(MenuLayoutParameters& layout) {
+	layout_ = &layout;
 	ApplyLayout();
 }
 
@@ -259,6 +268,15 @@ void MenuList::ApplyLayout() {
 Vector2 MenuList::GetRowPosition(int index) const {
 	const auto offset = layout_ ? layout_->items[index].offset : Vector2{};
 	return {startPos_.x + offset.x, GetRowY(index) + offset.y};
+}
+
+std::optional<Vector2> MenuList::GetVisibleRowCenter(int index) const {
+	if (index < 0 || index >= static_cast<int>(items_.size()) || !IsRowVisible(index)) {
+		return std::nullopt;
+	}
+
+	const auto row = GetRowPosition(index);
+	return Vector2{row.x, row.y + offsetY_ * 0.5f};
 }
 
 bool MenuList::HasRowPanel(const MenuItem& item) const { return item.toggleValue || item.sliderValue || (layout_ && layout_->rowPanels); }
@@ -332,7 +350,7 @@ bool MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime, con
 	const int vertical = static_cast<int>(downHeld) - static_cast<int>(upHeld);
 	const int horizontal = static_cast<int>(rightHeld) - static_cast<int>(leftHeld);
 	int navigation = navigationRepeat_.Update(vertical, deltaTime, delay, layout_ ? layout_->navigationRepeatInterval : 0.09f);
-	const int adjustment = adjustmentRepeat_.Update(horizontal, deltaTime, delay, layout_ ? layout_->adjustmentRepeatInterval : 0.04f);
+	int adjustment = adjustmentRepeat_.Update(horizontal, deltaTime, delay, layout_ ? layout_->adjustmentRepeatInterval : 0.04f);
 
 	if (ctx_->menuPointerAvailable) {
 		if (input->GetMouseWheel() > 0.0f) {
@@ -380,6 +398,10 @@ bool MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime, con
 							*item.toggleValue = mouse.x < controlX + width * 0.5f;
 							confirmedControl = true;
 						}
+					} else if (item.pointerAdjustment) {
+						const auto center = *GetVisibleRowCenter(currentIndex_);
+						adjustment = item.pointerAdjustment({mouse.x - center.x, mouse.y - center.y});
+						decide = adjustment == 0;
 					} else {
 						decide = true;
 					}

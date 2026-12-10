@@ -4,6 +4,8 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <optional>
+#include <span>
 #include <string>
 
 class ColorPreviewScene;
@@ -79,7 +81,15 @@ private:
 	// 移動先の決定ロックを解除し、操作可能な状態で階層を切り替える
 	void Enter(Page page);
 	static std::wstring ActionName(int action);
-	void InitializeColorMenu(EngineContext* ctx);
+	void InitializeColorMenu(EngineContext* ctx, DecideEffect& decideEffect);
+	enum class ColorChoice { Preset, Target, Count };
+	static std::span<const wchar_t* const> ColorChoices(ColorChoice choice);
+	int ColorChoiceIndex(ColorChoice choice) const;
+	void SetColorChoice(ColorChoice choice, int index);
+	void OpenColorChoices(ColorChoice choice);
+	void CloseColorChoices();
+	void DrawColorSelectors(const MenuPalette& colors);
+	void DrawColorChoices(const MenuPalette& colors);
 	std::string LayoutKey(const PageInfo& info) const;
 	Vector2 SwatchPosition(int index) const;
 	void DrawColorEditor(const MenuPalette& colors);
@@ -113,4 +123,18 @@ private:
 	TinyEngine::Sprite titlePreviewFrame_;
 	std::array<TinyEngine::Sprite, kSwatchCount> swatches_;
 	TinyEngine::TextSprite previewTitle_, previewTarget_;
+
+	struct ColorSelector {
+		TinyEngine::Sprite frame, background, leftButton, rightButton;
+		std::array<TinyEngine::Sprite, static_cast<std::size_t>(VisualColor::Count)> markers;
+		TinyEngine::TextSprite value, leftArrow, rightArrow;
+	};
+
+	static constexpr auto kColorChoiceCount = static_cast<std::size_t>(ColorChoice::Count);
+	std::array<ColorSelector, kColorChoiceCount> colorSelectors_;
+	MenuLayoutParameters colorChoiceLayout_;
+	std::array<MenuList, kColorChoiceCount> colorChoiceMenus_;
+	std::optional<ColorChoice> openColorChoice_;
+	TinyEngine::Sprite colorChoicePanel_, colorChoiceFocus_;
+	TinyEngine::TextSprite colorChoiceTitle_;
 };
