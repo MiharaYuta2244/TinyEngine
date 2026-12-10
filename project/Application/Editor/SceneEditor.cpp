@@ -251,35 +251,11 @@ void SceneEditor::UpdatePicking(const SceneContext& ctx) {
 		return;
 	}
 
-	if (ctx.keyboard->MouseButtonTriggered(0)) {
-		// ウィンドウが折りたたまれている場合は取得せず終了
-		if (!ImGui::Begin("Game")) {
-			ImGui::End();
-			return;
-		}
-
-		ImVec2 mousePos = ImGui::GetMousePos();
-		ImVec2 windowPos = ImGui::GetWindowPos();
-		ImVec2 contentMin = ImGui::GetWindowContentRegionMin();
-		ImVec2 contentMax = ImGui::GetWindowContentRegionMax();
-		ImGui::End();
-
-		// Gameウィンドウ内の実際の描画領域の左上座標とサイズ
-		ImVec2 viewPos = ImVec2(windowPos.x + contentMin.x, windowPos.y + contentMin.y);
-		ImVec2 viewSize = ImVec2(contentMax.x - contentMin.x, contentMax.y - contentMin.y);
-
-		// ウィンドウ内でのローカルマウス座標
-		float localMouseX = mousePos.x - viewPos.x;
-		float localMouseY = mousePos.y - viewPos.y;
-
-		// マウスカーソルがGameウィンドウの描画領域外にある場合はピッキング処理をしない
-		if (localMouseX < 0.0f || localMouseX > viewSize.x || localMouseY < 0.0f || localMouseY > viewSize.y) {
-			return;
-		}
-
-		// デバイス座標系に正規化
-		float nx = (2.0f * localMouseX) / viewSize.x - 1.0f;
-		float ny = 1.0f - (2.0f * localMouseY) / viewSize.y;
+	if (ctx.engineContext->menuPointerAvailable && ctx.keyboard->MouseButtonTriggered(0)) {
+		// 実際に描画されたGameパネルの座標を使う
+		const auto mouse = ctx.engineContext->menuPointerPosition;
+		const float nx = (2.0f * mouse.x) / WinApp::kClientWidth - 1.0f;
+		const float ny = 1.0f - (2.0f * mouse.y) / WinApp::kClientHeight;
 
 		Matrix4x4 viewMat = ctx.currentCamera->GetViewMatrix();
 		Matrix4x4 projMat = ctx.currentCamera->GetProjection();

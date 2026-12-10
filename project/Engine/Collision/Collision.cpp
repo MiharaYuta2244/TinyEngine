@@ -2,6 +2,7 @@
 #include "MathOperator.h"
 #include "MathUtility.h"
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 
 bool Collision::Intersect(const Sphere& s1, const Sphere& s2) {
@@ -223,32 +224,23 @@ bool Collision::Intersect(const Ray& ray, const AABB& aabb, float& outDistance) 
 	float tMin = 0.0f;
 	float tMax = FLT_MAX;
 
-	// X軸
-	if (abs(ray.direction.x) > 0.0001f) {
-		float t1 = (aabb.min.x - ray.origin.x) / ray.direction.x;
-		float t2 = (aabb.max.x - ray.origin.x) / ray.direction.x;
+	const auto intersectAxis = [&](float origin, float direction, float min, float max) {
+		// 平行な場合も、始点がこの軸の範囲内にある必要がある
+		if (direction == 0.0f) {
+			return origin >= min && origin <= max;
+		}
+
+		const float t1 = (min - origin) / direction;
+		const float t2 = (max - origin) / direction;
 		tMin = std::max(tMin, std::min(t1, t2));
 		tMax = std::min(tMax, std::max(t1, t2));
-	}
+		return tMin <= tMax;
+	};
 
-	// Y軸
-	if (abs(ray.direction.y) > 0.0001f) {
-		float t1 = (aabb.min.y - ray.origin.y) / ray.direction.y;
-		float t2 = (aabb.max.y - ray.origin.y) / ray.direction.y;
-		tMin = std::max(tMin, std::min(t1, t2));
-		tMax = std::min(tMax, std::max(t1, t2));
-	}
-
-	// Z軸
-	if (abs(ray.direction.z) > 0.0001f) {
-		float t1 = (aabb.min.z - ray.origin.z) / ray.direction.z;
-		float t2 = (aabb.max.z - ray.origin.z) / ray.direction.z;
-		tMin = std::max(tMin, std::min(t1, t2));
-		tMax = std::min(tMax, std::max(t1, t2));
-	}
-
-	if (tMin > tMax) {
-		return false; // 交差していない
+	if (!intersectAxis(ray.origin.x, ray.direction.x, aabb.min.x, aabb.max.x) ||
+	    !intersectAxis(ray.origin.y, ray.direction.y, aabb.min.y, aabb.max.y) ||
+	    !intersectAxis(ray.origin.z, ray.direction.z, aabb.min.z, aabb.max.z)) {
+		return false;
 	}
 
 	outDistance = tMin;

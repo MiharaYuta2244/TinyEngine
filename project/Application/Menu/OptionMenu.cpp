@@ -540,6 +540,7 @@ bool OptionMenu::Update(DirectInput* input, GamePad* gamePad, float deltaTime, c
 			const auto swatch = SwatchPosition(i);
 			if (mouse.x >= swatch.x && mouse.x < swatch.x + kSwatchSize.x && mouse.y >= swatch.y && mouse.y < swatch.y + kSwatchSize.y) {
 				swatchIndex_ = i;
+				activeMenu->SetSelectedIndex(kSwatchMenuRow);
 				ApplySwatch();
 				selectedSwatch = true;
 				break;
@@ -547,12 +548,12 @@ bool OptionMenu::Update(DirectInput* input, GamePad* gamePad, float deltaTime, c
 		}
 	}
 
-	const bool interacted = activeMenu->Update(input, gamePad, deltaTime, projectedPointer);
+	const bool interacted = selectedSwatch || activeMenu->Update(input, gamePad, deltaTime, projectedPointer);
 
 	if (SettingsStorage::Serialize(*effects_) != before) {
 		Save();
 	}
-	return interacted || selectedSwatch;
+	return interacted;
 }
 
 void OptionMenu::Draw() {

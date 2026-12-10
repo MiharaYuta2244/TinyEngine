@@ -321,7 +321,7 @@ void GamePlayScene::Update() {
 	controlUI_->Update();
 	if (ctx_.engineContext->editorVisible) {
 		stage_->DrawImGui();
-		enemyManager_->DrawImGui();
+		enemyManager_->DrawImGui(*player_);
 		controlUI_->DrawImGui();
 		player_->DrawImGui();
 	}

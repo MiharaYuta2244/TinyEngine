@@ -160,7 +160,7 @@ void EnemyManager::DrawVision(const VisualPalette& palette) {
 	}
 }
 
-void EnemyManager::DrawImGui() {
+void EnemyManager::DrawImGui([[maybe_unused]] Player& player) {
 #ifdef USE_IMGUI
 	ImGui::Begin("Enemy Manager");
 
@@ -204,6 +204,10 @@ void EnemyManager::DrawImGui() {
 
 			// 敵の削除ボタン
 			if (ImGui::Button("Delete")) {
+				if (player.GetGrabbedEnemy() == enemy.get()) {
+					player.ReleaseGrabbedEnemy();
+				}
+
 				it = enemies_.erase(it);
 				ImGui::PopID();
 				continue;

@@ -45,7 +45,7 @@ public:
 	void UpdateBlastWarnings();
 	void Draw(const VisualPalette& palette);
 	void DrawVision(const VisualPalette& palette);
-	void DrawImGui();
+	void DrawImGui([[maybe_unused]] Player& player);
 	void SetMove();
 	void SetStop();
 
