@@ -32,7 +32,7 @@ public:
 		Vector3 position{};
 		Vector3 rotate{};
 		Vector2 forward{0.0f, 1.0f}; // XZ平面の向き
-		bool enableAttack = false;   // 攻撃可能か
+		bool enableAttack = false;   // 敵が攻撃判定に入っているか
 		float deltaTime = 0.0f;
 	};
 
@@ -42,6 +42,7 @@ public:
 		bool grabbedItem = false;  // 投擲アイテムを掴んだ瞬間
 		bool grabbedBarricade = false;
 		bool attacked = false;     // 攻撃を行った
+		bool shoved = false;       // 手ぶらで突き飛ばした（空振りを含む）
 		bool stopMovement = false; // プレイヤーの速度を0にしてほしい
 	};
 

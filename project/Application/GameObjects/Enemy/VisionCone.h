@@ -53,6 +53,13 @@ public:
 	void Draw(const std::string& texturePath = "");
 
 	// Setter
+	void SetDimensions(float radius, float angleDegrees) {
+		if (radius_ != radius || angleDegrees_ != angleDegrees) {
+			radius_ = radius;
+			angleDegrees_ = angleDegrees;
+			lastUpdateFrame_.reset();
+		}
+	}
 	void SetScale(const Vector3& scale) { transform_.scale = scale; }
 	void SetRotate(const Vector3& rotate) { transform_.rotate = rotate; }
 	void SetTranslate(const Vector3& translate) { transform_.translate = translate; }

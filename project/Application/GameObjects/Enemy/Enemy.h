@@ -125,13 +125,14 @@ public:
 	void SetActive(bool isActive) { isActive_ = isActive; }
 
 	// ノックバックパワーのGetter
-	float GetKnockBackPower() const { return Knockback::kPower; }
+	float GetKnockBackPower() const;
 
 	// ノックバック摩擦のGetter
-	float GetKnockBackFriction() const { return Knockback::kFriction; }
+	float GetKnockBackFriction() const;
 
 	// ダウン状態にする
-	void StartDown(float duration = 3.0f);
+	void StartDown();
+	void StartDown(float duration);
 
 	// ダウン状態かどうか
 	bool IsDown() const { return isDown_; }
@@ -233,7 +234,6 @@ private:
 	// ダウン関連
 	bool isDown_ = false;
 	GameTimer downTimer_;
-	float downDuration_ = 3.0f;
 
 	// 足跡関連
 	FootprintManager* footprintManager_ = nullptr;

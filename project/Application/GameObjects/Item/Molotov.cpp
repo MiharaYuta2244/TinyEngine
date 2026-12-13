@@ -1,4 +1,5 @@
 #include "Molotov.h"
+#include "Utility/GameplayTuning.h"
 #include "Collision.h"
 #include "EffectLibrary.h"
 #include "MathOperator.h"
@@ -7,10 +8,44 @@
 #include <algorithm>
 #include <cmath>
 
+namespace {
+struct MolotovSettings {
+	float throwSpeed = 16.0f;
+	float throwVerticalSpeed = 8.0f;
+	float throwHeightOffset = 0.8f;
+	float gravity = 22.0f;
+	float fireRadius = 4.0f;
+	float fireDuration = 5.0f;
+	float damageDelay = 1.0f;
+};
+
+constexpr TuningJson::Field<MolotovSettings> kFields[] = {
+	{"throwSpeed", "Throw Speed", &MolotovSettings::throwSpeed, 0.0f, 40.0f},
+	{"throwVerticalSpeed", "Vertical Throw Speed", &MolotovSettings::throwVerticalSpeed, 0.0f, 20.0f},
+	{"throwHeightOffset", "Throw Height Offset", &MolotovSettings::throwHeightOffset, 0.0f, 5.0f},
+	{"gravity", "Gravity", &MolotovSettings::gravity, 1.0f, 60.0f},
+	{"fireRadius", "Fire Radius (next ignition)", &MolotovSettings::fireRadius, 0.1f, 15.0f},
+	{"fireDuration", "Fire Duration (s, next ignition)", &MolotovSettings::fireDuration, 0.1f, 30.0f},
+	{"damageDelay", "Player Exposure Before Damage (s)", &MolotovSettings::damageDelay, 0.0f, 30.0f},
+};
+
+auto& GetMolotovConfig() {
+	static TuningJson::Config config("GameplayTuning/Molotov.json", kFields, [] { return TuningJson::LegacyGroup("molotov"); });
+	return config;
+}
+} // namespace
+
+#ifdef USE_IMGUI
+void Molotov::DrawSettingsImGui() {
+	GetMolotovConfig().DrawImGui("Molotov");
+}
+#endif
+
 Molotov::Molotov() = default;
 Molotov::~Molotov() = default;
 
 void Molotov::Initialize(EngineContext* ctx, const Transform& transform) {
+	GetMolotovConfig();
 	ctx_ = ctx;
 	transform_ = transform;
 	render_ = std::make_unique<ObjectRender>();
@@ -23,32 +58,35 @@ void Molotov::Throw(const Vector3& direction) {
 		return;
 	}
 
-	velocity_ = MathUtility::Normalize(direction) * kThrowSpeed;
-	velocity_.y = kThrowVerticalSpeed;
+	const auto& tuning = GetMolotovConfig().Get();
+	velocity_ = MathUtility::Normalize(direction) * tuning.throwSpeed;
+	velocity_.y = tuning.throwVerticalSpeed;
 	transform_.translate.y = GetThrowStartHeight();
+	flightGravity_ = tuning.gravity;
 	inFlight_ = true;
 }
 
 float Molotov::GetThrowRange() const {
-	return kThrowSpeed * GetTimeToGround(GetThrowStartHeight() - kGroundY, kThrowVerticalSpeed);
+	const auto& tuning = GetMolotovConfig().Get();
+	return tuning.throwSpeed * GetTimeToGround(GetThrowStartHeight() - kGroundY, tuning.throwVerticalSpeed, tuning.gravity);
 }
 
 float Molotov::GetThrowStartHeight() const {
-	return std::max(transform_.translate.y, kGroundY) + kThrowHeightOffset;
+	return std::max(transform_.translate.y, kGroundY) + GetMolotovConfig().Get().throwHeightOffset;
 }
 
-float Molotov::GetTimeToGround(float height, float verticalSpeed) {
-	return (verticalSpeed + std::sqrt(verticalSpeed * verticalSpeed + 2.0f * kGravity * height)) / kGravity;
+float Molotov::GetTimeToGround(float height, float verticalSpeed, float gravity) {
+	return (verticalSpeed + std::sqrt(verticalSpeed * verticalSpeed + 2.0f * gravity * std::max(0.0f, height))) / gravity;
 }
 
 void Molotov::Update(float deltaTime) {
 	if (inFlight_) {
-		const float timeToGround = GetTimeToGround(transform_.translate.y - kGroundY, velocity_.y);
+		const float timeToGround = GetTimeToGround(transform_.translate.y - kGroundY, velocity_.y, flightGravity_);
 		const float step = std::min(deltaTime, timeToGround);
 		previousPos_ = transform_.translate;
 		transform_.translate += velocity_ * step;
-		transform_.translate.y -= 0.5f * kGravity * step * step;
-		velocity_.y -= kGravity * step;
+		transform_.translate.y -= 0.5f * flightGravity_ * step * step;
+		velocity_.y -= flightGravity_ * step;
 		transform_.rotate.x += 8.0f * step;
 		grounded_ = deltaTime >= timeToGround;
 		if (grounded_) {
@@ -91,11 +129,26 @@ void Molotov::LandIfGrounded() {
 }
 
 void Molotov::Ignite() {
+	const auto& tuning = GetMolotovConfig().Get();
 	inFlight_ = false;
 	broken_ = true;
-	fireTime_ = kFireDuration;
+	fireTime_ = tuning.fireDuration;
+	fireRadius_ = tuning.fireRadius;
 
-	EffectLibrary::Get().Spawn(ctx_, "MolotovFire", transform_.translate, particles_);
+	if (const auto* source = EffectLibrary::Get().Find("MolotovFire")) {
+		const MolotovSettings defaults;
+		const float radiusScale = fireRadius_ / defaults.fireRadius;
+		const float durationScale = fireTime_ / defaults.fireDuration;
+		auto effect = *source;
+		for (auto& emitter : effect.emitters) {
+			emitter.extent.x *= radiusScale;
+			emitter.extent.z *= radiusScale;
+			if (!emitter.burst && !emitter.loop) {
+				emitter.duration *= durationScale;
+			}
+		}
+		EffectBuilder::Spawn(ctx_, effect, transform_.translate, particles_);
+	}
 	for (auto& particle : particles_) {
 		particle->Update();
 	}
@@ -105,7 +158,7 @@ bool Molotov::OverlapsFire(const AABB& body) const {
 	const Vector3& center = transform_.translate;
 	const float dx = center.x - std::clamp(center.x, body.min.x, body.max.x);
 	const float dz = center.z - std::clamp(center.z, body.min.z, body.max.z);
-	return dx * dx + dz * dz <= kFireRadius * kFireRadius &&
+	return dx * dx + dz * dz <= fireRadius_ * fireRadius_ &&
 	    body.min.y <= center.y + 2.0f && body.max.y >= center.y - 0.5f;
 }
 
@@ -117,7 +170,7 @@ bool Molotov::UpdatePlayerExposure(bool inside, float deltaTime) {
 	}
 
 	playerExposure_ += deltaTime;
-	return !damagedPlayer_ && playerExposure_ >= kDamageDelay;
+	return !damagedPlayer_ && playerExposure_ >= GetMolotovConfig().Get().damageDelay;
 }
 
 void Molotov::Draw() {

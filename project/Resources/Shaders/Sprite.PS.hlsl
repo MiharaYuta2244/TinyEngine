@@ -21,7 +21,7 @@ struct Material
     int enableShine;
     int enableGradient;
     int enableVoronoi;
-    float padding;
+    int clampTexture;
 };
 
 struct PixelShaderOutput
@@ -32,6 +32,7 @@ struct PixelShaderOutput
 ConstantBuffer<Material> gMaterial : register(b0);
 Texture2D<float4> gTexture : register(t0);
 SamplerState gSampler : register(s0);
+SamplerState gClampSampler : register(s1);
 
 // 乱数生成用関数
 float2 random2(float2 p)
@@ -72,7 +73,9 @@ PixelShaderOutput main(VertexShaderOutput input)
 {
     // UV変換
     float4 transformedUV = mul(float4(input.texcoord, 0.0f, 1.0f), gMaterial.uvTransform);
-    float4 textureColor = gTexture.Sample(gSampler, transformedUV.xy);
+    float4 textureColor = gMaterial.clampTexture
+        ? gTexture.Sample(gClampSampler, transformedUV.xy)
+        : gTexture.Sample(gSampler, transformedUV.xy);
 
     // アルファテスト
     if (textureColor.a < 0.5)

@@ -1,7 +1,32 @@
 #include "PlayerMove.h"
-#include "Utility/GameplayTuning.h"
+#include "PlayerSettings.h"
+#include <algorithm>
 #include <cmath>
 #include <numbers>
+
+namespace {
+constexpr float kShoveDistance = 0.5f;
+constexpr float kShoveDuration = 0.12f;
+}
+
+void PlayerMove::StartShove(Vector2 forward) {
+	shoveDirection_ = forward;
+	shoveRemaining_ = kShoveDuration;
+}
+
+void PlayerMove::UpdateShove(Transform& transform, float deltaTime) {
+	if (shoveRemaining_ <= 0.0f) {
+		return;
+	}
+
+	// 残り距離の差分だけを加算し、衝突で押し戻された分は次フレームに持ち越さない
+	const float before = shoveRemaining_ / kShoveDuration;
+	shoveRemaining_ = std::max(0.0f, shoveRemaining_ - deltaTime);
+	const float after = shoveRemaining_ / kShoveDuration;
+	const float distance = kShoveDistance * (before * before - after * after);
+	transform.translate.x += shoveDirection_.x * distance;
+	transform.translate.z += shoveDirection_.y * distance;
+}
 
 void PlayerMove::Update(Transform* transform, Vector2 inputDir, Vector2 aimDir, float deltaTime, float speedMultiplier, bool isHoldingEnemy) {
 	Vector3& rotate = transform->rotate;
@@ -15,7 +40,7 @@ void PlayerMove::Update(Transform* transform, Vector2 inputDir, Vector2 aimDir, 
 	bool hasAimInput = (aimLength > 0.1f);
 
 	// 移動速度の計算
-	const auto& tuning = GameplayTuning::Get().player;
+	const auto& tuning = PlayerSettings::Get();
 	float moveSpeed = 0.0f;
 	if (inputLength > 0.8f) {
 		moveSpeed = tuning.dashSpeed;
@@ -33,9 +58,9 @@ void PlayerMove::Update(Transform* transform, Vector2 inputDir, Vector2 aimDir, 
 		ResetVelocity();
 	}
 
-	float rotSpeed = rotationSpeed_;
+	float rotSpeed = tuning.rotationSpeed;
 	if (isHoldingEnemy) {
-		rotSpeed *= rotateMultiplier_;
+		rotSpeed *= tuning.heldRotationMultiplier;
 	}
 
 	// 回転処理

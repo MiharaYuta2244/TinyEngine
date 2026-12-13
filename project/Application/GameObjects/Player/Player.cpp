@@ -1,4 +1,6 @@
 #include "Player.h"
+#include "PlayerSettings.h"
+#include "Utility/GameplayTuning.h"
 #include "ColorPalette.h"
 #include "DebugCamera.h"
 #include "Effect/EffectGenerator.h"
@@ -11,6 +13,34 @@
 #include "PostEffectPipeline.h"
 #include <algorithm>
 #include <cmath>
+
+namespace {
+constexpr TuningJson::Field<PlayerSettings> kFields[] = {
+	{"walkSpeed", "Walk Speed", &PlayerSettings::walkSpeed, 0.0f, 30.0f},
+	{"runSpeed", "Run Speed", &PlayerSettings::runSpeed, 0.0f, 30.0f},
+	{"dashSpeed", "Dash Speed", &PlayerSettings::dashSpeed, 0.0f, 30.0f},
+	{"grabRange", "Grab Range", &PlayerSettings::grabRange, 0.1f, 10.0f},
+	{"holdOffset", "Hold Offset", &PlayerSettings::holdOffset, 0.1f, 5.0f},
+	{"rotationSpeed", "Turn Speed", &PlayerSettings::rotationSpeed, 0.0f, 20.0f},
+	{"heldRotationMultiplier", "Turn Multiplier While Holding", &PlayerSettings::heldRotationMultiplier, 0.0f, 2.0f},
+	{"heldMoveMultiplier", "Move Multiplier While Holding", &PlayerSettings::heldMoveMultiplier, 0.0f, 2.0f},
+	{"initialHP", "Starting HP (next stage)", &PlayerSettings::initialHP, 1.0f, PlayerSettings::kMaxHP},
+	{"invincibleDuration", "Invincibility After Hit (s)", &PlayerSettings::invincibleDuration, 0.0f, 10.0f},
+};
+
+auto& GetPlayerConfig() {
+	static TuningJson::Config config("GameplayTuning/Player.json", kFields, [] { return TuningJson::LegacyGroup("player"); });
+	return config;
+}
+} // namespace
+
+const PlayerSettings& PlayerSettings::Get() { return GetPlayerConfig().Get(); }
+
+#ifdef USE_IMGUI
+void PlayerSettings::DrawImGui() {
+	GetPlayerConfig().DrawImGui("Player", ImGuiTreeNodeFlags_DefaultOpen);
+}
+#endif
 
 using namespace TinyEngine;
 
@@ -52,7 +82,7 @@ void Player::Initialize(EngineContext* ctx, TinyEngine::DecalManager* bloodDecal
 
 	// HP管理用インスタンス生成&初期化
 	hp_ = std::make_unique<PlayerHealth>();
-	hp_->Initialize(maxHP_, 1.0f);
+	hp_->Initialize(PlayerSettings::kMaxHP, PlayerSettings::Get().initialHP);
 
 	healthHat_.worn.Initialize(ctx, "PlayerHealthHat.obj");
 	healthHat_.flying.Initialize(ctx, "PlayerHealthHat.obj");
@@ -117,7 +147,7 @@ void Player::Update(
 
 	// 掴んでいる場合は速度を低下
 	if (grab_->IsHolding()) {
-		speedMultiplier_ *= 0.3f;
+		speedMultiplier_ *= PlayerSettings::Get().heldMoveMultiplier;
 	}
 
 	if (!hp_->IsDead()) {
@@ -176,6 +206,15 @@ void Player::Update(
 	}
 	if (wasHoldingBarricade || grabResult.grabbedBarricade) {
 		isAttackTriggered_ = false;
+	}
+
+	if (hp_->IsDead() || grab_->IsHolding() || (grabResult.attacked && !grabResult.shoved)) {
+		move_->CancelShove();
+	} else {
+		if (grabResult.shoved) {
+			move_->StartShove(grabCtx.forward);
+		}
+		move_->UpdateShove(transform_, deltaTime);
 	}
 
 	const bool isPullingBarricade = grab_->IsPullingBarricade() && !hp_->IsDead();
@@ -643,7 +682,7 @@ void Player::OnCollisionEnter(const CollisionEvent& event, const CollisionContex
 }
 
 void Player::OnCollisionStay(const CollisionEvent& event, const CollisionContext&) {
-	// 1度でも攻撃判定と敵が当たると攻撃可能状態にする
+	// 敵の掴み・ノックバック判定に使う。空振りの可否とは独立。
 	if (event.selfPart == CollisionPart::Attack && event.other.CompareTag(CollisionTag::Enemy)) {
 		SetEnableAttack(true);
 	}

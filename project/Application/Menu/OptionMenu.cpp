@@ -586,11 +586,13 @@ void OptionMenu::DrawPanel() {
 	heading_->Draw();
 }
 
-void OptionMenu::DrawHelp() {
+void OptionMenu::DrawHelp(float opacity) {
 	const auto& layout = MenuLayoutStore::Get().Layout(LayoutKey(kPages[static_cast<int>(page_)]));
 	help_->SetPosition(layout.helpPosition);
 	help_->SetScale(layout.helpScale);
-	help_->SetColor(layout.colors.help);
+	auto color = layout.colors.help;
+	color.w *= opacity;
+	help_->SetColor(color);
 	std::wstring hint = L"W/S・上下：選択　Enter/Space・A：決定　Esc・B：戻る";
 
 	if (captureAction_ >= 0) {

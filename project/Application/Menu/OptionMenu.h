@@ -44,7 +44,7 @@ public:
 	// 描画関数
 	void Draw();
 	void DrawPanel();
-	void DrawHelp();
+	void DrawHelp(float opacity = 1.0f);
 	void PrepareDraw();
 	bool IsColorEditorOpen() const { return page_ == Page::Colors; }
 	bool UsesSettingsPanel() const { return page_ != Page::Root; }

@@ -1,6 +1,7 @@
 #pragma once
 #include "EngineContext.h"
 #include "GameObjects/Enemy/EnemyType.h"
+#include "GameObjects/Enemy/EnemySettings.h"
 #include <cstdint>
 #include <memory>
 #include <list>
@@ -37,7 +38,7 @@ public:
 	virtual int GetMaxHP() const = 0;
 
 	// 弾の発射インターバルGetter
-	virtual float GetShotInterval() const { return 1.5f; }
+	virtual float GetShotInterval() const { return EnemySettings::Get().shotInterval; }
 
 	// 警戒開始後、1発目だけに使う発射インターバル
 	virtual float GetFirstShotInterval() const { return GetShotInterval(); }

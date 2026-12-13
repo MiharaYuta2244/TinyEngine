@@ -6,7 +6,11 @@
 /// </summary>
 class ShotgunBehavior : public EnemyBehaviorBase {
 public:
+#ifdef USE_IMGUI
+	static void DrawSettingsImGui();
+#endif
+
 	EnemyType GetType() const override { return EnemyType::Shotgun; }
-	int GetMaxHP() const override { return 2; }
+	int GetMaxHP() const override;
 	void Shot(const ShotContext& c) override;
 };

@@ -6,7 +6,7 @@
 #include "MathOperator.h"
 #include "MathUtility.h"
 #include "Random.h"
-#include "Utility/GameplayTuning.h"
+#include "EnemySettings.h"
 #include <cmath>
 #include <numbers>
 
@@ -16,14 +16,18 @@ void EnemyAI::Initialize(Transform* transform, EngineContext* ctx, IEnemyBehavio
 	transform_ = transform;
 	ctx_ = ctx;
 	behavior_ = behavior;
-	shotIntervalNormal_ = behavior_->GetShotInterval();
+}
+
+Visionparam EnemyAI::GetVisionParam() const {
+	const auto& tuning = EnemySettings::Get();
+	return {tuning.visionRadius, tuning.visionAngleDegrees};
 }
 
 void EnemyAI::Update(
     float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager, const std::optional<Vector3>& distraction) {
 	// 炎上した敵への注意より、プレイヤーの視認を優先する
 	if (distraction && (state_ == State::Normal || state_ == State::Vigilance) && !CheckPlayerInVision(player, obstacles, doorManager, glassManager)) {
-		LookatPlayer(deltaTime, *distraction, transform_->translate, hearTurnSpeed_);
+		LookatPlayer(deltaTime, *distraction, transform_->translate, EnemySettings::Get().hearingTurnSpeed);
 		canSeePlayer_ = false;
 		ResetShotTimer();
 		return;
@@ -51,7 +55,7 @@ void EnemyAI::Update(
 
 void EnemyAI::Ignite() {
 	state_ = State::Burning;
-	burnTime_ = kBurnDuration;
+	burnTime_ = EnemySettings::Get().burnDuration;
 	panicTurnTime_ = 0.0f;
 	canSeePlayer_ = false;
 	currentPath_.clear();
@@ -74,7 +78,7 @@ void EnemyAI::UpdateBurning(float deltaTime, const std::vector<AABB>& obstacles,
 		panicTurnTime_ = RandomUtils::RangeFloat(0.25f, 0.55f);
 	}
 
-	constexpr float speed = 15.0f;
+	const float speed = EnemySettings::Get().burningSpeed;
 	const Vector3 position = transform_->translate;
 	for (int attempt = 0; attempt < 8; ++attempt) {
 		const Vector3 direction{std::sin(panicHeading_), 0.0f, std::cos(panicHeading_)};
@@ -117,6 +121,7 @@ void EnemyAI::LookatPlayer(float deltaTime, Vector3 playerPos, Vector3 enemyPos,
 }
 
 void EnemyAI::UpdateNormal(float deltaTime, Player* player, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager) {
+	const auto& tuning = EnemySettings::Get();
 	// 視界チェックを行い、見つけたら警戒状態へ遷移
 	if (CheckPlayerInVision(player, obstacles, doorManager, glassManager)) {
 		state_ = State::Vigilance;
@@ -134,9 +139,9 @@ void EnemyAI::UpdateNormal(float deltaTime, Player* player, const std::vector<AA
 	bool isPlayerMoving = player->IsMoving();
 
 	// プレイヤーが動いていて、かつ音が聞こえる範囲内にいる場合
-	if (isPlayerMoving && distSq <= hearingRadius_ * hearingRadius_) {
+	if (isPlayerMoving && distSq <= tuning.hearingRadius * tuning.hearingRadius) {
 		// 音のした方向へ素早く振り向く
-		LookatPlayer(deltaTime, playerPos, enemyPos, hearTurnSpeed_);
+		LookatPlayer(deltaTime, playerPos, enemyPos, tuning.hearingTurnSpeed);
 
 		// 音に気を取られている演出として、徘徊状態を待機で上書きする
 		isPatrolWaiting_ = true;
@@ -193,11 +198,11 @@ void EnemyAI::UpdateNormal(float deltaTime, Player* player, const std::vector<AA
 
 			} else {
 				// 壁が無ければ移動
-				transform_->translate.x += patrolDir_.x * patrolSpeed_ * deltaTime;
-				transform_->translate.z += patrolDir_.z * patrolSpeed_ * deltaTime;
+				transform_->translate.x += patrolDir_.x * tuning.patrolSpeed * deltaTime;
+				transform_->translate.z += patrolDir_.z * tuning.patrolSpeed * deltaTime;
 
 				// 進行方向へ体を向ける
-				LookatPlayer(deltaTime, transform_->translate + patrolDir_, transform_->translate);
+				LookatPlayer(deltaTime, transform_->translate + patrolDir_, transform_->translate, tuning.turnSpeed);
 			}
 		}
 	}
@@ -205,6 +210,7 @@ void EnemyAI::UpdateNormal(float deltaTime, Player* player, const std::vector<AA
 
 void EnemyAI::UpdateVigilance(
     float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager) {
+	const auto& tuning = EnemySettings::Get();
 	Vector3 playerPos = player->GetPosition();
 	Vector3 enemyPos = transform_->translate;
 
@@ -213,18 +219,16 @@ void EnemyAI::UpdateVigilance(
 	canSeePlayer_ = canSeePlayer;
 
 	if (canSeePlayer) {
-		// 見えている場合、タイマーをリセットし、最後の位置を更新
-		lostSightTimer_ = kLostSightDuration_;
+		// 見えている場合、タイマーをリセットし最後の位置を更新
+		lostSightTimer_ = tuning.lostSightDuration;
 		lastKnownPlayerPos_ = playerPos;
 
 		// プレイヤーの方を向く
-		LookatPlayer(deltaTime, playerPos, enemyPos);
+		LookatPlayer(deltaTime, playerPos, enemyPos, tuning.turnSpeed);
 
 		// 追跡経路が残っていたらクリア
-		if (!currentPath_.empty()) {
-			currentPath_.clear();
-			pathUpdateTimer_ = 0.0f;
-		}
+		currentPath_.clear();
+		pathUpdateTimer_ = 0.0f;
 
 		// 警戒状態時は基本的に射撃を行う
 		Vector3 toTarget = playerPos - enemyPos;
@@ -259,10 +263,10 @@ void EnemyAI::UpdateVigilance(
 		// 目標を「最後に見えた位置」にして経路計算し、A*で回り込む
 		pathUpdateTimer_ -= deltaTime;
 
-		if (pathUpdateTimer_ <= 0.0f) {
+		if (pathUpdateTimer_ <= 0.0f && (currentPath_.empty() || currentWaypointIndex_ < currentPath_.size())) {
 			currentPath_ = AStarPathfinder::FindPath(enemyPos, lastKnownPlayerPos_, obstacles);
 			currentWaypointIndex_ = 0;
-			pathUpdateTimer_ = 0.5f; // 再計算の頻度
+			pathUpdateTimer_ = tuning.pathUpdateInterval;
 		}
 
 		// 計算された経路に沿って移動
@@ -272,7 +276,7 @@ void EnemyAI::UpdateVigilance(
 			toWaypoint.y = 0.0f;
 
 			const float distance = std::sqrt(toWaypoint.x * toWaypoint.x + toWaypoint.z * toWaypoint.z);
-			const float moveDistance = 10.0f * deltaTime;
+			const float moveDistance = tuning.chaseSpeed * deltaTime;
 			if (distance <= moveDistance) {
 				// 壁際で経路を外れないよう、ウェイポイントまで進んでから次へ
 				transform_->translate.x = targetWaypoint.x;
@@ -285,18 +289,23 @@ void EnemyAI::UpdateVigilance(
 				transform_->translate.z += moveDir.z * moveDistance;
 
 				// 見失って移動している間は進行方向を向かせる
-				LookatPlayer(deltaTime, enemyPos + moveDir, enemyPos);
+				LookatPlayer(deltaTime, enemyPos + moveDir, enemyPos, tuning.turnSpeed);
+			}
+		}
+
+		// 経路の終点に着いたら、近くにいるプレイヤーの方を向く
+		if (!currentPath_.empty() && currentWaypointIndex_ == currentPath_.size()) {
+			const float turnRadius = tuning.postChaseTurnRadius;
+			Vector3 toPlayer = playerPos - transform_->translate;
+			toPlayer.y = 0.0f;
+			if (turnRadius > 0.0f && MathUtility::LengthSquared(toPlayer) <= turnRadius * turnRadius) {
+				LookatPlayer(deltaTime, playerPos, transform_->translate, tuning.hearingTurnSpeed);
 			}
 		}
 	}
-
-	// 追跡の目標を、最後に見えた座標にする
-	Vector3 toTarget = lastKnownPlayerPos_ - enemyPos;
-	toTarget.y = 0.0f;
-	float distSq = toTarget.x * toTarget.x + toTarget.z * toTarget.z;
 }
 
-float EnemyAI::GetHoldChargeTime() const { return GameplayTuning::Get().enemy.heldShotDelay; }
+float EnemyAI::GetHoldChargeTime() const { return EnemySettings::Get().heldShotDelay; }
 
 void EnemyAI::UpdateHold(float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons) {
 	// 同じ拘束中に始まった連射は続け、掴み直しで新しい射撃は始めない
@@ -360,7 +369,8 @@ bool EnemyAI::CheckPlayerInVision(Player* player, const std::vector<AABB>& obsta
 
 	// 距離判定
 	float distSq = toPlayer.x * toPlayer.x + toPlayer.z * toPlayer.z;
-	if (distSq > visionParam_.radius * visionParam_.radius) {
+	const auto vision = GetVisionParam();
+	if (distSq > vision.radius * vision.radius) {
 		return false; // 視界より遠い
 	}
 
@@ -377,7 +387,7 @@ bool EnemyAI::CheckPlayerInVision(Player* player, const std::vector<AABB>& obsta
 	float dot = forward.x * toPlayer.x + forward.z * toPlayer.z;
 
 	// 視野角の半分の角度のコサイン値を求める
-	float halfAngleRadian = MathUtility::DegreeToRadian(visionParam_.angle / 2.0f);
+	float halfAngleRadian = MathUtility::DegreeToRadian(vision.angle / 2.0f);
 	float cosLimit = std::cos(halfAngleRadian);
 
 	if (dot < cosLimit) {
@@ -485,7 +495,7 @@ std::optional<Vector3> EnemyAI::FirePendingShot(const Vector3& muzzle, std::uint
 
 	if (aimPendingShotAtTarget_) {
 		// 通常射撃にだけ照準のばらつきを加える
-		const float spread = GameplayTuning::Get().enemy.aimSpreadDegrees;
+		const float spread = EnemySettings::Get().aimSpreadDegrees;
 		yaw += MathUtility::DegreeToRadian(RandomUtils::RangeFloat(-spread, spread));
 	}
 

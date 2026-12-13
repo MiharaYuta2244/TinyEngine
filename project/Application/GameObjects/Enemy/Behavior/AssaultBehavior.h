@@ -6,11 +6,15 @@
 /// </summary>
 class AssaultBehavior : public EnemyBehaviorBase {
 public:
+#ifdef USE_IMGUI
+	static void DrawSettingsImGui();
+#endif
+
 	EnemyType GetType() const override { return EnemyType::Assault; }
-	int GetMaxHP() const override { return 1; }
-	float GetShotInterval() const override { return 0.4f; }
-	float GetFirstShotInterval() const override { return 1.5f; } // 1発目は通常の敵と同じ
+	int GetMaxHP() const override;
+	float GetShotInterval() const override;
+	float GetFirstShotInterval() const override { return IEnemyBehavior::GetShotInterval(); }
 	void Shot(const ShotContext& c) override;
-	float GetHoldBurstDuration() const override { return 1.5f; }
-	float GetHoldBurstInterval() const override { return 0.4f; }
+	float GetHoldBurstDuration() const override;
+	float GetHoldBurstInterval() const override;
 };

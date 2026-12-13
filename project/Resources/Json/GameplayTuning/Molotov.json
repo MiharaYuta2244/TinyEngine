@@ -1,0 +1,9 @@
+{
+  "throwSpeed": 16.0,
+  "throwVerticalSpeed": 8.0,
+  "throwHeightOffset": 0.8,
+  "gravity": 22.0,
+  "fireRadius": 4.0,
+  "fireDuration": 5.0,
+  "damageDelay": 1.0
+}

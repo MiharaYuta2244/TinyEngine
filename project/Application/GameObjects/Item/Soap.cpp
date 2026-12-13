@@ -1,4 +1,5 @@
 #include "Soap.h"
+#include "Utility/GameplayTuning.h"
 #include "GameObjects/Enemy/Enemy.h"
 #include "EffectLibrary.h"
 #include "MathUtility.h"
@@ -6,13 +7,45 @@
 #include <algorithm>
 #include <numbers>
 
+namespace {
+struct SoapSettings {
+	float throwSpeed = 40.0f;
+	float friction = 1.0f;
+	float dangerousSpeed = 4.0f;
+	float bubbleDuration = 4.0f;
+};
+
+constexpr TuningJson::Field<SoapSettings> kFields[] = {
+	{"throwSpeed", "Throw Speed", &SoapSettings::throwSpeed, 0.0f, 80.0f},
+	{"friction", "Friction", &SoapSettings::friction, 0.1f, 10.0f},
+	{"dangerousSpeed", "Direct Hit Speed Threshold", &SoapSettings::dangerousSpeed, 0.1f, 80.0f},
+	{"bubbleDuration", "Bubble Duration (s)", &SoapSettings::bubbleDuration, 0.1f, 20.0f},
+};
+
+auto& GetSoapConfig() {
+	static TuningJson::Config config("GameplayTuning/Soap.json", kFields, [] { return TuningJson::LegacyGroup("soap"); });
+	return config;
+}
+} // namespace
+
+#ifdef USE_IMGUI
+void Soap::DrawSettingsImGui() {
+	GetSoapConfig().DrawImGui("Soap");
+}
+#endif
+
 int Soap::index = 0;
 
 Soap::Soap() { id_ = index++; }
 
 Soap::~Soap() = default;
 
+float Soap::GetThrowSpeed() const { return throwSpeedOverride_.value_or(GetSoapConfig().Get().throwSpeed); }
+
+float Soap::GetFriction() const { return GetSoapConfig().Get().friction; }
+
 void Soap::Initialize(EngineContext* ctx, const Transform& transform) {
+	GetSoapConfig();
 	ctx_ = ctx;
 	transform_ = transform;
 
@@ -58,7 +91,7 @@ void Soap::Throw(const Vector3& velocity) {
 
 	// ベクトルの長さが十分あれば正規化して設定したスピードを適用
 	if (MathUtility::LengthSquared(velocity) > 0.0001f) {
-		velocity_ = MathUtility::Scale(MathUtility::Normalize(velocity), throwSpeed_);
+		velocity_ = MathUtility::Scale(MathUtility::Normalize(velocity), GetThrowSpeed());
 	} else {
 		velocity_ = {0.0f, 0.0f, 0.0f};
 	}
@@ -69,7 +102,9 @@ void Soap::Throw(const Vector3& velocity) {
 
 bool Soap::IsDangerous() const {
 	float speedSq = velocity_.x * velocity_.x + velocity_.z * velocity_.z;
-	return isThrown_ && speedSq >= kDangerousSpeedSq_;
+	const float dangerousSpeed = GetSoapConfig().Get().dangerousSpeed;
+
+	return isThrown_ && speedSq >= dangerousSpeed * dangerousSpeed;
 }
 
 void Soap::UpdateMove(float deltaTime) {
@@ -83,8 +118,9 @@ void Soap::UpdateMove(float deltaTime) {
 	transform_.translate.z += velocity_.z * deltaTime;
 
 	// 摩擦による減速
-	velocity_.x = MathUtility::Lerp(velocity_.x, 0.0f, friction_ * deltaTime);
-	velocity_.z = MathUtility::Lerp(velocity_.z, 0.0f, friction_ * deltaTime);
+	const float damping = std::min(GetFriction() * deltaTime, 1.0f);
+	velocity_.x = MathUtility::Lerp(velocity_.x, 0.0f, damping);
+	velocity_.z = MathUtility::Lerp(velocity_.z, 0.0f, damping);
 
 	// 十分減速したら停止扱いにして泡を発生させる
 	if (std::abs(velocity_.x) < 0.1f && std::abs(velocity_.z) < 0.1f) {
@@ -99,7 +135,7 @@ void Soap::UpdateMove(float deltaTime) {
 			}
 
 			isBroken_ = true;
-			bubbleTimer_.Initialize(bubbleDuration_);
+			bubbleTimer_.Initialize(GetSoapConfig().Get().bubbleDuration);
 		}
 	}
 }
@@ -158,9 +194,10 @@ bool Soap::ConsumeJustBroken() {
 }
 
 void Soap::StartBubble() {
+	const float duration = GetSoapConfig().Get().bubbleDuration;
 	isBubbleActive_ = true;
-	bubbleTimer_.Initialize(bubbleDuration_);
-	SpawnBubbleEffect();
+	bubbleTimer_.Initialize(duration);
+	SpawnBubbleEffect(duration);
 }
 
 void Soap::StopBubble() {
@@ -168,7 +205,7 @@ void Soap::StopBubble() {
 	bubbleEffect_.clear(); // 掴まれた・投げ直された時は余韻も含めて即消す
 }
 
-void Soap::SpawnBubbleEffect() {
+void Soap::SpawnBubbleEffect(float duration) {
 	bubbleEffect_.clear();
 
 	// 発生範囲は当たり判定と揃える
@@ -179,7 +216,7 @@ void Soap::SpawnBubbleEffect() {
 
 	// 発生を止めるタイミングは泡の持続時間に合わせる
 	for (auto& particle : bubbleEffect_) {
-		particle->SetEmitMode(false, bubbleDuration_);
+		particle->SetEmitMode(false, duration);
 	}
 }
 

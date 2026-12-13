@@ -4,6 +4,7 @@
 #include "GameObjects/ObjectRender/ObjectRender.h"
 #include "ThrowableItem.h"
 #include "GameTimer.h"
+#include <optional>
 #include <vector>
 
 namespace TinyEngine {
@@ -15,6 +16,10 @@ class Particle;
 /// </summary>
 class Soap : public ThrowableItem {
 public:
+#ifdef USE_IMGUI
+	static void DrawSettingsImGui();
+#endif
+
 	CollisionTag GetTag() const override { return CollisionTag::Soap; }
 	void OnCollisionEnter(const CollisionEvent& event, const CollisionContext& context) override;
 
@@ -66,14 +71,14 @@ public:
 	bool IsConsumed() const { return isConsumed_; }
 
 	// 投げるスピードのGetter/Setter
-	float GetThrowSpeed() const { return throwSpeed_; }
-	void SetThrowSpeed(float speed) { throwSpeed_ = speed; }
+	float GetThrowSpeed() const;
+	void SetThrowSpeed(float speed) { throwSpeedOverride_ = speed; }
 
 	// 壊れた瞬間の処理
 	bool ConsumeJustBroken();
 
 	// 摩擦係数のGetter
-	float GetFriction() const { return friction_; }
+	float GetFriction() const;
 
 private:
 	// 速度・摩擦の適用
@@ -92,7 +97,7 @@ private:
 	void StopBubble();
 
 	// 泡のエフェクト生成
-	void SpawnBubbleEffect();
+	void SpawnBubbleEffect(float duration);
 
 private:
 	EngineContext* ctx_ = nullptr;
@@ -103,8 +108,6 @@ private:
 	AABB bubbleArea_{}; // 泡の当たり判定
 
 	Vector3 velocity_ = {0.0f, 0.0f, 0.0f}; // 移動速度
-	float friction_ = 1.0f;                 // 減衰率
-	float stopThreshold_ = 0.3f;            // これ以下で停止扱い
 
 	Vector3 halfSize_ = {0.5f, 0.3f, 0.5f};       // 本体当たり判定の半径
 	Vector3 bubbleHalfSize_ = {4.0f, 0.5f, 4.0f}; // 泡の当たり判定の半径
@@ -112,9 +115,6 @@ private:
 	bool isThrown_ = false;       // 投げられて飛んでいる最中か
 	bool isBubbleActive_ = false; // 泡が発生しているか
 	GameTimer bubbleTimer_;       // 泡の持続時間タイマー
-	float bubbleDuration_ = 4.0f; // 泡の持続時間
-
-	static constexpr float kDangerousSpeedSq_ = 16.0f; // 直接ヒットで即ダウンさせる速度閾値
 
 	// オブジェクト数カウント用
 	static int index;
@@ -127,7 +127,7 @@ private:
 	bool isBroken_ = false;
 
 	// 投げるスピード
-	float throwSpeed_ = 40.0f;
+	std::optional<float> throwSpeedOverride_;
 
 	// 破壊された瞬間のフラグ
 	bool justBroken_ = false;

@@ -68,6 +68,7 @@ public:
 	void SetIsFlipY(const bool& isFlipY) { isFlipY_ = isFlipY; }
 	void SetTextureLeftTop(const Vector2& textureLeftTop) { textureLeftTop_ = textureLeftTop; }
 	void SetTextureSize(const Vector2& textureSize) { textureSize_ = textureSize; }
+	void SetClampTexture(bool clampTexture) { materialData_->clampTexture = clampTexture; }
 	void SetEnableShine(const uint32_t& enableShine) { materialData_->enableShine = enableShine; }
 	void SetShineColor(const Vector4& shineColor) { materialData_->shineColor = shineColor; }
 	void SetShineParams(const Vector4& shineParams) { materialData_->shineParams = shineParams; }
@@ -146,7 +147,7 @@ private:
 		int32_t enableShine;
 		int32_t enableGradient;
 		int32_t enableVoronoi;
-		float padding[1];
+		int32_t clampTexture;
 	};
 
 private:

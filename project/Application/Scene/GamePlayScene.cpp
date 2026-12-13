@@ -4,11 +4,22 @@
 #include "InputBindings.h"
 #include "MathUtility.h"
 #include "SceneManager.h"
-#include "Utility/GameplayTuning.h"
 #include "WinApp.h"
 #include <algorithm>
 #include <cmath>
 #include <format>
+
+#ifdef USE_IMGUI
+#include "GameObjects/Enemy/Behavior/AssaultBehavior.h"
+#include "GameObjects/Enemy/Behavior/BomberBehavior.h"
+#include "GameObjects/Enemy/Behavior/NormalBehavior.h"
+#include "GameObjects/Enemy/Behavior/ShotgunBehavior.h"
+#include "GameObjects/Enemy/EnemySettings.h"
+#include "GameObjects/Item/Molotov.h"
+#include "GameObjects/Item/Soap.h"
+#include "GameObjects/Player/PlayerSettings.h"
+#include "imgui.h"
+#endif
 
 using namespace TinyEngine;
 
@@ -17,12 +28,28 @@ constexpr float kLowHealthThreshold = 2.0f;
 constexpr float kCriticalHealthThreshold = 1.0f;
 constexpr float kLowHealthBlinkPeriod = 1.0f;
 constexpr float kCriticalHealthBlinkPeriod = 0.5f;
+
+#ifdef USE_IMGUI
+void DrawGameplayTuning() {
+	ImGui::SetNextWindowSize(ImVec2(420.0f, 480.0f), ImGuiCond_FirstUseEver);
+	if (ImGui::Begin("Gameplay Tuning")) {
+		PlayerSettings::DrawImGui();
+		EnemySettings::DrawImGui();
+		NormalBehavior::DrawSettingsImGui();
+		ShotgunBehavior::DrawSettingsImGui();
+		BomberBehavior::DrawSettingsImGui();
+		AssaultBehavior::DrawSettingsImGui();
+		Soap::DrawSettingsImGui();
+		Molotov::DrawSettingsImGui();
+	}
+	ImGui::End();
+}
+#endif
 } // namespace
 
 void GamePlayScene::Initialize(const SceneContext& ctx) {
 	ctx_ = ctx;
 	commonData_ = ctx_.sceneManager->GetCommonData();
-	GameplayTuning::Get();
 
 	// 共通データをリセット
 	commonData_->killCount = 0;
@@ -180,7 +207,7 @@ void GamePlayScene::Update() {
 	ctx_.currentCamera->SetShakeEnabled(!commonData_->postEffectSettings.disableCameraShake);
 #ifdef USE_IMGUI
 	if (ctx_.engineContext->editorVisible) {
-		GameplayTuning::DrawImGui();
+		DrawGameplayTuning();
 	}
 #endif
 	float deltaTime = ctx_.timeManager->GetDeltaTime();

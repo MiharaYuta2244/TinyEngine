@@ -1,35 +1,31 @@
 #include "PlayerGrab.h"
 #include "GameObjects/Enemy/Enemy.h"
 #include "GameObjects/Enemy/EnemyManager.h"
-#include "GameObjects/Item/Soap.h"
 #include "GameObjects/Item/Molotov.h"
+#include "GameObjects/Item/Soap.h"
 #include "GameObjects/Knockback.h"
 #include "GameObjects/StageObjects/Barricade/Barricade.h"
 #include "MathOperator.h"
 #include "MathUtility.h"
-#include "Utility/GameplayTuning.h"
-#include <cfloat>
+#include "PlayerSettings.h"
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 
 PlayerGrab::Result PlayerGrab::Update(
-    const Input& input, const Context& ctx, EnemyManager* enemyManager, const std::list<std::unique_ptr<Soap>>& soaps,
-    const std::list<std::unique_ptr<Molotov>>& molotovs,
+    const Input& input, const Context& ctx, EnemyManager* enemyManager, const std::list<std::unique_ptr<Soap>>& soaps, const std::list<std::unique_ptr<Molotov>>& molotovs,
     const std::list<std::unique_ptr<Barricade>>& barricades) {
 
 	Result result;
 
-	// エディターで削除されたアイテムや、炎上した敵を手放す。
-	const auto containsHeldItem = [this](const auto& items) {
-		return std::any_of(items.begin(), items.end(), [this](const auto& item) { return item.get() == heldItem_; });
-	};
+	// エディターで削除されたアイテムや、炎上した敵を手放す
+	const auto containsHeldItem = [this](const auto& items) { return std::any_of(items.begin(), items.end(), [this](const auto& item) { return item.get() == heldItem_; }); };
 	if (heldItem_ && !containsHeldItem(soaps) && !containsHeldItem(molotovs)) {
 		heldItem_ = nullptr;
 	}
 	if (heldEnemy_ && heldEnemy_->IsBurning()) {
 		ReleaseEnemy();
 	}
-
 
 	if (heldBarricade_) {
 		if (heldBarricade_->IsShield() && input.attackPressed) {
@@ -49,7 +45,7 @@ PlayerGrab::Result PlayerGrab::Update(
 
 	const float nearestTarget = FindTargets(ctx, enemyManager, soaps, molotovs);
 	if (!IsHolding() && input.grabPressed) {
-		const float grabRange = GameplayTuning::Get().player.grabRange;
+		const float grabRange = PlayerSettings::Get().grabRange;
 		float nearest = std::min(nearestTarget, grabRange);
 		for (const auto& barricade : barricades) {
 			if (!barricade->CanGrab() || std::abs(barricade->GetCollision().min.y - ctx.position.y) > grabRange) {
@@ -80,7 +76,7 @@ PlayerGrab::Result PlayerGrab::Update(
 float PlayerGrab::FindTargets(const Context& ctx, EnemyManager* enemyManager, const std::list<std::unique_ptr<Soap>>& soaps, const std::list<std::unique_ptr<Molotov>>& molotovs) {
 	nearEnemy_ = nullptr;
 	nearItem_ = nullptr;
-	const float grabRange = GameplayTuning::Get().player.grabRange;
+	const float grabRange = PlayerSettings::Get().grabRange;
 
 	// 何かを掴んでいる間は新しいターゲットを探さない
 	if (IsHolding()) {
@@ -132,9 +128,8 @@ float PlayerGrab::FindTargets(const Context& ctx, EnemyManager* enemyManager, co
 
 void PlayerGrab::ValidateBarricade(const std::list<std::unique_ptr<Barricade>>& barricades) {
 	// エディターで削除された場合は参照を破棄する
-	if (heldBarricade_ && std::none_of(barricades.begin(), barricades.end(), [this](const auto& barricade) {
-		    return barricade.get() == heldBarricade_ && (barricade->IsPulling() || barricade->IsShield());
-	    })) {
+	if (heldBarricade_ &&
+	    std::none_of(barricades.begin(), barricades.end(), [this](const auto& barricade) { return barricade.get() == heldBarricade_ && (barricade->IsPulling() || barricade->IsShield()); })) {
 		heldBarricade_ = nullptr;
 	}
 }
@@ -164,13 +159,9 @@ void PlayerGrab::PlaceShield(const Vector3& handPosition, float yaw) {
 	}
 }
 
-bool PlayerGrab::IsPullingBarricade() const {
-	return heldBarricade_ && heldBarricade_->IsPulling();
-}
+bool PlayerGrab::IsPullingBarricade() const { return heldBarricade_ && heldBarricade_->IsPulling(); }
 
-bool PlayerGrab::IsHoldingShield() const {
-	return heldBarricade_ && heldBarricade_->IsShield();
-}
+bool PlayerGrab::IsHoldingShield() const { return heldBarricade_ && heldBarricade_->IsShield(); }
 
 void PlayerGrab::UpdateItem(const Input& input, const Context& ctx, Result& result) {
 	const Vector3 forward = {ctx.forward.x, 0.0f, ctx.forward.y};
@@ -188,10 +179,11 @@ void PlayerGrab::UpdateItem(const Input& input, const Context& ctx, Result& resu
 			// 掴んでいる投擲アイテムを投げる
 			heldItem_->Throw(forward);
 			heldItem_ = nullptr;
+			result.attacked = true;
 			result.stopMovement = true;
 		} else if (input.grabHeld) {
 			// 掴んでいる間はプレイヤーの前方に固定
-			const float holdOffset = GameplayTuning::Get().player.holdOffset;
+			const float holdOffset = PlayerSettings::Get().holdOffset;
 			Vector3 holdPos = heldItem_->GetPos();
 			holdPos.x = ctx.position.x + forward.x * holdOffset;
 			holdPos.z = ctx.position.z + forward.z * holdOffset;
@@ -236,7 +228,7 @@ void PlayerGrab::UpdateHeldEnemy(const Input& input, const Context& ctx) {
 
 	if (input.grabHeld) {
 		// 掴んでいる間はプレイヤーの前方に敵を固定
-		const float holdOffset = GameplayTuning::Get().player.holdOffset;
+		const float holdOffset = PlayerSettings::Get().holdOffset;
 		Vector3 holdPos = {ctx.position.x + ctx.forward.x * holdOffset, ctx.position.y, ctx.position.z + ctx.forward.y * holdOffset};
 		heldEnemy_->SetPos(holdPos);
 		heldEnemy_->SetRotate(ctx.rotate);
@@ -246,16 +238,17 @@ void PlayerGrab::UpdateHeldEnemy(const Input& input, const Context& ctx) {
 }
 
 void PlayerGrab::UpdateAttack(const Input& input, const Context& ctx, Result& result) {
-	if (!ctx.enableAttack || !input.attackPressed) {
+	if (!input.attackPressed || result.attacked || (heldEnemy_ && !ctx.enableAttack)) {
 		return;
 	}
 
-	// 投げる対象
+	// 空振りでも踏み込む。掴んだ敵を投げる場合はその場で行う
+	result.shoved = !IsHolding();
 	Enemy* throwTarget = nullptr;
 	if (heldEnemy_) {
 		throwTarget = heldEnemy_;
 		heldEnemy_ = nullptr; // 投げたのでポインタをクリア
-	} else if (!IsHolding() && nearEnemy_) {
+	} else if (ctx.enableAttack && !IsHolding() && nearEnemy_) {
 		throwTarget = nearEnemy_;
 	}
 

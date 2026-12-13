@@ -1,0 +1,6 @@
+{
+  "maxHP": 1,
+  "assaultShotInterval": 0.4,
+  "assaultHoldBurstDuration": 1.5,
+  "assaultHoldBurstInterval": 0.4
+}

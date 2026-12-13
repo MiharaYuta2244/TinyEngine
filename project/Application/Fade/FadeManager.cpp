@@ -195,6 +195,7 @@ void FadeManager::InitializeLogoStyle(EngineContext* ctx) {
 	// シーン遷移時のロゴ生成&初期化
 	logo_ = std::make_unique<Sprite>();
 	logo_->Initialize(ctx, kLogoTexture);
+	logo_->SetClampTexture(true);
 	logo_->SetAnchorPoint({0.0f, 0.0f});
 	logoTexSize_ = logo_->GetSize();
 }

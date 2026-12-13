@@ -289,6 +289,7 @@ xcopy /Y "$(windowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDi
     <ClCompile Include="Engine\3D\Particle\Modules\RisingModule.cpp" />
     <ClCompile Include="Engine\3D\Particle\Modules\RadialRingModule.cpp" />
     <ClCompile Include="Engine\Rendering\Camera\ScreenSpaceUtility.cpp" />
+    <ClCompile Include="Application\Scene\TitleRun.cpp" />
     <ClCompile Include="Application\Scene\TitleScene.cpp" />
     <ClCompile Include="Application\GameObjects\Player\Player.cpp" />
     <ClCompile Include="Application\GameObjects\Player\PlayerMove.cpp" />
@@ -550,6 +551,7 @@ xcopy /Y "$(windowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDi
     <ClInclude Include="Application\Fade\IFadeState.h" />
     <ClInclude Include="Application\Fade\FadeStates.h" />
     <ClInclude Include="Application\Fade\FadeManager.h" />
+    <ClInclude Include="Application\Scene\TitleRun.h" />
     <ClInclude Include="Application\Scene\TitleScene.h" />
     <ClInclude Include="Application\GameObjects\Player\Player.h" />
     <ClInclude Include="Application\GameObjects\Player\PlayerMove.h" />

@@ -33,15 +33,15 @@ public:
 
 	// 更新処理
 	void Update(
-	    float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager, const std::optional<Vector3>& distraction);
+	    float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager,
+	    const std::optional<Vector3>& distraction);
 
 	void Ignite();
 	bool IsBurning() const { return state_ == State::Burning; }
-	static constexpr float kBurnDuration = 6.0f;
 
 	// Getter
 	State GetState() const { return state_; }
-	Visionparam GetVisionParam() const { return visionParam_; }
+	Visionparam GetVisionParam() const;
 	std::optional<Vector3> FirePendingShot(const Vector3& muzzle, std::uint64_t shooterId);
 
 	// 掴み状態かどうかのSetter
@@ -89,7 +89,7 @@ public:
 		}
 
 		// 1発目かそうでないかで返す値を変える
-		return isFirstShot_ ? shotIntervalFirst_ : shotIntervalNormal_;
+		return isFirstShot_ ? behavior_->GetFirstShotInterval() : behavior_->GetShotInterval();
 	}
 
 	// 発射タイマーの進行度Getter
@@ -102,18 +102,14 @@ public:
 	}
 
 	// 挙動のSetter
-	void SetBehavior(IEnemyBehavior* behavior) {
-		behavior_ = behavior;
-		shotIntervalNormal_ = behavior_->GetShotInterval();
-		shotIntervalFirst_ = behavior_->GetFirstShotInterval();
-	}
+	void SetBehavior(IEnemyBehavior* behavior) { behavior_ = behavior; }
 
 	// チャージ中かどうか
 	bool IsCharging() const;
 
 private:
 	// プレーヤー方向に回転する
-	void LookatPlayer(float deltaTime, Vector3 playerPos, Vector3 enemyPos, float turnSpeed = 6.0f);
+	void LookatPlayer(float deltaTime, Vector3 playerPos, Vector3 enemyPos, float turnSpeed);
 
 	void UpdateBurning(float deltaTime, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager);
 
@@ -121,8 +117,7 @@ private:
 	void UpdateNormal(float deltaTime, Player* player, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager);
 
 	// 警戒状態の更新処理
-	void UpdateVigilance(
-	    float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager);
+	void UpdateVigilance(float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons, const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager);
 
 	// 拘束状態の更新処理
 	void UpdateHold(float deltaTime, Player* player, EnemyWeaponManager& enemyWeapons);
@@ -147,36 +142,27 @@ private:
 	float panicHeading_ = 0.0f;
 
 	// 視界のパラメータ
-	Visionparam visionParam_ = {20.0f, 30.0f};
-	float lostSightTimer_ = 0.0f;           // プレイヤーを見失ってからの経過時間
-	const float kLostSightDuration_ = 2.0f; // 視界外でも維持する時間
-	Vector3 lastKnownPlayerPos_;            // 最後に見えたプレイヤーの座標
+	float lostSightTimer_ = 0.0f; // プレイヤーを見失ってからの経過時間
+	Vector3 lastKnownPlayerPos_;  // 最後に見えたプレイヤーの座標
 
 	// 射撃用パラメータ
-	float shotTimer_ = 0.0f;          // 射撃までの残り時間タイマー
-	float shotIntervalNormal_ = 1.5f; // 射撃間隔(通常時)
+	float shotTimer_ = 0.0f; // 射撃までの残り時間タイマー
 	bool isShotHoldState_ = true;
 	bool hasShotInHold_ = false; // この敵が拘束中に一度でも発射したか
 	std::optional<ShotContext> pendingShot_;
 	bool aimPendingShotAtTarget_ = true;
-	float shotIntervalFirst_ = 1.5f;   // 1発目の射撃間隔
-	bool isFirstShot_ = true;          // 警戒開始後まだ撃っていないか
-	bool canSeePlayer_ = false;        // 直近のフレームでプレイヤーが見えていたか
+	bool isFirstShot_ = true;   // 警戒開始後まだ撃っていないか
+	bool canSeePlayer_ = false; // 直近のフレームでプレイヤーが見えていたか
 
 	// 経路探索用
-	std::vector<Vector3> currentPath_; // A*で計算した経路
-	int currentWaypointIndex_ = 0;     // 現在向かっている頂点
-	float pathUpdateTimer_ = 0.0f;     // 経路再計算タイマー
+	std::vector<Vector3> currentPath_;     // A*で計算した経路
+	std::size_t currentWaypointIndex_ = 0; // 現在向かっている頂点
+	float pathUpdateTimer_ = 0.0f;         // 経路再計算タイマー
 
 	// 徘徊用パラメータ
 	bool isPatrolWaiting_ = true;            // 待機中かどうか
 	float patrolStateTimer_ = 0.0f;          // 待機・移動の残り時間
 	Vector3 patrolDir_ = {0.0f, 0.0f, 0.0f}; // 徘徊時の移動方向
-	const float patrolSpeed_ = 4.0f;         // 徘徊時の移動速度
-
-	// 聴覚用パラメータ
-	float hearingRadius_ = 8.0f; // 足音が聞こえる距離
-	float hearTurnSpeed_ = 8.0f; // 足音に反応して振り向く速度
 
 	// 敵の挙動ポインタ
 	IEnemyBehavior* behavior_ = nullptr;

@@ -1,27 +1,78 @@
 #include "TitleScene.h"
+#include "AudioManager.h"
 #include "Game/GameAudio.h"
 #include "GameObjects/PlaytestConfig.h"
 #include "MathUtility.h"
 #include "SceneManager.h"
 #include "UI/TitlePalette.h"
+#include "Utility/VisualPalette.h"
 #include "WinApp.h"
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <numbers>
+#ifdef USE_IMGUI
+#include "imgui.h"
+#endif
 
 using namespace TinyEngine;
 
 namespace {
+constexpr char kTitleStylePath[] = "Resources/Json/UI/TitleRun.json";
+
+TitleRunStyle LoadTitleStyle() {
+	std::ifstream file(kTitleStylePath);
+	if (file) {
+		try {
+			auto style = Json::parse(file).get<TitleRunStyle>();
+			style.radius = std::clamp(style.radius, 60.0f, 360.0f);
+			return style;
+		} catch (const Json::exception&) {
+			// 編集中のファイルが不完全でもタイトルを表示する
+		}
+	}
+	return {};
+}
+
+#ifdef USE_IMGUI
+void EditTitleStyle(TitleRunStyle& style) {
+	static const char* status = "";
+	if (ImGui::Begin("タイトル演出")) {
+		ImGui::SliderFloat("スペクトラム半径", &style.radius, 60.0f, 360.0f, "%.0f px", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::ColorEdit3("スペクトラム", &style.spectrum.x);
+		ImGui::ColorEdit3("背景", &style.sky.x);
+		ImGui::ColorEdit3("ビル街", &style.skyline.x);
+		ImGui::ColorEdit3("地面・奥", &style.roadFar.x);
+		ImGui::ColorEdit3("地面・手前", &style.roadNear.x);
+		ImGui::ColorEdit3("タイトルロゴ", &style.logo.x);
+		ImGui::ColorEdit3("輪郭", &style.outline.x);
+		ImGui::ColorEdit3("着地の煙", &style.smoke.x);
+		ImGui::Checkbox("タイトル専用のプレイヤー色", &style.overridePlayer);
+		if (style.overridePlayer) {
+			ImGui::ColorEdit3("プレイヤー", &style.player.x);
+		}
+		if (ImGui::Button("保存")) {
+			std::ofstream file(kTitleStylePath);
+			file << Json(style).dump(2) << '\n';
+			file.close();
+			status = file ? "保存しました" : "保存に失敗しました";
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("初期値に戻す")) {
+			style = {};
+			status = "";
+		}
+		if (ImGui::IsAnyItemActive()) {
+			status = "";
+		}
+		ImGui::TextUnformatted(status);
+	}
+	ImGui::End();
+}
+#endif
+
 using Page = OptionMenu::Page;
 constexpr Vector3 kTitleCameraPosition{0.0f, 0.0f, -20.5f};
-constexpr std::array<Vector4, 3> kMainColors = {
-    {
-     TitlePalette::Blue,
-     TitlePalette::Teal,
-     TitlePalette::Violet,
-     }
-};
-
 constexpr std::array<Vector4, 8> kOptionColors = {
     {
      {0.13f, 0.45f, 0.56f, 1.0f},
@@ -88,6 +139,8 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 	commonData_->currentStageKey = "Stage1";
 	menuState_ = TitleMenuState::Main;
 	backdropPage_ = Page::Count;
+	titleTransition_ = false;
+	optionWeight_ = 0.0f;
 	cameraTravel_ = 1.0f;
 	cameraDestination_ = cameraAnchor_ = cameraDeparture_ = kTitleCameraPosition;
 
@@ -119,7 +172,7 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 		finishTimer_ = std::make_unique<GameTimer>();
 		finishTimer_->Initialize(0.5f);
 	});
-	menu_->SetStartPos({124.0f, 300.0f});
+	menu_->SetStartPos({86.0f, 418.0f});
 	menu_->SetOffsetY(74.0f);
 	menu_->BindLayout("title");
 	menu_->SetTitleStyle();
@@ -149,17 +202,12 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 	// タイトルロゴの生成&初期化
 	titleLogo_ = std::make_unique<Sprite>();
 	titleLogo_->Initialize(ctx.engineContext, "Title_Logo.png");
-	titleLogo_->SetSize({700.0f, 72.1f});
-	titleLogo_->SetEnableShine(true);
+	titleLogo_->SetSize({578.0f, 59.54f});
+	run_.style = LoadTitleStyle();
 
-	// 背景の3Dブロック
-	for (auto& block : backdropBlocks_) {
-		block.Initialize(ctx.engineContext, "Title backdrop");
-		block.SetCamera(&backdropCamera_);
-		block.SetModel("Cube.obj");
-		block.SetEnableFoging(false);
-		block.SetEnvScale(0.0f);
-	}
+	runnerCamera_.SetFovY(0.70f);
+	run_.Initialize(ctx.engineContext, runnerCamera_);
+	focusRow_ = 0.0f;
 
 	for (std::size_t i = 0; i < panelBlocks_.size(); ++i) {
 		auto& block = panelBlocks_[i];
@@ -172,16 +220,6 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 		block.SetEnableLighting(kStationPages[i] != Page::Effects);
 	}
 
-	for (std::size_t i = 0; i < stationFragments_.size(); ++i) {
-		auto& fragment = stationFragments_[i];
-		fragment.Initialize(ctx.engineContext, "Title settings fragment");
-		fragment.SetCamera(&backdropCamera_);
-		fragment.SetModel("Cube.obj");
-		fragment.SetEnableFoging(false);
-		fragment.SetEnvScale(0.0f);
-		fragment.SetEnableLighting(kStationPages[i / 2] != Page::Effects);
-	}
-
 	// シーンで使うエフェクトの宣言
 	ctx_.engineContext->postEffectPipeline->SetEffects({
 	    PostEffectType::Scanline,         // 走査線
@@ -189,11 +227,12 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 	    PostEffectType::Glitch,           // グリッチ
 	});
 
+	// ロゴとメニューを読みやすく保ち、720pで4px間隔の走査線を毎秒1本分流す
 	barrelDistortionParam_.strength = 0.012f;
-	glitchParam_.intensity = 0.025f;
-	scanlineParam_.scanlineCount = 150.0f;
-	scanlineParam_.intensity = 0.20f;
-	scanlineParam_.speed = 5.0f;
+	glitchParam_.intensity = 0.012f;
+	scanlineParam_.scanlineCount = 180.0f;
+	scanlineParam_.intensity = 0.24f;
+	scanlineParam_.speed = 1.0f / scanlineParam_.scanlineCount;
 
 	TinyEngine::AudioManager::Get().PlayBGM(GameAudio::BGM::Title);
 
@@ -214,11 +253,15 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 	recommended_->Initialize(ctx.engineContext, "Recommended.png");
 	recommended_->SetPosition({640.0f, 600.0f});
 	recommended_->SetAnchorPoint({0.5f, 0.5f});
-	UpdateBackdrop(0.0f, false);
 }
 
 void TitleScene::Update() {
 	const float deltaTime = ctx_.timeManager->GetDeltaTime();
+#ifdef USE_IMGUI
+	if (ctx_.engineContext->editorVisible) {
+		EditTitleStyle(run_.style);
+	}
+#endif
 	const auto preview = ctx_.engineContext->editorVisible ? MenuLayoutStore::Get().DrawImGui() : std::string{};
 	previewPause_ = preview == "pause";
 	previewPauseOptions_ = preview.starts_with("option.");
@@ -287,7 +330,7 @@ void TitleScene::Update() {
 
 	// メニューの更新
 	bool interacted = false;
-	if (!isFading && !skippedThisFrame) {
+	if (!isFading && !skippedThisFrame && !titleTransition_) {
 		if (previewPause_) {
 			pausePreview_->Update(ctx_.keyboard, ctx_.gamePad, deltaTime);
 		} else if (previewPauseOptions_) {
@@ -339,22 +382,22 @@ void TitleScene::Update() {
 		// =======================
 		if (ImGui::CollapsingHeader("Scanline")) {
 			ImGui::DragFloat("ScanlineCount", &scanlineParam_.scanlineCount, 1.0f, 1.0f, 2000.0f);
-			ImGui::DragFloat("Intensity", &scanlineParam_.intensity, 0.01f, 0.0f, 5.0f);
-			ImGui::DragFloat("Speed", &scanlineParam_.speed, 0.01f, 0.0f, 5.0f);
+			ImGui::DragFloat("Intensity##Scanline", &scanlineParam_.intensity, 0.01f, 0.0f, 1.0f);
+			ImGui::DragFloat("Speed", &scanlineParam_.speed, 0.0005f, 0.0f, 5.0f, "%.4f");
 		}
 
 		// =======================
 		// Fisheye
 		// =======================
 		if (ImGui::CollapsingHeader("Fisheye")) {
-			ImGui::DragFloat("Strength", &barrelDistortionParam_.strength, 0.01f, 0.0f, 5.0f);
+			ImGui::DragFloat("Strength", &barrelDistortionParam_.strength, 0.001f, 0.0f, 5.0f);
 		}
 
 		// =======================
 		// Glitch
 		// =======================
 		if (ImGui::CollapsingHeader("Glitch")) {
-			ImGui::DragFloat("Intensity", &glitchParam_.intensity, 0.01f, 0.0f, 5.0f);
+			ImGui::DragFloat("Intensity##Glitch", &glitchParam_.intensity, 0.001f, 0.0f, 5.0f);
 		}
 
 		ImGui::End();
@@ -382,11 +425,9 @@ void TitleScene::UpdateBackdrop(float deltaTime, bool interacted) {
 	const bool options = ShowsWorldPanel();
 	const Page page = options ? optionMenu_->CurrentPage() : Page::Count;
 	const Page previousPage = backdropPage_;
-	const int selection = options ? optionMenu_->SelectedIndex() : menu_->SelectedIndex();
 	const bool pageChanged = previousPage != page;
 	backdropPage_ = page;
 	const bool reduceMotion = commonData_->postEffectSettings.disableCameraShake;
-	backdropTime_ += deltaTime;
 	backdropPulse_ = interacted || pageChanged ? 1.0f : backdropPulse_ * std::exp(-8.0f * deltaTime);
 
 	const float follow = 1.0f - std::exp(-9.0f * deltaTime);
@@ -396,6 +437,7 @@ void TitleScene::UpdateBackdrop(float deltaTime, bool interacted) {
 		cameraDeparture_ = cameraAnchor_;
 		const bool returning = (previousPage == Page::Root && page == Page::Count) || (previousPage != Page::Count && previousPage != Page::Root && page == OptionMenu::ParentOf(previousPage));
 		bool opening = false;
+
 		if (options) {
 			const auto station = StationIndex(page);
 			const auto& center = kStations[station].center;
@@ -404,83 +446,72 @@ void TitleScene::UpdateBackdrop(float deltaTime, bool interacted) {
 		} else {
 			cameraDestination_ = kTitleCameraPosition;
 		}
+
 		cameraTravel_ = interacted && (opening || returning) ? 0.0f : 1.0f;
+		titleTransition_ = cameraTravel_ < 1.0f && (previousPage == Page::Count || page == Page::Count);
 	}
 
 	const float distance = cameraDestination_.x - cameraDeparture_.x;
 	const float duration = std::clamp(0.52f + std::abs(distance) * 0.004f, 0.52f, 1.04f);
 	cameraTravel_ = reduceMotion ? 1.0f : std::min(cameraTravel_ + deltaTime / duration, 1.0f);
 	const float ease = cameraTravel_ * cameraTravel_ * (3.0f - 2.0f * cameraTravel_);
+	titleTransition_ = titleTransition_ && cameraTravel_ < 1.0f;
+	optionWeight_ = options ? 1.0f : 0.0f;
+
+	if (titleTransition_) {
+		optionWeight_ = options ? ease : 1.0f - ease;
+	}
+
 	cameraAnchor_ = {std::lerp(cameraDeparture_.x, cameraDestination_.x, ease), std::lerp(cameraDeparture_.y, cameraDestination_.y, ease), std::lerp(cameraDeparture_.z, cameraDestination_.z, ease)};
 	const float motion = reduceMotion ? 0.0f : 1.0f;
 	const float travel = cameraTravel_ < 1.0f ? std::sin(cameraTravel_ * std::numbers::pi_v<float>) : 0.0f;
 	const float direction = distance < 0.0f ? -1.0f : 1.0f;
 	const float pan = std::min(1.0f, std::abs(distance) / 22.0f);
-	backdropCamera_.SetFovY(0.70f + (0.045f + 0.115f * pan) * travel);
-	backdropCamera_.SetTranslation({cameraAnchor_.x, cameraAnchor_.y + (0.6f + 2.2f * pan) * travel, cameraAnchor_.z - travel * std::clamp(std::abs(distance) * 0.30f, 2.8f, 15.0f)});
-	backdropCamera_.SetRotate({0.08f * travel * pan, 0.20f * travel * direction * pan, -0.025f + 0.11f * travel * direction * pan});
 
-	const auto tint = options ? kOptionColors[static_cast<std::size_t>(page)] : kMainColors[selection];
-	backdropTint_.x = std::lerp(backdropTint_.x, tint.x, follow);
-	backdropTint_.y = std::lerp(backdropTint_.y, tint.y, follow);
-	backdropTint_.z = std::lerp(backdropTint_.z, tint.z, follow);
-
-	for (size_t i = 0; i < backdropBlocks_.size(); ++i) {
-		// 5・5・2の三段を崩さず、選択中の段を手前へ動かす
-		const int row = static_cast<int>(i / 5);
-		const float column = static_cast<float>(i % 5);
-		const float phase = static_cast<float>(i) * 1.19f;
-		const float drift = std::sin(backdropTime_ * 0.85f + phase) * motion;
-		const float focus = std::max(0.0f, 1.0f - std::abs(focusRow_ - static_cast<float>(row)) * 0.80f);
-		const float push = focus * (0.40f + backdropPulse_ * 1.15f) * motion;
-		const float x = 4.45f + (column + (row == 2 ? 1.5f : 0.0f)) * 1.78f;
-		const float y = (1.0f - static_cast<float>(row)) * 2.0f;
-		const float expansion = 1.0f + 0.14f * backdropPulse_ * focus * motion;
-		auto& block = backdropBlocks_[i];
-		block.SetTransform({
-		    {0.70f * expansion,     0.70f * expansion,      0.36f                       },
-		    {0.12f + drift * 0.08f, -0.36f + drift * 0.16f, 0.06f + drift * 0.06f       },
-		    {x + 0.14f * drift,     y + 0.15f * drift,      0.8f + column * 0.40f - push},
-		});
-		const float brightness = 0.24f + focus * (0.43f + 0.22f * backdropPulse_);
-		block.SetColor({0.04f + backdropTint_.x * brightness, 0.07f + backdropTint_.y * brightness, 0.09f + backdropTint_.z * brightness, 1.0f});
-		block.Update();
+	if ((!options || titleTransition_) && !previewPause_ && !previewPauseOptions_) {
+		const float height = -1.6f + motion * focusRow_ * 0.48f;
+		const float z = kTitleCameraPosition.z - motion * focusRow_ * 0.45f;
+		runnerCamera_.SetTranslation({0.0f, height, z});
+		runnerCamera_.SetRotate({std::atan2(height, -z), 0.0f, -0.025f});
+		const auto& palette = commonData_->postEffectSettings.visualColors.Palette();
+		run_.Update(deltaTime, reduceMotion, focusRow_, GetVisualColor(palette, VisualColor::Player), runnerCamera_);
 	}
 
+	if (titleTransition_) {
+		// 往復で同じ軌道を使い、パネルが読める向きを保ったまま横移動する
+		backdropCamera_.SetFovY(0.70f);
+		backdropCamera_.SetTranslation(cameraAnchor_);
+		backdropCamera_.SetRotate({0.0f, 0.0f, -0.025f});
+	} else if (options) {
+		backdropCamera_.SetFovY(0.70f + (0.045f + 0.115f * pan) * travel);
+		backdropCamera_.SetTranslation({cameraAnchor_.x, cameraAnchor_.y + (0.6f + 2.2f * pan) * travel, cameraAnchor_.z - travel * std::clamp(std::abs(distance) * 0.30f, 2.8f, 15.0f)});
+		backdropCamera_.SetRotate({0.08f * travel * pan, 0.20f * travel * direction * pan, -0.025f + 0.11f * travel * direction * pan});
+	}
+
+	titleLogo_->SetPosition({60.0f, 67.0f - 4.0f * backdropPulse_ * motion});
+	titleLogo_->SetColor(run_.style.logo);
+	titleLogo_->Update();
+
+	if (!options && !titleTransition_) {
+		return;
+	}
+
+	const Page panelPage = titleTransition_ ? Page::Root : page;
 	for (std::size_t i = 0; i < panelBlocks_.size(); ++i) {
 		auto& block = panelBlocks_[i];
 		const auto& station = kStations[i];
-		const bool active = options && StationIndex(page) == i;
-		const auto size = active && page == Page::Colors ? kColorFaceSize : kFaceSize;
+		const bool active = StationIndex(panelPage) == i;
+		const auto size = active && panelPage == Page::Colors ? kColorFaceSize : kFaceSize;
 		block.SetTransform({
 		    {size.x * 0.5f + 0.20f, size.y * 0.5f + 0.20f, 0.32f},
-            station.rotation, active ? PanelCenter(page) : station.center
+            station.rotation, active ? PanelCenter(panelPage) : station.center
         });
-		const auto& stationTint = kOptionColors[static_cast<std::size_t>(active ? page : kStationPages[i])];
+		const auto& stationTint = kOptionColors[static_cast<std::size_t>(active ? panelPage : kStationPages[i])];
 		const float brightness = active ? 0.15f + backdropPulse_ * 0.04f : 0.09f;
 		const Vector4 litColor{0.026f + stationTint.x * brightness, 0.038f + stationTint.y * brightness, 0.060f + stationTint.z * brightness, 1.0f};
 		block.SetColor(kStationPages[i] == Page::Effects ? TitlePalette::Panel : litColor);
 		block.Update();
 	}
-
-	for (std::size_t i = 0; i < stationFragments_.size(); ++i) {
-		const auto& station = kStations[i / 2];
-		const auto& fragmentTint = kOptionColors[static_cast<std::size_t>(kStationPages[i / 2])];
-		const float side = i % 2 == 0 ? -1.0f : 1.0f;
-		const float drift = motion * std::sin(backdropTime_ * 0.72f + static_cast<float>(i));
-		auto& fragment = stationFragments_[i];
-		fragment.SetTransform({
-		    {1.35f,		                   2.5f,		                                   0.34f		                        },
-		    {0.17f + drift * 0.14f,           side * 0.37f + drift * 0.15f,                   side * 0.24f                         },
-		    {station.center.x + side * 10.4f, station.center.y - side * 3.2f + drift * 0.45f, station.center.z + 5.0f + side * 2.7f},
-		});
-		fragment.SetColor({fragmentTint.x * 0.25f, fragmentTint.y * 0.25f, fragmentTint.z * 0.25f, 1.0f});
-		fragment.Update();
-	}
-
-	titleLogo_->SetPosition({105.0f - focusRow_ * 2.0f * motion, 151.0f - 4.0f * backdropPulse_ * motion});
-	titleLogo_->SetColor({1.0f, 0.71f + 0.13f * backdropPulse_, 0.24f + 0.15f * backdropPulse_, 1.0f});
-	titleLogo_->Update();
 }
 
 bool TitleScene::ShowsWorldPanel() const { return !previewPause_ && !previewPauseOptions_ && menuState_ == TitleMenuState::Option; }
@@ -560,10 +591,6 @@ void TitleScene::DrawWorldPanels() {
 		block.Draw();
 	}
 
-	for (auto& fragment : stationFragments_) {
-		fragment.Draw();
-	}
-
 	for (std::size_t i = 0; i < panelSurfaces_.size(); ++i) {
 		auto& surface = panelSurfaces_[i];
 		const bool current = ShowsWorldPanel() && i == activePanel_;
@@ -572,7 +599,7 @@ void TitleScene::DrawWorldPanels() {
 			continue;
 		}
 
-		const bool outgoing = cameraTravel_ < 1.0f && (backdropPage_ == Page::Count ? i == activePanel_ : StationIndex(surface.page) != StationIndex(backdropPage_));
+		const bool outgoing = cameraTravel_ < 1.0f && (titleTransition_ ? i == activePanel_ : StationIndex(surface.page) != StationIndex(backdropPage_));
 
 		if (!current && !outgoing) {
 			continue;
@@ -584,7 +611,41 @@ void TitleScene::DrawWorldPanels() {
 	}
 }
 
+void TitleScene::DrawTitle() {
+	run_.Draw();
+	titleLogo_->Draw();
+	menu_->Draw();
+}
+
+void TitleScene::PrepareTitleTransition() {
+	auto* engine = ctx_.engineContext;
+	auto* dx = engine->object3dCommon->GetDxCommon();
+	if (!titleTarget_) {
+		titleTarget_ = std::make_unique<RenderTexture>();
+		titleTarget_->Initialize(dx, engine->srvManager, WinApp::kClientWidth, WinApp::kClientHeight, TitlePalette::Background);
+		titleLayer_.Initialize(engine, "white.png");
+		titleLayer_.SetSrvHandle(engine->srvManager->GetGPUDescriptorHandle(titleTarget_->GetSRVIndexColor()));
+		titleLayer_.SetClampTexture(true);
+		titleLayer_.SetZDepth(99.99f);
+	}
+
+	// 走り・煙・FFT・メニューを毎フレーム合成し、パネルより奥で左へ流す
+	engine->srvManager->PreDraw();
+	titleTarget_->BeginRender(dx);
+	DrawTitle();
+	titleTarget_->EndRender(dx);
+	const float zoom = 0.12f * optionWeight_;
+	titleLayer_.SetSize({kScreenWidth * (1 + zoom), kScreenHeight * (1 + zoom)});
+	titleLayer_.SetPosition({-kScreenWidth * zoom, -kScreenHeight * zoom * 0.5f});
+	titleLayer_.SetColor({1, 1, 1, (1 - optionWeight_) * (1 - optionWeight_)});
+	titleLayer_.Update();
+}
+
 void TitleScene::PrepareDraw() {
+	if (titleTransition_) {
+		PrepareTitleTransition();
+	}
+
 	if (previewPauseOptions_) {
 		pauseOptionPreview_->PrepareDraw();
 	} else if (ShowsWorldPanel()) {
@@ -593,17 +654,6 @@ void TitleScene::PrepareDraw() {
 }
 
 void TitleScene::Draw() {
-	if (!previewPause_ && !previewPauseOptions_) {
-		// タイトルの三段とオプションの背景が、カメラ移動中に同時に映り込むのを防ぐ
-		if (menuState_ == TitleMenuState::Main && cameraTravel_ >= 1.0f) {
-			for (auto& block : backdropBlocks_) {
-				block.Draw();
-			}
-		} else {
-			DrawWorldPanels();
-		}
-	}
-
 	// メニュー描画
 	if (previewPause_) {
 		pausePreview_->Draw();
@@ -615,11 +665,14 @@ void TitleScene::Draw() {
 		previewHeading_->Draw();
 	} else if (previewPauseOptions_) {
 		pauseOptionPreview_->Draw();
-	} else if (menuState_ == TitleMenuState::Main) {
-		titleLogo_->Draw();
-		menu_->Draw();
+	} else if (menuState_ == TitleMenuState::Main && !titleTransition_) {
+		DrawTitle();
 	} else {
-		optionMenu_->DrawHelp();
+		if (titleTransition_) {
+			titleLayer_.Draw();
+		}
+		DrawWorldPanels();
+		optionMenu_->DrawHelp(std::clamp((optionWeight_ - 0.55f) / 0.45f, 0.0f, 1.0f));
 	}
 
 	if (isRecommended_) {

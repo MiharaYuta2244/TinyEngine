@@ -11,6 +11,10 @@ class Particle;
 
 class Molotov : public ThrowableItem {
 public:
+#ifdef USE_IMGUI
+	static void DrawSettingsImGui();
+#endif
+
 	Molotov();
 	~Molotov() override;
 
@@ -41,26 +45,21 @@ public:
 private:
 	void Ignite();
 	float GetThrowStartHeight() const;
-	static float GetTimeToGround(float height, float verticalSpeed);
+	static float GetTimeToGround(float height, float verticalSpeed, float gravity);
 
 private:
 	// アウトライン
 	InteractionOutline outline_;
 
 	static constexpr float kGroundY = 0.0f;
-	static constexpr float kThrowSpeed = 16.0f;
-	static constexpr float kThrowVerticalSpeed = 8.0f;
-	static constexpr float kThrowHeightOffset = 0.8f;
-	static constexpr float kGravity = 22.0f;
-	static constexpr float kFireRadius = 4.0f;
-	static constexpr float kFireDuration = 5.0f;
-	static constexpr float kDamageDelay = 1.0f;
 
 	EngineContext* ctx_ = nullptr;
 	std::unique_ptr<ObjectRender> render_;
 	std::vector<std::unique_ptr<TinyEngine::Particle>> particles_;
 	Vector3 previousPos_{};
 	Vector3 velocity_{};
+	float flightGravity_ = 0.0f;
+	float fireRadius_ = 0.0f;
 	float fireTime_ = 0.0f;
 	float playerExposure_ = 0.0f;
 	bool damagedPlayer_ = false;

@@ -1,4 +1,5 @@
 #include "PlayerHealth.h"
+#include "PlayerSettings.h"
 #include "Logger.h"
 #include "ImGuiManager.h"
 
@@ -37,11 +38,9 @@ void PlayerHealth::Damage(float value) {
 	// ダメージ処理
 	hp_ -= value;
 
-	// 無敵状態へ
-	isInvincible_ = true;
-
-	// タイマー設定
-	invincibleTimer_.Initialize(invincibleDuration_);
+	const float duration = PlayerSettings::Get().invincibleDuration;
+	isInvincible_ = duration > 0.0f;
+	invincibleTimer_.Initialize(duration);
 }
 
 void PlayerHealth::Heal(float value) {

@@ -6,10 +6,14 @@
 /// </summary>
 class BomberBehavior : public EnemyBehaviorBase {
 public:
-	EnemyType GetType() const override { return EnemyType::Bomber; }
-	int GetMaxHP() const override { return 1; }
+#ifdef USE_IMGUI
+	static void DrawSettingsImGui();
+#endif
 
-	float GetDeathBlastRadius() const override { return 5.0f; }
+	EnemyType GetType() const override { return EnemyType::Bomber; }
+	int GetMaxHP() const override;
+
+	float GetDeathBlastRadius() const override;
 
 	void Shot(const ShotContext& c) override;
 

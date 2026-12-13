@@ -1,4 +1,6 @@
 #include "Enemy.h"
+#include "EnemySettings.h"
+#include "EnemySettingsMigration.h"
 #include "Utility/GameplayTuning.h"
 #include "Game/GameAudio.h"
 #include "EffectLibrary.h"
@@ -10,6 +12,60 @@
 #include "GameObjects/PlayTestConfig.h"
 #include "GameObjects/Player/Player.h"
 #include "Gameobjects/Enemy/Behavior/EnemyBehaviorFactory.h"
+
+namespace {
+constexpr TuningJson::Field<EnemySettings> kFields[] = {
+	{"aimSpreadDegrees", "Aim Spread (+/- deg)", &EnemySettings::aimSpreadDegrees, 0.0f, 45.0f},
+	{"heldShotDelay", "Held Shot Delay (s)", &EnemySettings::heldShotDelay, 0.05f, 5.0f},
+	{"thrownHitboxScale", "Thrown Hitbox Scale (XZ)", &EnemySettings::thrownHitboxScale, 1.0f, 3.0f},
+	{"postChaseTurnRadius", "Post-Chase Turn Radius", &EnemySettings::postChaseTurnRadius, 0.0f, 30.0f},
+	{"visionRadius", "Vision Radius", &EnemySettings::visionRadius, 0.1f, 30.0f},
+	{"visionAngleDegrees", "Vision Angle (deg)", &EnemySettings::visionAngleDegrees, 1.0f, 180.0f},
+	{"hearingRadius", "Hearing Radius", &EnemySettings::hearingRadius, 0.0f, 30.0f},
+	{"hearingTurnSpeed", "Turn Speed Toward Sound", &EnemySettings::hearingTurnSpeed, 0.0f, 20.0f},
+	{"turnSpeed", "Turn Speed While Moving or Aiming", &EnemySettings::turnSpeed, 0.0f, 20.0f},
+	{"patrolSpeed", "Patrol Speed", &EnemySettings::patrolSpeed, 0.0f, 20.0f},
+	{"chaseSpeed", "Chase Speed", &EnemySettings::chaseSpeed, 0.0f, 30.0f},
+	{"lostSightDuration", "Time to Give Up Chase (s)", &EnemySettings::lostSightDuration, 0.0f, 15.0f},
+	{"pathUpdateInterval", "Path Recalculation Interval (s)", &EnemySettings::pathUpdateInterval, 0.05f, 5.0f},
+	{"shotInterval", "Standard Shot Interval (s)", &EnemySettings::shotInterval, 0.05f, 10.0f},
+	{"burnDuration", "Burn Duration (s, next ignition)", &EnemySettings::burnDuration, 0.1f, 20.0f},
+	{"burningSpeed", "Movement Speed While Burning", &EnemySettings::burningSpeed, 0.0f, 30.0f},
+	{"throwPower", "Throw Power", &EnemySettings::throwPower, 0.0f, 150.0f},
+	{"throwFriction", "Throw Friction", &EnemySettings::throwFriction, 0.1f, 15.0f},
+	{"downDuration", "Stun Duration (s)", &EnemySettings::downDuration, 0.1f, 20.0f},
+};
+
+auto& GetEnemyConfig() {
+	static TuningJson::Config config("GameplayTuning/Enemy.json", kFields, [] { return TuningJson::LegacyGroup("enemy"); });
+	return config;
+}
+} // namespace
+
+const EnemySettings& EnemySettings::Get() { return GetEnemyConfig().Get(); }
+
+nlohmann::json ReadLegacyEnemySettings(const char* type) {
+	const auto legacy = TuningJson::ReadLegacyJson();
+	if (!legacy.is_object()) {
+		return nullptr;
+	}
+
+	auto settings = legacy.value("enemy", TuningJson::Json{});
+	const auto health = legacy.value("enemyHealth", TuningJson::Json{});
+	const auto hp = health.find(type);
+
+	if ((settings.is_object() || settings.is_null()) && hp != health.end()) {
+		settings["maxHP"] = *hp;
+	}
+
+	return settings;
+}
+
+#ifdef USE_IMGUI
+void EnemySettings::DrawImGui() {
+	GetEnemyConfig().DrawImGui("Enemy (shared)");
+}
+#endif
 
 using namespace TinyEngine;
 
@@ -263,6 +319,10 @@ VisualColor Enemy::GetVisionColorRole() const {
 	return state == EnemyAI::State::Vigilance ? VisualColor::AlertVision : (state == EnemyAI::State::Hold ? VisualColor::HeldVision : VisualColor::NormalVision);
 }
 
+float Enemy::GetKnockBackPower() const { return EnemySettings::Get().throwPower; }
+
+float Enemy::GetKnockBackFriction() const { return EnemySettings::Get().throwFriction; }
+
 void Enemy::StartKnockBack(Vector3 dir) {
 	// 入力方向ベクトルを正規化
 	if (dir.x != 0.0f || dir.z != 0.0f) {
@@ -272,7 +332,8 @@ void Enemy::StartKnockBack(Vector3 dir) {
 	}
 
 	// 瞬時に初速を与える
-	velocity_ = {dir.x * Knockback::kPower, 0.0f, dir.z * Knockback::kPower};
+	const float power = GetKnockBackPower();
+	velocity_ = {dir.x * power, 0.0f, dir.z * power};
 }
 
 void Enemy::Kill() {
@@ -333,7 +394,7 @@ AABB Enemy::GetBeamHitBounds() const {
 AABB Enemy::GetImpactBounds() const {
 	AABB bounds = GetBodyCol();
 	if (IsKnockBack()) {
-		const float extraScale = (GameplayTuning::Get().enemy.thrownHitboxScale - 1.0f) * 0.5f;
+		const float extraScale = (EnemySettings::Get().thrownHitboxScale - 1.0f) * 0.5f;
 		const Vector3 padding{(bounds.max.x - bounds.min.x) * extraScale, 0.0f, (bounds.max.z - bounds.min.z) * extraScale};
 		bounds.min -= padding;
 		bounds.max += padding;
@@ -392,10 +453,13 @@ void Enemy::Ignite() {
 	StopKnockback();
 	burnParticles_.clear();
 	EffectLibrary::Get().Spawn(ctx_, "EnemyBurning", transform_.translate + Vector3{0.0f, 0.8f, 0.0f}, burnParticles_);
+
 	for (auto& particle : burnParticles_) {
-		particle->SetEmitMode(false, EnemyAI::kBurnDuration);
+		particle->SetEmitMode(false, EnemySettings::Get().burnDuration);
 	}
 }
+
+void Enemy::StartDown() { StartDown(EnemySettings::Get().downDuration); }
 
 void Enemy::StartDown(float duration) {
 	if (isDead_ || isDown_ || IsBurning()) {
@@ -403,8 +467,7 @@ void Enemy::StartDown(float duration) {
 	}
 
 	isDown_ = true;
-	downDuration_ = duration;
-	downTimer_.Initialize(downDuration_);
+	downTimer_.Initialize(duration);
 
 	ai_->SetState(EnemyAI::State::Down);
 	ai_->ResetShotTimer();
@@ -534,12 +597,14 @@ void Enemy::UpdateVisionCone(const std::vector<AABB>& obstacles, DoorManager* do
 	const bool obscure = PlaytestConfig::obscureMode;
 	visionCone_->SetIgnoreObstacles(obscure);
 
-	// 警戒中と拘束中は射撃ゲージを表示する。
+	// 警戒中と拘束中は射撃ゲージを表示する
 	const auto state = ai_->GetState();
 	const bool showCharge = !obscure && (state == EnemyAI::State::Vigilance || state == EnemyAI::State::Hold);
 	visionCone_->SetChargeProgress(showCharge ? ai_->GetShotProgress() : 0.0f);
 
 	// 視界
+	const auto vision = ai_->GetVisionParam();
+	visionCone_->SetDimensions(vision.radius, vision.angle);
 	visionCone_->SetTranslate(transform_.translate);
 	visionCone_->SetRotate(transform_.rotate);
 	visionCone_->Update(obstacles, doorManager->GetObjects(), glassManager->GetObjects(), visionFrame);

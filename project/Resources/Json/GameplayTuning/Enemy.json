@@ -1,0 +1,21 @@
+{
+  "aimSpreadDegrees": 12.0,
+  "heldShotDelay": 0.9,
+  "thrownHitboxScale": 1.25,
+  "postChaseTurnRadius": 8.0,
+  "visionRadius": 20.0,
+  "visionAngleDegrees": 30.0,
+  "hearingRadius": 8.0,
+  "hearingTurnSpeed": 8.0,
+  "turnSpeed": 6.0,
+  "patrolSpeed": 4.0,
+  "chaseSpeed": 10.0,
+  "lostSightDuration": 2.0,
+  "pathUpdateInterval": 0.5,
+  "shotInterval": 1.5,
+  "burnDuration": 6.0,
+  "burningSpeed": 15.0,
+  "throwPower": 100.0,
+  "throwFriction": 7.0,
+  "downDuration": 3.0
+}

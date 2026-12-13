@@ -6,8 +6,12 @@
 /// </summary>
 class NormalBehavior : public EnemyBehaviorBase {
 public:
+#ifdef USE_IMGUI
+	static void DrawSettingsImGui();
+#endif
+
 	EnemyType GetType() const override { return EnemyType::Normal; }
-	int GetMaxHP() const override { return 1; }
+	int GetMaxHP() const override;
 
 	void Shot(const ShotContext& c) override;
 };

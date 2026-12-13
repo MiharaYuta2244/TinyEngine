@@ -155,7 +155,6 @@ private:
 	EngineContext* ctx_ = nullptr;
 
 	// プレイヤーの最大HP
-	float maxHP_ = 3.0f;
 
 	// 攻撃可能かどうかを表す変数
 	bool enableAttack_ = false;

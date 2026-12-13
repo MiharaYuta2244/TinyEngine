@@ -43,7 +43,4 @@ private:
 
 	// 無敵時間
 	GameTimer invincibleTimer_;
-
-	// 無敵時間
-	float invincibleDuration_ = 1.0f;
 };

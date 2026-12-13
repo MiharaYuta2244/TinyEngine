@@ -1,5 +1,6 @@
 #pragma once
 #include "BaseScene.h"
+#include "TitleRun.h"
 #include "Menu/MenuList.h"
 #include "Menu/OptionMenu.h"
 #include "GameTimer.h"
@@ -22,6 +23,8 @@ public:
 
 private:
 	void UpdateBackdrop(float deltaTime, bool interacted);
+	void DrawTitle();
+	void PrepareTitleTransition();
 	bool ShowsWorldPanel() const;
 	std::optional<Vector2> ProjectMenuPointer();
 	void PrepareWorldPanel();
@@ -54,14 +57,16 @@ private:
 
 	// 背景
 	Camera backdropCamera_;
+	Camera runnerCamera_;
+	std::unique_ptr<RenderTexture> titleTarget_;
+	TinyEngine::Sprite titleLayer_;
+	bool titleTransition_ = false;
+	float optionWeight_ = 0.0f;
 	std::unique_ptr<RenderTexture> sceneTarget_;
-	std::array<TinyEngine::Object3d, 12> backdropBlocks_;
+	TitleRun run_;
 	std::array<TinyEngine::Object3d, 5> panelBlocks_;
-	std::array<TinyEngine::Object3d, 10> stationFragments_;
 	std::array<PanelSurface, 2> panelSurfaces_;
 	std::size_t activePanel_ = 0;
-	Vector4 backdropTint_{0.20f, 0.64f, 0.67f, 1.0f};
-	float backdropTime_ = 0.0f;
 	float backdropPulse_ = 0.0f;
 	float cameraTravel_ = 1.0f;
 	float focusRow_ = 0.0f;

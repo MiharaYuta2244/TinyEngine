@@ -161,6 +161,7 @@ void Sprite::CreateMaterialData() {
 	material_.gradientTopColor = {1.0f, 1.0f, 1.0f, 1.0f};
 	material_.gradientBottomColor = {1.0f, 1.0f, 1.0f, 1.0f};
 	material_.enableGradient = false;
+	material_.clampTexture = false;
 	*materialData_ = material_;
 }
 
