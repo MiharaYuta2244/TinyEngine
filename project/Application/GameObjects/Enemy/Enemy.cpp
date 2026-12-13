@@ -1,5 +1,4 @@
 #include "Enemy.h"
-#include "ChargeCylinderModule.h"
 #include "ColorPalette.h"
 #include "Effect/EffectGenerator.h"
 #include "EffectLibrary.h"
@@ -243,7 +242,6 @@ void Enemy::PostUpdate() {
 	// 押し戻しを反映したAABBの再計算
 	UpdateCollision();
 
-	UpdateChargeEffect();
 	// 正しい座標で描画用インスタンスの更新
 	render_->Update(transform_);
 
@@ -265,9 +263,17 @@ void Enemy::PostUpdate() {
 		auto gunWorld = MathUtility::MakeAffineMatrix(gunPose.scale, gunPose.rotate, gunPose.translate);
 		const Vector3 muzzle = MathUtility::Transform(muzzleOffset, gunWorld);
 
-		if (const auto direction = ai_->FirePendingShot(muzzle, GetCollisionId())) {
+		const auto direction = ai_->FirePendingShot(muzzle, GetCollisionId());
+
+		// 発射予約時にタイマーはリセット済みなので、実際の発射を収縮の終点にする
+		UpdateChargeEffect(muzzle, direction ? 1.0f : ai_->GetShotProgress());
+
+		if (direction) {
 			EffectGenerator::CreateMuzzleFlash(ctx_, muzzle, *direction, muzzleParticles_);
 		}
+	} else {
+		chargeParticle_.reset();
+		chargeRing_.reset();
 	}
 }
 
@@ -306,19 +312,21 @@ void Enemy::Draw(const VisualPalette& palette) {
 			particle->Draw();
 		}
 
-		// 警戒・拘束時の視界色を、発射前の粒子とシリンダーにも反映する
-		if (!isDown_ && isMove_ && (chargeParticle_ || chargeCylinderEffect_)) {
+		// 警戒・拘束時の視界色を、発射前の目盛りとリングにも反映する
+		if (!isDown_ && isMove_ && (chargeParticle_ || chargeRing_)) {
 			const auto role = GetVisionColorRole();
 			const auto& color = GetVisualColor(palette, role);
 			const bool useTint = HasCustomVisionColor(palette, role);
 			const Vector4 tint = useTint ? Vector4{color.x, color.y, color.z, 1.0f} : Vector4{1.0f, 1.0f, 1.0f, 1.0f};
+
 			if (chargeParticle_) {
 				chargeParticle_->SetColor(tint, useTint);
 				chargeParticle_->Draw();
 			}
-			if (chargeCylinderEffect_) {
-				chargeCylinderEffect_->SetColor(tint, useTint);
-				chargeCylinderEffect_->Draw();
+
+			if (chargeRing_) {
+				chargeRing_->SetColor(tint, useTint);
+				chargeRing_->Draw();
 			}
 		}
 	}
@@ -481,7 +489,7 @@ void Enemy::Ignite() {
 	piyoEffect_.reset();
 	exclamationMark_.reset();
 	chargeParticle_.reset();
-	chargeCylinderEffect_.reset();
+	chargeRing_.reset();
 	StopKnockback();
 	burnParticles_.clear();
 	EffectLibrary::Get().Spawn(ctx_, "EnemyBurning", transform_.translate + Vector3{0.0f, 0.8f, 0.0f}, burnParticles_);
@@ -507,7 +515,7 @@ void Enemy::StartDown(float duration) {
 	// チャージエフェクトや「!」マークを消去
 	exclamationMark_.reset();
 	chargeParticle_.reset();
-	chargeCylinderEffect_.reset();
+	chargeRing_.reset();
 
 	// 吹き飛び中などの速度も止めておく
 	velocity_ = {0.0f, 0.0f, 0.0f};
@@ -592,46 +600,57 @@ void Enemy::UpdateMuzzleParticles() {
 	std::erase_if(muzzleParticles_, [](const std::unique_ptr<Particle>& p) { return p->IsFinished(); });
 }
 
-void Enemy::UpdateChargeEffect() {
-	// チャージエフェクトはAIの「チャージ中」判定に完全に同期させる
-	const bool isCharging = !isDead_ && !isDown_ && isMove_ && ai_->IsCharging();
+void Enemy::UpdateChargeEffect(const Vector3& muzzle, float t) {
+	// 半径ゼロのフレームは描画せず、発射光に切り替える。中断時も残さない
+	if (t >= 1.0f || isDown_ || !isMove_ || !ai_->IsCharging()) {
+		chargeParticle_.reset();
+		chargeRing_.reset();
+		return;
+	}
 
 	// 生成
-	if (isCharging && !chargeParticle_) {
+	if (!chargeParticle_) {
 		chargeParticle_ = std::make_unique<Particle>();
 		chargeParticle_->Initialize(ctx_, transform_.translate, "white.png", nullptr, nullptr, ParticleMeshType::Square);
 
-		chargeCylinderEffect_ = std::make_unique<Particle>();
-		chargeCylinderEffect_->Initialize(ctx_, transform_.translate, "gradationLine.png", std::make_unique<ChargeCylinderModule>(ai_.get(), &transform_), nullptr, ParticleMeshType::Cylinder);
-		chargeCylinderEffect_->SetEmitMode(false, 0.0f);
-		chargeCylinderEffect_->SetEmitterParam(1, 9999.0f);
+		chargeRing_ = std::make_unique<Particle>();
+		chargeRing_->Initialize(ctx_, transform_.translate, "white.png", nullptr, nullptr, ParticleMeshType::ThinRing);
+		chargeRing_->SetBlendMode(ParticleBlendMode::Alpha);
 	}
 
-	// 削除
-	if (!isCharging && chargeParticle_) {
-		chargeParticle_.reset();
-		chargeCylinderEffect_.reset();
+	// 終盤で収縮を加速し、輪と目盛りを同じ比率で銃口へ収束させる
+	const float remaining = 1.0f - t * t;
+	const float radius = 3.2f * remaining;
+	const Vector3 start = transform_.translate + Vector3{0, 1.55f, 0};
+	const Vector3 center = muzzle + (start - muzzle) * remaining;
+	constexpr float pitch = std::numbers::pi_v<float> * 0.5f;
+
+	// 水平なThinRingの外周に濃い縁を残し、明るい床でも輪郭を見せる
+	std::array<Particle::RenderInstance, 2> rings{};
+	for (auto& ring : rings) {
+		ring.transform.translate = center;
+		ring.transform.rotate = {pitch, 0, 0};
 	}
 
-	// 更新
-	if (chargeParticle_) {
-		const float t = ai_->GetShotProgress();
-		const float radius = 0.58f + 1.65f * (1.0f - t) * (1.0f - t);
-		std::array<Particle::RenderInstance, 8> lines{};
-		for (size_t i = 0; i < lines.size(); ++i) {
-			const float angle = transform_.rotate.y + static_cast<float>(i) * std::numbers::pi_v<float> / 4.0f;
-			const Vector3 radial{std::sin(angle), 0, std::cos(angle)};
-			auto& line = lines[i];
-			line.transform.translate = transform_.translate + radial * radius + Vector3{0, 1.55f, 0};
-			line.transform.rotate = {std::numbers::pi_v<float> * 0.5f, angle, 0};
-			line.transform.scale = {0.016f + 0.016f * t, (i % 2 ? 0.16f : 0.34f) * (1.3f - t), 1};
-			line.color = {0.48f + t * 0.52f, 0.08f + t * t * 0.6f, 0.025f, 1};
-		}
-		chargeParticle_->SetRenderInstances(lines);
+	rings[0].transform.scale = {radius, radius, 1};
+	rings[0].color = {0.38f, 0.025f, 0.01f, 0.9f};
+	const float inner = radius * 0.96f;
+	rings[1].transform.scale = {inner, inner, 1};
+	rings[1].color = {1.0f, 0.12f + 0.68f * t * t, 0.04f + 0.28f * t * t, 1};
+	chargeRing_->SetRenderInstances(rings);
+
+	std::array<Particle::RenderInstance, 8> lines{};
+	for (size_t i = 0; i < lines.size(); ++i) {
+		const float angle = transform_.rotate.y + static_cast<float>(i) * std::numbers::pi_v<float> / 4.0f;
+		const Vector3 radial{std::sin(angle), 0, std::cos(angle)};
+		const float halfLength = (i % 2 ? 0.09f : 0.18f) * remaining;
+		auto& line = lines[i];
+		line.transform.translate = center + radial * (radius + 0.06f * remaining + halfLength);
+		line.transform.rotate = {pitch, angle, 0};
+		line.transform.scale = {0.04f * remaining, halfLength, 1};
+		line.color = rings[1].color;
 	}
-	if (chargeCylinderEffect_) {
-		chargeCylinderEffect_->Update();
-	}
+	chargeParticle_->SetRenderInstances(lines);
 }
 
 void Enemy::UpdateVisionCone(const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager, uint32_t visionFrame) {

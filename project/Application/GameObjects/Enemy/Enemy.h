@@ -174,7 +174,7 @@ private:
 	// タイマーの更新
 	void UpdateTimers(float deltaTime);
 
-	void UpdateChargeEffect();
+	void UpdateChargeEffect(const Vector3& muzzle, float progress);
 
 	// 状態に応じた視界の更新処理
 	void UpdateVisionCone(const std::vector<AABB>& obstacles, DoorManager* doorManager, GlassManager* glassManager, uint32_t visionFrame);
@@ -221,7 +221,7 @@ private:
 
 	// チャージパーティクル
 	std::unique_ptr<TinyEngine::Particle> chargeParticle_;
-	std::unique_ptr<TinyEngine::Particle> chargeCylinderEffect_;
+	std::unique_ptr<TinyEngine::Particle> chargeRing_;
 
 	// 移動フラグ
 	bool isMove_ = true;

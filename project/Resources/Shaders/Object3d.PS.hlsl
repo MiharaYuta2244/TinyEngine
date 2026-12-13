@@ -18,6 +18,8 @@ struct Material
     float woundCount;
     float4 woundOriginYaw;
     int silhouette;
+    float3 laserVector;
+    float4 laserOriginRadius;
 };
 
 struct DirectionalLight
@@ -124,8 +126,45 @@ float3 DrawWallPattern(float3 position, float3 normal, float3 baseColor)
     return metal + float3(0.015f, 0.024f, 0.041f) * bevel * detail;
 }
 
+// 銃口からの距離で光を流し、視線とビームの両方に垂直な方向で芯の幅を測る
+float4 DrawLaser(float3 worldPosition)
+{
+    float beamLength = max(length(gMaterial.laserVector), 0.0001f);
+    float3 axis = gMaterial.laserVector / beamLength;
+    float3 offset = worldPosition - gMaterial.laserOriginRadius.xyz;
+    float along = clamp(dot(offset, axis), 0.0f, beamLength);
+    float3 radial = (offset - axis * along) / max(gMaterial.laserOriginRadius.w, 0.0001f);
+    float3 side = cross(axis, normalize(gCamera.worldPosition - worldPosition));
+    float sideLength = length(side);
+    float width = abs(dot(radial, side)) / max(sideLength, 0.0001f);
+    
+    // 正面から見たときは円形の光に切り替える
+    width = lerp(length(radial), width, smoothstep(0.02f, 0.16f, sideLength));
+
+    float phase = frac(along / 4.0f - gMaterial.time * 6.0f);
+    float pulse = smoothstep(0.52f, 0.94f, phase) * (1.0f - smoothstep(0.94f, 1.0f, phase));
+    float tip = 1.0f - smoothstep(0.0f, 0.65f, beamLength - along);
+    float flash = 1.0f - smoothstep(0.0f, 0.09f, gMaterial.time);
+    float energy = saturate(pulse + tip + flash);
+    float core = 1.0f - smoothstep(0.16f, 0.42f + energy * 0.32f, width);
+    float glow = 1.0f - smoothstep(0.22f, 0.91f, width);
+    float3 color = lerp(gMaterial.color.rgb, float3(0.02f, 0.78f, 1.0f), glow);
+    color = lerp(color, float3(0.90f, 1.0f, 1.0f), core);
+    color += energy * float3(0.18f, 0.48f, 0.65f);
+    float alpha = 1.0f - 0.65f * smoothstep(0.72f, 1.0f, width);
+    
+    return float4(color, alpha * gMaterial.color.a);
+}
+
 PixelShaderOutput main(VertexShaderOutput input)
 {
+    if (gMaterial.enableLaser && !gMaterial.silhouette)
+    {
+        PixelShaderOutput laser;
+        laser.color = DrawLaser(input.worldPosition);
+        return laser;
+    }
+
     float4 transformedUV = mul(float4(input.texcoord, 0.0f, 1.0f), gMaterial.uvTransform);
     float4 textureColor = gTexture.Sample(gSampler, transformedUV.xy);
     
@@ -260,19 +299,6 @@ PixelShaderOutput main(VertexShaderOutput input)
     
     // 環境光の追加
     output.color.rgb += enviromentColor.rgb * gMaterial.envScale;
-    
-    if (gMaterial.enableLaser)
-    {
-        // Y座標と時間ベースで波を作る
-        float scanline = sin(input.worldPosition.y * 40.0f - gMaterial.time * 15.0f);
-        
-        // 鋭い光の線にするために、0〜1の範囲に変換してから累乗する
-        scanline = pow(saturate(scanline * 0.5f + 0.5f), 10.0f);
-        
-        // ベースの色を発光させつつ、スキャンライン部分を白く強く光らせる
-        float3 laserGlow = gMaterial.color.rgb * 1.5f;
-        output.color.rgb = laserGlow + (float3(1.0f, 1.0f, 1.0f) * scanline * 2.0f);
-    }
     
     if (gMaterial.shotProgress > 0.0f)
     {

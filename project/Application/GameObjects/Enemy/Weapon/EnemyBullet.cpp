@@ -17,7 +17,7 @@ void EnemyBullet::Initialize(EngineContext* ctx, const Vector3& muzzle, const Ve
 	render_ = std::make_unique<ObjectRender>();
 	render_->Initialize(ctx, "Cylinder.obj");
 	render_->SetEnableLaser(true);
-	render_->SetColor({0.0f, 0.0f, 1.0f, 1.0f});
+	render_->SetColor({0.035f, 0.12f, 1.0f, 1.0f});
 
 	scaleXYAnim_.anim.Start({0.2f, 0.2f}, {0.0f, 0.0f}, kLifeTime, EaseType::EASEINCUBIC);
 }
@@ -50,6 +50,7 @@ void EnemyBullet::Update(float deltaTime) {
 	transform_.scale.z = halfLength;
 	transform_.translate = muzzle_ + direction_ * halfLength;
 	render_->SetTime(deathTimer_);
+	render_->GetObject3d()->SetLaserGeometry(muzzle_, direction_ * length_, transform_.scale.x);
 	render_->Update(transform_);
 }
 

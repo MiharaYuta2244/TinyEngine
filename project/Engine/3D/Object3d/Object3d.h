@@ -88,6 +88,10 @@ public:
 	void SetIsSkinning(bool isSkinning);
 	bool GetIsSkinning() const { return isSkinning_; }
 	void SetEnableLaser(bool isEnable) { material_.enableLaser = isEnable ? 1 : 0; }
+	void SetLaserGeometry(const Vector3& origin, const Vector3& beam, float radius) {
+		material_.laserVector = beam;
+		material_.laserOriginRadius = {origin.x, origin.y, origin.z, radius};
+	}
 	void SetEnableWallPattern(bool isEnable) { material_.enableWallPattern = isEnable ? 1 : 0; }
 	void SetEnableOutline(bool isEnable) { enableOutline_ = isEnable; }
 

@@ -506,9 +506,10 @@ std::optional<Vector3> EnemyAI::FirePendingShot(const Vector3& muzzle, std::uint
 }
 
 bool EnemyAI::IsCharging() const {
-	if (shotTimer_ < 0.01f) {
+	if (shotTimer_ <= 0.0f) {
 		return false;
 	}
+
 	switch (state_) {
 	case State::Vigilance:
 		return canSeePlayer_; // 見失っている間はチャージしない
