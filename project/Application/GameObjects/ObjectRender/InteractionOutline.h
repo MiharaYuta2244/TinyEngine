@@ -48,7 +48,7 @@ struct InteractionOutline {
 			loaded.color.w = std::clamp(loaded.color.w, 0.0f, 1.0f);
 			*this = loaded;
 		} catch (const nlohmann::json::exception& e) {
-			Logger::Log(std::string("[InteractionOutline] Invalid settings: ") + e.what(), LogLevel::Warning);
+			Logger::App(std::string("[InteractionOutline] Invalid settings: ") + e.what(), LogLevel::Warning);
 		}
 	}
 

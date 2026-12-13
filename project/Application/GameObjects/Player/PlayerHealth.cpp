@@ -1,13 +1,11 @@
 #include "PlayerHealth.h"
 #include "PlayerSettings.h"
-#include "Logger.h"
 #include "ImGuiManager.h"
 
 void PlayerHealth::Initialize(float maxHP, float initialHP) {
 	// HPの設定
 	maxHP_ = maxHP;
 	hp_ = initialHP;
-	preHP_ = initialHP;
 }
 
 void PlayerHealth::Update(float deltaTime) {
@@ -20,14 +18,6 @@ void PlayerHealth::Update(float deltaTime) {
 	if (invincibleTimer_.IsEnd()) {
 		isInvincible_ = false;
 	}
-
-	// プレイヤーのHPが0なら一度だけログ出力
-	if (preHP_ >= 0.0f && hp_ <= 0.0f) {
-		Logger::Log("Player is Dead", LogLevel::Info);
-	}
-
-	// 前フレームHPに記録
-	preHP_ = hp_;
 }
 
 void PlayerHealth::Damage(float value) {

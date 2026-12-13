@@ -184,9 +184,9 @@ void Door::FromExtraJson(const Json& j) {
 			return;
 		}
 	} catch (const Json::exception& e) {
-		Logger::Log(std::string("[Door] Invalid color: ") + e.what(), LogLevel::Warning);
+		Logger::App(std::string("[Door] Invalid color: ") + e.what(), LogLevel::Warning);
 		return;
 	}
 
-	Logger::Log("[Door] Non-finite color", LogLevel::Warning);
+	Logger::App("[Door] Non-finite color", LogLevel::Warning);
 }

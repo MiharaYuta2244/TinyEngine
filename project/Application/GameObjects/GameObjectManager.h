@@ -131,12 +131,12 @@ private:
 			try {
 				j.get_to(transform);
 			} catch (const Json::exception& e) {
-				Logger::Log("[GameObjectManager] Invalid transform in " + filepath + "[" + std::to_string(index) + "]: " + e.what(), LogLevel::Warning);
+				Logger::App("[GameObjectManager] Invalid transform in " + filepath + "[" + std::to_string(index) + "]: " + e.what(), LogLevel::Warning);
 				continue;
 			}
 
 			if (!MathUtility::IsFinite(transform.translate) || !MathUtility::IsFinite(transform.rotate) || !MathUtility::IsFinite(transform.scale)) {
-				Logger::Log("[GameObjectManager] Non-finite transform in " + filepath + "[" + std::to_string(index) + "]", LogLevel::Warning);
+				Logger::App("[GameObjectManager] Non-finite transform in " + filepath + "[" + std::to_string(index) + "]", LogLevel::Warning);
 				continue;
 			}
 

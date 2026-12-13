@@ -514,9 +514,15 @@ void Player::Damage(float value) {
 	if (beforeHP == hp_->GetCurrentHP()) {
 		return;
 	}
+
+	if (healthObserver_) {
+		healthObserver_(beforeHP, hp_->GetCurrentHP());
+	}
+
 	if (hadHat && !HasHat()) {
 		healthHat_.launchPending = true;
 	}
+
 	if (hadVest && !HasVest()) {
 		vestFlight_.launchPending = true;
 	}
@@ -545,6 +551,10 @@ void Player::Heal(float value, bool showEffect) {
 	float afterHP = hp_->GetCurrentHP();
 
 	if (beforeHP != afterHP) {
+		if (healthObserver_) {
+			healthObserver_(beforeHP, afterHP);
+		}
+
 		if (showEffect) {
 			GenerateHealEffect();
 		}
@@ -565,6 +575,10 @@ void Player::AllHeal() {
 	float afterHP = hp_->GetCurrentHP();
 
 	if (beforeHP != afterHP) {
+		if (healthObserver_) {
+			healthObserver_(beforeHP, afterHP);
+		}
+
 		// エフェクト生成
 		GenerateHealEffect();
 

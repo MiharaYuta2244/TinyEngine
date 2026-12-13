@@ -1,3 +1,6 @@
+#include "Logger.h"
+#include <chrono>
+#include <format>
 #include "SceneManager.h"
 
 void SceneManager::Initialize(EngineContext* ctx, DirectInput* keyboard, GamePad* gamePad, Camera* debugCamera, TimeManager* timeManager, FadeManager* fadeManager, SceneTransition* sceneTransition) {
@@ -46,6 +49,8 @@ BaseScene* SceneManager::GetCurrentScene() const { return sceneStack_.empty() ? 
 void SceneManager::Update() {
 	// シーン遷移処理
 	if (requestedTransition_ != TransitionType::None) {
+		const auto start = std::chrono::steady_clock::now();
+		const char* action = requestedTransition_ == TransitionType::Change ? "change" : requestedTransition_ == TransitionType::Push ? "push" : "pop";
 		if (requestedTransition_ == TransitionType::Change) {
 			// 全てのシーンを終了してクリア
 			for (auto it = sceneStack_.rbegin(); it != sceneStack_.rend(); ++it) {
@@ -81,6 +86,16 @@ void SceneManager::Update() {
 				timeManager_->ResetDeltaTime();
 			}
 		}
+
+		const auto elapsed = std::chrono::steady_clock::now() - start;
+
+		for (const auto& [name, scene] : scenes_) {
+			if (scene.get() == GetCurrentScene()) {
+				Logger::App(std::format("scene action={} active={} duration_ms={:.1f}", action, name, std::chrono::duration<double, std::milli>(elapsed).count()));
+				break;
+			}
+		}
+
 		requestedTransition_ = TransitionType::None;
 	}
 

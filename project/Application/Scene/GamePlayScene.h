@@ -140,6 +140,15 @@ private:
 	// ステージ番号
 	int stageNo_;
 
+	// 同じシーンを再利用するため、挑戦番号だけを次回に引き継ぐ。
+	int attemptNumber_ = 0;
+	int hits_ = 0;
+	int heals_ = 0;
+	float nextSampleTime_ = 0;
+	bool attemptActive_ = false;
+	void LogAttempt(const char* event, const std::string& details = {}) const;
+	void EndAttempt(const char* result);
+
 	// 演出再生中かどうか
 	bool isIntroPlaying_ = true;
 

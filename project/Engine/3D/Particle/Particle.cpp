@@ -18,7 +18,6 @@ using namespace TinyEngine;
 
 Particle::~Particle() {
 	if (ctx_ && ctx_->srvManager) {
-		Logger::Log("Particle Destroyed. SRV Index: " + std::to_string(srvIndex_), LogLevel::Info);
 		ctx_->srvManager->Free(srvIndex_);
 	}
 }
@@ -36,7 +35,6 @@ void Particle::Initialize(
 
 	// SRVの作成（インスタンシング用）
 	srvIndex_ = ctx_->srvManager->Allocate();
-	Logger::Log("Particle Initialized. Texture: " + texturePath + ", SRV Index: " + std::to_string(srvIndex_), LogLevel::Info);
 	CreateInstancingSRV(srvIndex_);
 
 	// 静的モデルは読み込み済みの頂点・インデックスとテクスチャを共有する
@@ -158,9 +156,6 @@ void Particle::Draw() {
 		return;
 	}
 
-#if defined(NDEBUG) || defined(_DEBUG)
-	Logger::Log("Particle Draw Command Added. SRV Index: " + std::to_string(srvIndex_), LogLevel::Debug);
-#endif
 
 	// 3Dオブジェクト描画準備。3Dオブジェクトの描画に共通のグラフィックスコマンドを積む
 	ctx_->particleCommon->DrawSettingCommon(blendMode_);

@@ -62,7 +62,7 @@ void Decoration::FromExtraJson(const Json& j) {
 		return;
 	}
 
-	Logger::Log("[Decoration] Missing or unknown OBJ model. Using Cube.obj.", LogLevel::Warning);
+	Logger::App("[Decoration] Missing or unknown OBJ model. Using Cube.obj.", LogLevel::Warning);
 }
 
 void Decoration::DrawExtraImGui() {

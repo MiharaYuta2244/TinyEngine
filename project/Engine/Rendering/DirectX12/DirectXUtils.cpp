@@ -72,7 +72,7 @@ ComPtr<ID3D12Resource> DirectXUtils::CreateBufferResource(ComPtr<ID3D12Device> d
 
 IDxcBlob* DirectXUtils::CompileShader(const std::wstring& filePath, const wchar_t* profile, IDxcUtils* dxcUtils, IDxcCompiler3* dxcCompiler, IDxcIncludeHandler* includeHandler) {
 	// これからシェーダーをコンパイルする旨をログに出す
-	Logger::Log(StringUtility::ConvertString(std::format(L"Begin CompileShader, path:{},profile:{}\n", filePath, profile)), LogLevel::Info);
+	Logger::Log(StringUtility::ConvertString(std::format(L"Begin CompileShader, path:{},profile:{}\n", filePath, profile)), LogLevel::Debug);
 
 	// hlslファイルを読む
 	ComPtr<IDxcBlobEncoding> shaderSource;
@@ -125,7 +125,7 @@ IDxcBlob* DirectXUtils::CompileShader(const std::wstring& filePath, const wchar_
 	assert(SUCCEEDED(hr));
 
 	// 成功したログを出す
-	Logger::Log(StringUtility::ConvertString(std::format(L"Compile Succeeded,path:{}, profile:{}\n", filePath, profile)), LogLevel::Info);
+	Logger::Log(StringUtility::ConvertString(std::format(L"Compile Succeeded,path:{}, profile:{}\n", filePath, profile)), LogLevel::Debug);
 
 	// 実行用のバイナリを返却
 	return shaderBlob;

@@ -41,7 +41,7 @@ public:
 			}
 
 			std::cerr << "[JsonManager] Save Success: " << fullpath << std::endl;
-			Logger::Log("[JsonManager] Save Success: " + fullpath, LogLevel::Info);
+			Logger::Log("[JsonManager] Save Success: " + fullpath, LogLevel::Debug);
 
 			return true;
 		} catch (const std::exception& e) {
@@ -69,7 +69,7 @@ public:
 
 			outData = j.get<T>();
 			std::cerr << "[JsonManager] Load Success: " << fullpath << std::endl;
-			Logger::Log("[JsonManager] Load Success: " + fullpath, LogLevel::Info);
+			Logger::Log("[JsonManager] Load Success: " + fullpath, LogLevel::Debug);
 			return true;
 		} catch (const std::exception& e) {
 			std::cerr << "[JsonManager] Load Error: " << e.what() << std::endl;

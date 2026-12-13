@@ -6,7 +6,7 @@
 using namespace Microsoft::WRL;
 using namespace TinyEngine;
 
-CopyImage::~CopyImage(){ Logger::Log("CopyImage Destructor Called!\n", LogLevel::Error); }
+CopyImage::~CopyImage() = default;
 
 
 void CopyImage::CreateGraphicsPipeline(DirectXCommon* dx) {

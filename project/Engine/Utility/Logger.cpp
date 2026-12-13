@@ -1,55 +1,67 @@
 #include "Logger.h"
 #include <format>
+#include <mutex>
 #include <windows.h>
 
-std::ofstream Logger::logStream_;
+namespace {
+std::mutex logMutex;
+}
+
+std::ofstream Logger::engineStream_;
+std::ofstream Logger::appStream_;
 
 void Logger::Initialize() {
-	// ログファイルの生成
-	CreateLogFile();
+	SYSTEMTIME now{};
+	GetLocalTime(&now);
+	const auto session = std::format("{:04}{:02}{:02}_{:02}{:02}{:02}_{:03}_{}", now.wYear, now.wMonth, now.wDay,
+	                                 now.wHour, now.wMinute, now.wSecond, now.wMilliseconds, GetCurrentProcessId());
+	std::error_code error;
+	std::filesystem::create_directories("Logs", error);
+	engineStream_.open("Logs/Engine_" + session + ".log", std::ios::app);
+	appStream_.open("Logs/App_" + session + ".log", std::ios::app);
 
-	// テスト出力
-	Log("Logger Initialize", LogLevel::Info);
+	if (!engineStream_ || !appStream_) {
+		OutputDebugStringA("Failed to open one or more log files in Logs/\n");
+	}
+
+	Log("session_start", LogLevel::Info);
+	App("session_start");
 }
 
 void Logger::Log(const std::string& message, LogLevel level) {
-	std::string logLine = "[" + LevelToString(level) + "]" + message;
+	Write(engineStream_, "Engine", message, level);
+}
 
-	// ファイル
-	if (logStream_.is_open()) {
-		logStream_ << logLine << std::endl;
+void Logger::App(const std::string& message, LogLevel level) {
+	Write(appStream_, "App", message, level);
+}
+
+void Logger::Write(std::ofstream& stream, const char* channel, const std::string& message, LogLevel level) {
+	if (level == LogLevel::Debug) {
+		return;
 	}
 
-	// Visual Studio Output
-	std::string debugOutput = logLine + "\n";
-	OutputDebugStringA(debugOutput.c_str());
+	std::lock_guard lock(logMutex);
+	SYSTEMTIME now{};
+	GetLocalTime(&now);
+	auto line = std::format("[{:02}:{:02}:{:02}.{:03}][{}][{}] {}", now.wHour, now.wMinute, now.wSecond,
+	                        now.wMilliseconds, channel, LevelToString(level), message);
+	line.erase(line.find_last_not_of("\r\n") + 1);
+	line += '\n';
+
+	if (stream.is_open()) {
+		stream << line << std::flush;
+	}
+
+	OutputDebugStringA(line.c_str());
 }
 
 void Logger::Finalize() {
-	logStream_.close();
-}
-
-void Logger::CreateLogFile() {
-	// ログのディレクトリを用意
-	std::filesystem::create_directories("Logs");
-
-	// 現在時刻を取得
-	auto now = std::chrono::system_clock::now();
-
-	// ログファイルの名前にコンマ何秒はいらないので、削って秒にする
-	auto nowSeconds = std::chrono::time_point_cast<std::chrono::seconds>(now);
-
-	// 日本時間に変換
-	std::chrono::zoned_time localTime{std::chrono::current_zone(), nowSeconds};
-
-	// formatを使って年月日_時分秒の文字列に変換
-	std::string dateString = std::format("{:%Y%m%d_%H%M%S}", localTime);
-
-	// 時刻を使ってファイル名を決定
-	std::string logFilePath = std::string("Logs/") + dateString + ".log";
-
-	// ファイルを作って書き込み準備
-	logStream_.open(logFilePath);
+	App("session_end");
+	Log("session_end", LogLevel::Info);
+	std::lock_guard lock(logMutex);
+	appStream_.close();
+	engineStream_.close();
 }
 
 std::string Logger::LevelToString(LogLevel level) {

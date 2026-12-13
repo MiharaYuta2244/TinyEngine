@@ -1,7 +1,10 @@
 #include "Framework.h"
 #include "Font.h"
+#include "Logger.h"
+#include <format>
 
 void Framework::Initialize() {
+	Logger::Initialize();
 	CoInitializeEx(0, COINIT_MULTITHREADED);
 
 	// ウィンドウ作成
@@ -195,9 +198,6 @@ void Framework::Initialize() {
 
 	// フォントの登録
 	TinyEngine::Font::LoadFontFile(L"Resources/Fonts/DelaGothicOne-Regular.ttf");
-
-	// ログファイルの作成
-	Logger::Initialize();
 }
 
 void Framework::Update() {
@@ -297,6 +297,18 @@ void Framework::Run() {
 	// ゲームの初期化
 	Initialize();
 
+	using Clock = std::chrono::steady_clock;
+	auto previous = Clock::now();
+	double totalMs = 0, worstMs = 0;
+	int frames = 0, slowFrames = 0;
+	auto report = [&] {
+		if (frames && totalMs > 0) {
+			Logger::Log(std::format("frames count={} avg_fps={:.1f} max_ms={:.1f} over_33ms={}", frames, frames * 1000.0 / totalMs, worstMs, slowFrames), LogLevel::Info);
+		}
+		totalMs = worstMs = 0;
+		frames = slowFrames = 0;
+	};
+
 	while (true) {
 		// ウィンドウメッセージの処理
 		if (!winApp_->ProcessMessage()) {
@@ -313,7 +325,26 @@ void Framework::Run() {
 
 		// 描画
 		Draw();
+
+		const auto now = Clock::now();
+		const double ms = std::chrono::duration<double, std::milli>(now - previous).count();
+		previous = now;
+		totalMs += ms;
+		++frames;
+
+		if (ms > worstMs) {
+			worstMs = ms;
+		}
+
+		if (ms > 33.0) {
+			++slowFrames;
+		}
+
+		if (totalMs >= 10000.0) {
+			report();
+		}
 	}
+	report();
 
 	// ゲームの終了
 	Finalize();

@@ -387,14 +387,19 @@ xcopy /Y "$(windowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDi
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Application\Collision\BlastArea.h" />
     <ClInclude Include="Application\Collision\CollisionEvent.h" />
     <ClInclude Include="Application\Fade\FadeStyle.h" />
+    <ClInclude Include="Application\GameObjects\Enemy\EnemySettings.h" />
+    <ClInclude Include="Application\GameObjects\Enemy\EnemySettingsMigration.h" />
     <ClInclude Include="Application\GameObjects\Knockback.h" />
     <ClInclude Include="Application\GameObjects\ObjectRender\InteractionOutline.h" />
+    <ClInclude Include="Application\GameObjects\Player\PlayerSettings.h" />
     <ClInclude Include="Application\GameObjects\PlayTestConfig.h" />
     <ClInclude Include="Application\Game\GameAudio.h" />
     <ClInclude Include="Application\UI\PanelSprite.h" />
     <ClInclude Include="Application\UI\TitlePalette.h" />
+    <ClInclude Include="Application\Utility\VisualPalette.h" />
     <ClInclude Include="Engine\Animation\AnimationLibrary.h" />
     <ClInclude Include="Application\Editor\EditorCommand.h" />
     <ClInclude Include="Application\Editor\SpawnRequest.h" />

@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include "AABB.h"
 #include "DecalManager.h"
 #include "DirectInput.h"
@@ -59,6 +60,7 @@ public:
 
 	// ダメージ処理
 	void Damage(float value);
+	void SetHealthObserver(const std::function<void(float, float)>& observer) { healthObserver_ = observer; }
 	void PlayGuardRipple(const Vector3& contact);
 	void BufferHitStopInput(DirectInput* keyboard, GamePad* pad) { input_->Poll(keyboard, pad, ctx_, transform_.translate, grab_->IsHolding(), true); }
 	bool BlocksWithShield(const Vector3& towardAttack) const;
@@ -164,6 +166,7 @@ private:
 
 	std::unique_ptr<ObjectRender> render_;       // 描画用インスタンス
 	std::unique_ptr<PlayerMove> move_;           // 移動用インスタンス
+	std::function<void(float, float)> healthObserver_;
 	std::unique_ptr<PlayerHealth> hp_;           // HP管理用インスタンス
 	std::unique_ptr<PlayerInput> input_;         // 入力用インスタンス
 	std::unique_ptr<PlayerAnimator> animator_;   // アニメーション用インスタンス

@@ -3,6 +3,7 @@
 #include "EffectLibrary.h"
 #include "Game/GameAudio.h"
 #include "InputBindings.h"
+#include "Logger.h"
 #include "MathUtility.h"
 #include "SceneManager.h"
 #include "WinApp.h"
@@ -199,6 +200,44 @@ void GamePlayScene::Initialize(const SceneContext& ctx) {
 
 	// デバッグカメラ有効フラグを初期化
 	isDebugCameraActive_ = false;
+
+	++attemptNumber_;
+	hits_ = heals_ = 0;
+	nextSampleTime_ = 5.0f;
+	attemptActive_ = true;
+	LogAttempt("attempt_start", std::format("enemies={} goal_x={:.2f} goal_z={:.2f}", enemyManager_->GetEnemies().size(), goalPos.x, goalPos.z));
+	player_->SetHealthObserver([this](float before, float after) {
+		if (!attemptActive_) {
+			return;
+		}
+
+		const bool hit = after < before;
+
+		if (hit) {
+			++hits_;
+		} else {
+			++heals_;
+		}
+
+		LogAttempt(hit ? "damage" : "heal", std::format("hp_before={:g}", before));
+	});
+}
+
+void GamePlayScene::LogAttempt(const char* event, const std::string& details) const {
+	const auto pos = player_->GetPosition();
+	Logger::App(
+	    std::format(
+	        "{} stage={} attempt={} time_s={:.2f} x={:.2f} z={:.2f} hp={:g}{}{}", event, stageNo_, attemptNumber_, commonData_->clearTime, pos.x, pos.z, player_->GetCurrentHP(),
+	        details.empty() ? "" : " ", details));
+}
+
+void GamePlayScene::EndAttempt(const char* result) {
+	if (!attemptActive_) {
+		return;
+	}
+
+	attemptActive_ = false;
+	LogAttempt("attempt_end", std::format("result={} kills={} hits={} heals={}", result, commonData_->killCount, hits_, heals_));
 }
 
 void GamePlayScene::Update() {
@@ -236,8 +275,7 @@ void GamePlayScene::Update() {
 	}
 
 	// ポーズ画面
-	if ((ctx_.engineContext->menuKeyboardAvailable && ctx_.keyboard->KeyTriggered(DIK_ESCAPE))
-	    || InputBindings::Get().Pressed(GameAction::Pause, ctx_.keyboard, ctx_.gamePad)) {
+	if ((ctx_.engineContext->menuKeyboardAvailable && ctx_.keyboard->KeyTriggered(DIK_ESCAPE)) || InputBindings::Get().Pressed(GameAction::Pause, ctx_.keyboard, ctx_.gamePad)) {
 		ctx_.sceneTransition->PushScene("Pause");
 		return;
 	}
@@ -245,6 +283,10 @@ void GamePlayScene::Update() {
 	// ゴールしていなければクリアタイムを加算
 	if (!stage_->GetGoal()->GetIsGoal() && !player_->IsDead()) {
 		commonData_->clearTime += deltaTime;
+		if (attemptActive_ && commonData_->clearTime >= nextSampleTime_) {
+			LogAttempt("position");
+			nextSampleTime_ += 5.0f;
+		}
 	} else {
 		// 敵をすべて殺す
 		enemyManager_->AllDead();
@@ -309,6 +351,12 @@ void GamePlayScene::Update() {
 	if (killTintTime_ > 0) {
 		killTint_.SetColor({0.68f, 0.028f, 0.06f, killTintTime_ * 1.02f});
 		killTint_.Update();
+	}
+
+	if (player_->IsDead()) {
+		EndAttempt("death");
+	} else if (stage_->GetGoal()->GetIsGoal()) {
+		EndAttempt("clear");
 	}
 
 	// ゴールしていたらフラッシュ開始
@@ -428,6 +476,7 @@ void GamePlayScene::Update() {
 	if (sceneEditor_->PollStageClearRequest()) {
 		if (!player_->IsDead()) {
 			stage_->GetGoal()->SetIsGoal(true);
+			EndAttempt("debug_clear");
 		}
 	}
 #endif
@@ -603,6 +652,7 @@ void GamePlayScene::Draw() {
 }
 
 void GamePlayScene::Finalize() {
+	EndAttempt("abandon");
 	// 同じステージを再利用するときに前回のパーティクルを持ち越さない。
 	enemyDeathEffect_.clear();
 	glassBreakEffect_.clear();
