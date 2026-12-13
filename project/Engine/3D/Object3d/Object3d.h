@@ -40,6 +40,13 @@ public:
 	/// 描画関数
 	/// </summary>
 	void Draw();
+
+	void DrawAfterimages(const Vector3* positions, size_t count);
+	void SetHitFlash(float amount);
+	void SetWounds(float count, const Vector3& origin, float yaw) {
+		material_.woundCount = count;
+		material_.woundOriginYaw = {origin.x, origin.y, origin.z, yaw};
+	}
 	void DrawBloomMask();
 
 	/// <summary>
@@ -116,6 +123,7 @@ private:
 	};
 	Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_;
 	std::byte* mappedConstants_ = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12Resource> trailBuffer_;
 
 	// データ変更用の変数
 	Material material_;

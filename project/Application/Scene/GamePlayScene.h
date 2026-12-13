@@ -81,6 +81,9 @@ private:
 
 	// フラッシュエフェクト
 	std::unique_ptr<FlashEffect> flashEffect_;
+	TinyEngine::Sprite killTint_;
+	float killTintTime_ = 0.0f;
+	float hitStop_ = 0.0f;
 
 	// 低HP時の警告枠
 	std::array<TinyEngine::Sprite, 4> lowHealthBorder_;

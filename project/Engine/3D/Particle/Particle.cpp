@@ -9,6 +9,8 @@
 #include "TextureManager.h"
 #include "TimeManager.h"
 #include "particleCommon.h"
+#include <cmath>
+#include <numbers>
 
 using namespace Microsoft::WRL;
 using namespace DirectX;
@@ -40,6 +42,9 @@ void Particle::Initialize(
 	// 静的モデルは読み込み済みの頂点・インデックスとテクスチャを共有する
 	if (!model_) {
 		switch (meshType) {
+		case ParticleMeshType::ThinRing:
+			modelData_ = CreateRingPrimitive(texturePath, 0.96f, 1.0f, 80);
+			break;
 		case ParticleMeshType::Ring:
 			modelData_ = CreateRingPrimitive(texturePath);
 			break;
@@ -72,10 +77,6 @@ void Particle::Initialize(
 	// パーティクルに加速度を与える構造体の初期化
 	InitializeAccelerationField();
 }
-
-void Particle::SetEmitterForModule(const std::string& moduleName, const Emitter& emitter) { emitters_[moduleName] = emitter; }
-
-bool Particle::HasModuleEmitter(const std::string& moduleName) const { return emitters_.find(moduleName) != emitters_.end(); }
 
 void Particle::InitializeEmitter(Vector3 emitterPos) {
 	// 従来のデフォルト初期化
@@ -350,8 +351,8 @@ void Particle::CreateVertexData() {
 	vertexBufferView_.StrideInBytes = sizeof(VertexData);
 	// 書き込むためのアドレスを取得
 	vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
-	vertexResource_->Unmap(0, nullptr);
 	std::memcpy(vertexData_, modelData_.vertices.data(), sizeof(VertexData) * modelData_.vertices.size());
+	vertexResource_->Unmap(0, nullptr);
 }
 
 void Particle::CreateMaterialData() {
@@ -359,7 +360,6 @@ void Particle::CreateMaterialData() {
 	materialResource_ = DirectXUtils::CreateBufferResource(ctx_->particleCommon->GetDxCommon()->GetDevice(), sizeof(Material));
 	// 書き込むためのアドレスを取得
 	materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
-	materialResource_->Unmap(0, nullptr);
 	// 三角形の色
 	material_.color = {1.0f, 1.0f, 1.0f, 1.0f};
 	// uvTransformなどのデータを設定
@@ -376,7 +376,6 @@ void Particle::CreateInstancingResource() {
 
 	// 書き込むためのアドレス取得
 	instancingResource_->Map(0, nullptr, reinterpret_cast<void**>(&instancingData_));
-	instancingResource_->Unmap(0, nullptr);
 
 	// 単位行列を書き込んでおく
 	for (uint32_t index = 0; index < kNumMaxInstance; ++index) {
@@ -398,8 +397,15 @@ ParticleState Particle::MakeParticle(const Emitter& emitter, Vector3 translate) 
 	// 発生範囲（エミッタの scale を半幅（extent）として扱う）
 	Vector3 extent = emitter.transform.scale;
 
-	// ランダムオフセットを作る（ボックス内）
-	Vector3 randomOffset = {RandomUtils::RangeFloat(-extent.x, extent.x), RandomUtils::RangeFloat(-extent.y, extent.y), RandomUtils::RangeFloat(-extent.z, extent.z)};
+	Vector3 randomOffset{};
+	if (emitter.diskXZ) {
+		// 半径の二乗を一様にして、中心に偏らないようにする
+		const float angle = RandomUtils::RangeFloat(0.0f, 2.0f * std::numbers::pi_v<float>);
+		const float radius = std::sqrt(RandomUtils::RangeFloat(0.0f, 1.0f));
+		randomOffset = {extent.x * radius * std::cos(angle), RandomUtils::RangeFloat(-extent.y, extent.y), extent.z * radius * std::sin(angle)};
+	} else {
+		randomOffset = {RandomUtils::RangeFloat(-extent.x, extent.x), RandomUtils::RangeFloat(-extent.y, extent.y), RandomUtils::RangeFloat(-extent.z, extent.z)};
+	}
 
 	// モジュールがある場合はモジュール側で初期化をまかせる
 	if (module_) {

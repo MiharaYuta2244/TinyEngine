@@ -51,7 +51,7 @@ struct ParticleParams {
 	// 回転
 	Vector3 initialRotateDeg = {90.0f, 0.0f, 0.0f}; // 90,0,0 で地面に水平
 	FloatRange spinDeg = {0.0f, 0.0f};              // Z軸回転(度/秒)
-	bool alignToVelocity = false;                  // CircleXZの放射方向にローカルY軸を向ける
+	bool alignToVelocity = false;                   // CircleXZの放射方向にローカルY軸を向ける
 
 	// 色
 	Vector4 colorStartA = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -61,8 +61,8 @@ struct ParticleParams {
 	float colorFadeStart = 0.0f; // 色の補間を開始する寿命の割合
 };
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    ParticleParams, life, shape, direction, spreadAngle, speed, yVelocity, useSpawnDirection, gravity, damping, startSize, sizeAxis, endScale, sizeEase, initialRotateDeg, spinDeg,
-    alignToVelocity, colorStartA, colorStartB, colorEnd, colorEase, colorFadeStart)
+    ParticleParams, life, shape, direction, spreadAngle, speed, yVelocity, useSpawnDirection, gravity, damping, startSize, sizeAxis, endScale, sizeEase, initialRotateDeg, spinDeg, alignToVelocity,
+    colorStartA, colorStartB, colorEnd, colorEase, colorFadeStart)
 
 /// <summary>
 /// Particle1個分
@@ -81,12 +81,12 @@ struct EmitterData {
 	uint32_t count = 10;
 	float frequency = 0.1f; // burst=falseのときの発生間隔
 	Vector3 offset = {0.0f, 0.0f, 0.0f};
+	bool diskXZ = false;
 	Vector3 extent = {0.0f, 0.0f, 0.0f}; // 発生範囲
 
-	std::string moduleType = "Generic"; // 既存モジュール名
 	ParticleParams params;
 };
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(EmitterData, name, texture, mesh, blend, model, burst, loop, duration, count, frequency, offset, extent, moduleType, params)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(EmitterData, name, texture, mesh, blend, model, burst, loop, duration, count, frequency, offset, extent, diskXZ, params)
 
 /// <summary>
 /// エフェクトデータ

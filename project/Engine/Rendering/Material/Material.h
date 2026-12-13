@@ -19,4 +19,8 @@ struct Material {
 	float chargeProgress;
 	int32_t enableWallPattern = 0;
 	int32_t useTintedChargeWarning = 0;
+	float hitFlash = 0.0f;
+	float woundCount = 0.0f;
+	Vector4 woundOriginYaw{};
+	int32_t silhouette = 0;
 };

@@ -1,0 +1,112 @@
+{
+    "name": "EnemyDeath",
+    "emitters": [
+        {
+            "name": "Obsidian chips",
+            "texture": "Shard.png",
+            "count": 23,
+            "burst": true,
+            "offset": { "x": 0, "y": 1.25, "z": 0 },
+            "params": {
+                "life": { "min": 0.34, "max": 0.67 },
+                "startSize": { "min": 0.086, "max": 0.2 },
+                "speed": { "min": 7, "max": 23 },
+                "colorStartA": { "x": 0.095, "y": 0.013, "z": 0.022, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.035, "z": 0.025, "w": 1 },
+                "colorEnd": { "x": 0.1, "y": 0.008, "z": 0.012, "w": 0 },
+                "shape": "CircleXZ",
+                "damping": 0.913,
+                "alignToVelocity": true,
+                "sizeAxis": { "x": 1, "y": 2.25, "z": 1 },
+                "sizeEase": 3,
+                "colorFadeStart": 0.4,
+                "yVelocity": { "min": 1, "max": 5 },
+                "gravity": { "x": 0, "y": -14, "z": 0 },
+                "endScale": 0.24
+            },
+            "blend": "Alpha"
+        },
+        {
+            "name": "Vermilion front",
+            "texture": "white.png",
+            "count": 1,
+            "burst": true,
+            "offset": { "x": 0, "y": 1.64, "z": 0 },
+            "params": {
+                "life": { "min": 0.32, "max": 0.32 },
+                "startSize": { "min": 0.25, "max": 0.25 },
+                "speed": { "min": 0, "max": 0 },
+                "colorStartA": { "x": 1, "y": 0.12, "z": 0.038, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.12, "z": 0.038, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "endScale": 20.72,
+                "sizeEase": 7,
+                "colorEase": 3
+            },
+            "mesh": "ThinRing"
+        },
+        {
+            "name": "White hot blades",
+            "texture": "Shard.png",
+            "count": 32,
+            "burst": true,
+            "offset": { "x": 0, "y": 1.82, "z": 0 },
+            "params": {
+                "life": { "min": 0.17, "max": 0.31 },
+                "startSize": { "min": 0.05, "max": 0.106 },
+                "speed": { "min": 15, "max": 38 },
+                "colorStartA": { "x": 1, "y": 0.035, "z": 0.025, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.86, "z": 0.69, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "shape": "CircleXZ",
+                "damping": 0.908,
+                "alignToVelocity": true,
+                "sizeAxis": { "x": 1, "y": 8, "z": 1 },
+                "sizeEase": 3,
+                "colorFadeStart": 0.16,
+                "yVelocity": { "min": 0.25, "max": 2.1 }
+            }
+        },
+        {
+            "name": "Red embers",
+            "texture": "SolarGlow.png",
+            "count": 36,
+            "burst": true,
+            "offset": { "x": 0, "y": 1.45, "z": 0 },
+            "params": {
+                "life": { "min": 0.37, "max": 0.72 },
+                "startSize": { "min": 0.16, "max": 0.32 },
+                "speed": { "min": 6, "max": 26 },
+                "colorStartA": { "x": 1, "y": 0.035, "z": 0.025, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.41, "z": 0.09, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "shape": "CircleXZ",
+                "damping": 0.925,
+                "alignToVelocity": true,
+                "sizeAxis": { "x": 1, "y": 1, "z": 1 },
+                "sizeEase": 3,
+                "colorFadeStart": 0.16,
+                "yVelocity": { "min": 1, "max": 5 },
+                "endScale": 0.23
+            }
+        },
+        {
+            "name": "Core",
+            "texture": "AttractEffect.png",
+            "count": 1,
+            "burst": true,
+            "offset": { "x": 0, "y": 2.15, "z": 0 },
+            "params": {
+                "life": { "min": 0.19, "max": 0.19 },
+                "startSize": { "min": 4.75, "max": 4.75 },
+                "speed": { "min": 0, "max": 0 },
+                "colorStartA": { "x": 1, "y": 0.91, "z": 0.79, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.91, "z": 0.79, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "endScale": 0.18,
+                "sizeEase": 4,
+                "colorEase": 3
+            }
+        }
+    ]
+}

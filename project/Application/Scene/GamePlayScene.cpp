@@ -1,5 +1,6 @@
 #include "GamePlayScene.h"
 #include "Effect/EffectGenerator.h"
+#include "EffectLibrary.h"
 #include "Game/GameAudio.h"
 #include "InputBindings.h"
 #include "MathUtility.h"
@@ -98,6 +99,9 @@ void GamePlayScene::Initialize(const SceneContext& ctx) {
 	// フラッシュエフェクトの生成&初期化
 	flashEffect_ = std::make_unique<FlashEffect>();
 	flashEffect_->Initialize(ctx_.engineContext);
+	killTint_.Initialize(ctx_.engineContext, "white.png");
+	killTint_.SetSize({1280, 720});
+	killTintTime_ = hitStop_ = 0.0f;
 
 	// 画面の四辺に警告枠を配置
 	constexpr float width = static_cast<float>(WinApp::kClientWidth);
@@ -246,6 +250,16 @@ void GamePlayScene::Update() {
 		enemyManager_->AllDead();
 	}
 
+	// Keep pause and the stage clock responsive during the short impact hold.
+	if (hitStop_ > 0 && !player_->IsDead() && !stage_->GetGoal()->GetIsGoal()) {
+		hitStop_ -= deltaTime;
+		if (hitStop_ > 0) {
+			player_->BufferHitStopInput(ctx_.keyboard, ctx_.gamePad);
+			return;
+		}
+	}
+	killTintTime_ = std::max(0.0f, killTintTime_ - deltaTime);
+
 	// ポストエフェクト更新
 	postEffectController_->Update(deltaTime, player_->IsDead());
 
@@ -285,6 +299,17 @@ void GamePlayScene::Update() {
 	// 銃口と盾の描画位置が確定してから、ビームを伸ばす。
 	collisionManager_->CheckEnemyBeams(*player_, *enemyManager_, *enemyWeaponManager_, *stage_, collisionContext, deltaTime);
 	enemyWeaponManager_->UpdateBullets(deltaTime);
+
+	for (auto& enemy : enemyManager_->GetEnemies()) {
+		Vector3 point{};
+		if (enemy->ConsumeImpact(point)) {
+			EffectLibrary::Get().Spawn(ctx_.engineContext, "Strike", point, enemyDeathEffect_);
+		}
+	}
+	if (killTintTime_ > 0) {
+		killTint_.SetColor({0.68f, 0.028f, 0.06f, killTintTime_ * 1.02f});
+		killTint_.Update();
+	}
 
 	// ゴールしていたらフラッシュ開始
 	if (stage_->GetGoal()->GetIsGoal()) {
@@ -412,14 +437,7 @@ void GamePlayScene::Update() {
 		particle->Update();
 	}
 
-	std::erase_if(enemyDeathEffect_, [this](const std::unique_ptr<TinyEngine::Particle>& p) {
-		bool isFinished = p->IsFinished();
-		if (isFinished) {
-			// パーティクルが終了して削除される瞬間だけカメラを揺らす
-			ctx_.currentCamera->StartSeesawShake(0.2f, 2.0f, 5.0f, {1.0f, 0.0f, 1.0f}, EaseType::EASEOUTEXPO);
-		}
-		return isFinished;
-	});
+	std::erase_if(enemyDeathEffect_, [](const std::unique_ptr<TinyEngine::Particle>& p) { return p->IsFinished(); });
 
 	// ガラス破壊エフェクト
 	for (auto& particle : glassBreakEffect_) {
@@ -541,6 +559,9 @@ void GamePlayScene::Draw() {
 	}
 
 	// フラッシュエフェクト描画
+	if (killTintTime_ > 0 && commonData_->postEffectSettings.glitchEnabled) {
+		killTint_.Draw();
+	}
 	flashEffect_->Draw();
 
 	// レターボックス描画
@@ -599,18 +620,33 @@ void GamePlayScene::Finalize() {
 void GamePlayScene::OnEnemyDeath(Enemy& enemy) {
 	++commonData_->killCount;
 	GenerateEnemyDeathEffect(&enemy);
+	if (enemy.HitWall()) {
+		// Kill() already places the persistent blood decal at this position.
+		EffectLibrary::Get().Spawn(ctx_.engineContext, "WallImpact", enemy.GetPos(), enemyDeathEffect_);
+	}
+	if (killTintTime_ <= 0.0f) {
+		hitStop_ = 0.052f;
+		killTintTime_ = 0.15f;
+	}
 	if (auto* rumble = player_->GetRumbleManager()) {
 		rumble->TriggerEnemyDeath();
 	}
 
 	const float radius = enemy.GetDeathBlastRadius();
 	const Vector3 towardEnemy = enemy.GetPos() - player_->GetPosition();
-	if (enemy.GetEnemyType() == EnemyType::Bomber && radius > 0.0f && MathUtility::LengthSquared(towardEnemy) <= radius * radius && !player_->BlocksWithShield(towardEnemy)) {
+	if (enemy.GetEnemyType() == EnemyType::Bomber && radius > 0.0f && BlastArea{enemy.GetPos(), radius}.Contains(player_->GetPosition())) {
+		if (player_->BlocksWithShield(towardEnemy)) {
+			const auto facing = player_->GetDirection();
+			player_->PlayGuardRipple(player_->GetPosition() + Vector3{facing.x, 1.6f, facing.y});
+			return;
+		}
 		player_->Damage(player_->GetMaxHP());
 		TriggerPlayerHitEffect();
 		if (!ctx_.currentCamera->GetIsShake()) {
 			ctx_.currentCamera->StartShake(0.5f, 0.5f);
 		}
+	} else if (!ctx_.currentCamera->GetIsShake()) {
+		ctx_.currentCamera->StartSeesawShake(0.16f, 1.5f, 5.0f, {1.0f, 0.0f, 1.0f}, EaseType::EASEOUTEXPO);
 	}
 }
 

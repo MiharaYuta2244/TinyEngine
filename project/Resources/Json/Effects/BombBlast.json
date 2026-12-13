@@ -10,9 +10,8 @@
                 "y": 0,
                 "z": 0
             },
-            "moduleType": "Generic",
             "name": "Footprint",
-            "texture": "BombBlast.png",
+            "texture": "BomberBlast.png",
             "blend": "Alpha",
             "count": 1,
             "offset": {

@@ -5,6 +5,7 @@
 #include "Model.h"
 #include "StringUtility.h"
 #include "TimeManager.h"
+#include <algorithm>
 #include <cstring>
 #include <stdexcept>
 
@@ -21,10 +22,13 @@ Object3d::~Object3d() {
 		if (paletteSrvIndex_ != 0) {
 			ctx_->srvManager->Free(paletteSrvIndex_);
 		}
+
 		if (inputVertexSrvIndex_ != 0) {
 			ctx_->srvManager->Free(inputVertexSrvIndex_);
 		}
+
 		if (influenceSrvIndex_ != 0) {
+
 			ctx_->srvManager->Free(influenceSrvIndex_);
 		}
 		if (outputUavIndex_ != 0) {
@@ -203,6 +207,57 @@ void Object3d::Draw() {
 	}
 }
 
+// Reuse this frame's skinned mesh. Each draw needs distinct, aligned constants.
+void Object3d::DrawAfterimages(const Vector3* positions, size_t count) {
+	if (!model_ || !camera_ || !count) {
+		return;
+	}
+
+	struct TrailConstants {
+		alignas(256) TransformationMatrix transform;
+		alignas(256) Material material;
+	};
+
+	constexpr size_t capacity = 4;
+	count = std::min(count, capacity);
+	auto* common = ctx_->object3dCommon;
+
+	if (!trailBuffer_) {
+		trailBuffer_ = DirectXUtils::CreateBufferResource(common->GetDxCommon()->GetDevice(), sizeof(TrailConstants) * capacity);
+	}
+
+	void* mapped = nullptr;
+	const D3D12_RANGE noRead{0, 0};
+	if (!trailBuffer_ || FAILED(trailBuffer_->Map(0, &noRead, &mapped))) {
+		return;
+	}
+
+	common->DrawSettingTransparent(ctx_->textureManager);
+	auto cmd = common->GetDxCommon()->GetCommandList();
+	const auto base = constantBuffer_->GetGPUVirtualAddress();
+	cmd->SetGraphicsRootConstantBufferView(4, base + offsetof(Constants, camera));
+	cmd->SetGraphicsRootConstantBufferView(5, base + offsetof(Constants, fog));
+	cmd->SetGraphicsRootConstantBufferView(6, base + offsetof(Constants, time));
+
+	for (size_t i = count; i-- > 0;) {
+		const auto world = modelData_.rootNode.localMatrix * MathUtility::MakeAffineMatrix(transform_.scale, transform_.rotate, positions[i]);
+		TrailConstants data{};
+		data.transform = {world * camera_->GetViewProjectionMatrix(), world, MathUtility::MakeIdentity4x4()};
+		data.material = material_;
+		data.material.silhouette = 1;
+		const float strength = 1.0f - static_cast<float>(i) / capacity;
+		data.material.color = {1.0f, 0.09f * strength, 0.025f, 0.32f * strength};
+		const size_t offset = i * sizeof(data);
+		std::memcpy(static_cast<std::byte*>(mapped) + offset, &data, sizeof(data));
+		const auto address = trailBuffer_->GetGPUVirtualAddress() + offset;
+		cmd->SetGraphicsRootConstantBufferView(1, address + offsetof(TrailConstants, transform));
+		cmd->SetGraphicsRootConstantBufferView(0, address + offsetof(TrailConstants, material));
+		model_->Draw(textureFilePath_, isSkinning_ ? &skinCluster_ : nullptr);
+	}
+
+	trailBuffer_->Unmap(0, nullptr);
+}
+
 void Object3d::DrawBloomMask() {
 	if (!model_) {
 		return;
@@ -320,6 +375,13 @@ void Object3d::CreateSkinCluster() {
 	skinCluster_ = model_->CreateSkinCluster(
 	    dxCommon->GetDevice(), skeleton_, model_->GetModelData(), dxCommon->GetSrvDescriptorHeap(), dxCommon->GetDescriptorSizeSRV(), paletteSrvIndex_, inputVertexSrvIndex_, influenceSrvIndex_,
 	    outputUavIndex_);
+}
+
+void Object3d::SetHitFlash(float amount) {
+	material_.hitFlash = amount;
+	if (mappedConstants_) {
+		std::memcpy(mappedConstants_ + offsetof(Constants, material) + offsetof(Material, hitFlash), &amount, sizeof(amount));
+	}
 }
 
 void Object3d::SetColor(Vector4 color) {

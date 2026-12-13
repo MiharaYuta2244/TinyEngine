@@ -1,9 +1,10 @@
 #include "Soap.h"
-#include "Utility/GameplayTuning.h"
-#include "GameObjects/Enemy/Enemy.h"
+#include "Effect/EffectGenerator.h"
 #include "EffectLibrary.h"
+#include "GameObjects/Enemy/Enemy.h"
 #include "MathUtility.h"
 #include "Particle.h"
+#include "Utility/GameplayTuning.h"
 #include <algorithm>
 #include <numbers>
 
@@ -16,10 +17,10 @@ struct SoapSettings {
 };
 
 constexpr TuningJson::Field<SoapSettings> kFields[] = {
-	{"throwSpeed", "Throw Speed", &SoapSettings::throwSpeed, 0.0f, 80.0f},
-	{"friction", "Friction", &SoapSettings::friction, 0.1f, 10.0f},
-	{"dangerousSpeed", "Direct Hit Speed Threshold", &SoapSettings::dangerousSpeed, 0.1f, 80.0f},
-	{"bubbleDuration", "Bubble Duration (s)", &SoapSettings::bubbleDuration, 0.1f, 20.0f},
+    {"throwSpeed",     "Throw Speed",                &SoapSettings::throwSpeed,     0.0f, 80.0f},
+    {"friction",       "Friction",                   &SoapSettings::friction,       0.1f, 10.0f},
+    {"dangerousSpeed", "Direct Hit Speed Threshold", &SoapSettings::dangerousSpeed, 0.1f, 80.0f},
+    {"bubbleDuration", "Bubble Duration (s)",        &SoapSettings::bubbleDuration, 0.1f, 20.0f},
 };
 
 auto& GetSoapConfig() {
@@ -29,9 +30,7 @@ auto& GetSoapConfig() {
 } // namespace
 
 #ifdef USE_IMGUI
-void Soap::DrawSettingsImGui() {
-	GetSoapConfig().DrawImGui("Soap");
-}
+void Soap::DrawSettingsImGui() { GetSoapConfig().DrawImGui("Soap"); }
 #endif
 
 int Soap::index = 0;
@@ -78,6 +77,11 @@ void Soap::Draw() {
 	// 本体描画
 	if (!isBroken_) {
 		render_->Draw();
+	}
+
+	if (isBubbleActive_) {
+		EffectGenerator::DrawArea(
+		    ctx_, bubbleMarker_, TinyEngine::Particle::AreaShape::Rectangle, transform_.translate, bubbleHalfSize_, {0.045f, 0.66f, 1.0f, 1}, 1.0f - bubbleTimer_.GetTimer() / bubbleDuration_);
 	}
 
 	// 泡エフェクト描画
@@ -127,16 +131,7 @@ void Soap::UpdateMove(float deltaTime) {
 		velocity_ = {0.0f, 0.0f, 0.0f};
 		isThrown_ = false;
 
-		if (!isBubbleActive_) {
-			isBubbleActive_ = true;
-
-			if (!isBroken_) {
-				justBroken_ = true;
-			}
-
-			isBroken_ = true;
-			bubbleTimer_.Initialize(GetSoapConfig().Get().bubbleDuration);
-		}
+		StartBubble();
 	}
 }
 
@@ -147,11 +142,6 @@ void Soap::UpdateCollision() {
 }
 
 void Soap::UpdateBubble(float deltaTime) {
-	// 泡エリアの当たり判定 
-	Vector3 pos = transform_.translate;
-	bubbleArea_.max = {pos.x + bubbleHalfSize_.x, pos.y, pos.z + bubbleHalfSize_.z};
-	bubbleArea_.min = {pos.x - bubbleHalfSize_.x, pos.y, pos.z - bubbleHalfSize_.z};
-
 	// エフェクトは泡の効果が切れた後も、残った粒が消えるまで更新する
 	for (auto& particle : bubbleEffect_) {
 		particle->Update();
@@ -165,6 +155,7 @@ void Soap::UpdateBubble(float deltaTime) {
 	bubbleTimer_.Update(deltaTime);
 	if (bubbleTimer_.IsEnd()) {
 		isBubbleActive_ = false;
+		bubbleMarker_.reset();
 	}
 }
 
@@ -179,11 +170,6 @@ void Soap::Stop() {
 	velocity_ = {0.0f, 0.0f, 0.0f};
 	isThrown_ = false;
 
-	if (!isBroken_) {
-		justBroken_ = true;
-	}
-
-	isBroken_ = true;
 	StartBubble();
 }
 
@@ -194,14 +180,20 @@ bool Soap::ConsumeJustBroken() {
 }
 
 void Soap::StartBubble() {
-	const float duration = GetSoapConfig().Get().bubbleDuration;
+	if (!isBroken_) {
+		justBroken_ = true;
+	}
+
+	isBroken_ = true;
+	bubbleDuration_ = GetSoapConfig().Get().bubbleDuration;
 	isBubbleActive_ = true;
-	bubbleTimer_.Initialize(duration);
-	SpawnBubbleEffect(duration);
+	bubbleTimer_.Initialize(bubbleDuration_);
+	SpawnBubbleEffect(bubbleDuration_);
 }
 
 void Soap::StopBubble() {
 	isBubbleActive_ = false;
+	bubbleMarker_.reset();
 	bubbleEffect_.clear(); // 掴まれた・投げ直された時は余韻も含めて即消す
 }
 

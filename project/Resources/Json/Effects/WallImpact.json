@@ -1,0 +1,72 @@
+{
+    "name": "WallImpact",
+    "emitters": [
+        {
+            "name": "Compression",
+            "texture": "white.png",
+            "count": 1,
+            "burst": true,
+            "offset": { "x": 0, "y": 0.6, "z": 0 },
+            "params": {
+                "life": { "min": 0.25, "max": 0.25 },
+                "startSize": { "min": 0.25, "max": 0.25 },
+                "speed": { "min": 0, "max": 0 },
+                "colorStartA": { "x": 0.84, "y": 0.8, "z": 0.7, "w": 1 },
+                "colorStartB": { "x": 0.84, "y": 0.8, "z": 0.7, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "endScale": 14.2,
+                "sizeEase": 7,
+                "colorEase": 3
+            },
+            "mesh": "ThinRing"
+        },
+        {
+            "name": "Concrete",
+            "texture": "Shard.png",
+            "count": 26,
+            "burst": true,
+            "offset": { "x": 0, "y": 1, "z": 0 },
+            "params": {
+                "life": { "min": 0.26, "max": 0.54 },
+                "startSize": { "min": 0.074, "max": 0.19 },
+                "speed": { "min": 4, "max": 18 },
+                "colorStartA": { "x": 0.16, "y": 0.17, "z": 0.22, "w": 1 },
+                "colorStartB": { "x": 0.72, "y": 0.69, "z": 0.62, "w": 1 },
+                "colorEnd": { "x": 0.18, "y": 0.16, "z": 0.19, "w": 0 },
+                "shape": "CircleXZ",
+                "damping": 0.91,
+                "alignToVelocity": true,
+                "sizeAxis": { "x": 1, "y": 1.6, "z": 1 },
+                "sizeEase": 3,
+                "colorFadeStart": 0.5,
+                "gravity": { "x": 0, "y": -16, "z": 0 },
+                "yVelocity": { "min": 2, "max": 6 },
+                "endScale": 0.4
+            },
+            "blend": "Alpha"
+        },
+        {
+            "name": "Dust",
+            "texture": "Dust.png",
+            "count": 7,
+            "burst": true,
+            "offset": { "x": 0, "y": 0.68, "z": 0 },
+            "params": {
+                "life": { "min": 0.24, "max": 0.46 },
+                "startSize": { "min": 0.26, "max": 0.55 },
+                "speed": { "min": 3, "max": 11 },
+                "colorStartA": { "x": 0.68, "y": 0.66, "z": 0.62, "w": 0.39 },
+                "colorStartB": { "x": 0.37, "y": 0.37, "z": 0.42, "w": 0.31 },
+                "colorEnd": { "x": 0.32, "y": 0.32, "z": 0.36, "w": 0 },
+                "shape": "CircleXZ",
+                "damping": 0.92,
+                "alignToVelocity": true,
+                "sizeAxis": { "x": 1, "y": 1, "z": 1 },
+                "sizeEase": 4,
+                "colorFadeStart": 0.16,
+                "endScale": 2.4
+            },
+            "blend": "Alpha"
+        }
+    ]
+}

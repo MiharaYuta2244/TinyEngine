@@ -22,6 +22,6 @@ public:
 private:
 	// 移動速度
 	Vector2 velocity_ = {0.0f, 0.0f};
-	Vector2 shoveDirection_{};
+	Vector2 shoveDisplacement_{};
 	float shoveRemaining_ = 0.0f;
 };

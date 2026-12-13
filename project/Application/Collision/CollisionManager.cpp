@@ -257,7 +257,7 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 
 #pragma region プレイヤーと爆発範囲の当たり判定
 	for (const auto& bomb : enemyWeapons.GetBombs()) {
-		if (bomb->IsExploded() && Collision::Intersect(player.GetBodyCol(), bomb->GetBombCollision())) {
+		if (bomb->IsExploded() && bomb->GetBlastArea().Contains(player.GetPosition())) {
 			NotifyContact(player, Body, *bomb, Explosion, context);
 		}
 	}
@@ -427,6 +427,9 @@ void CollisionManager::CheckEnemyBeams(
 		}
 
 		bullet->Extend(hitObject ? distance * closestHit : distance, hitObject != nullptr);
+		if (hitObject && (hitObject == player.GetBarricadeShield() || hitObject == heldEnemy)) {
+			player.PlayGuardRipple(bullet->GetTip());
+		}
 
 		if (hitObject == &player) {
 			NotifyContact(player, CollisionPart::Body, *bullet, CollisionPart::Body, context);

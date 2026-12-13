@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "DirectInput.h"
 #include "EngineContext.h"
 #include "GamePad.h"
@@ -18,7 +18,7 @@ struct PlayerInputState {
 class PlayerInput {
 public:
 	// 入力の結果を返す関数
-	PlayerInputState Poll(DirectInput* input, GamePad* gamePad, EngineContext* ctx, const Vector3& playerPos, bool isHolding);
+	PlayerInputState Poll(DirectInput* input, GamePad* gamePad, EngineContext* ctx, const Vector3& playerPos, bool isHolding, bool bufferOnly = false);
 
 private:
 	// マウスのレイ計算
@@ -26,4 +26,6 @@ private:
 
 private:
 	bool previousGrabHeld_ = false;
+	bool bufferedAttack_ = false;
+	bool bufferedGrab_ = false;
 };

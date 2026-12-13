@@ -61,6 +61,8 @@ private:
 	float flightGravity_ = 0.0f;
 	float fireRadius_ = 0.0f;
 	float fireTime_ = 0.0f;
+	float fireDuration_ = 0.0f;
+	std::unique_ptr<TinyEngine::Particle> fireMarker_;
 	float playerExposure_ = 0.0f;
 	bool damagedPlayer_ = false;
 	bool inFlight_ = false;

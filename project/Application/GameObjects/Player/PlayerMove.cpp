@@ -5,12 +5,12 @@
 #include <numbers>
 
 namespace {
-constexpr float kShoveDistance = 0.5f;
 constexpr float kShoveDuration = 0.12f;
 }
 
 void PlayerMove::StartShove(Vector2 forward) {
-	shoveDirection_ = forward;
+	const float distance = PlayerSettings::Get().punchStepDistance;
+	shoveDisplacement_ = {forward.x * distance, forward.y * distance};
 	shoveRemaining_ = kShoveDuration;
 }
 
@@ -23,9 +23,9 @@ void PlayerMove::UpdateShove(Transform& transform, float deltaTime) {
 	const float before = shoveRemaining_ / kShoveDuration;
 	shoveRemaining_ = std::max(0.0f, shoveRemaining_ - deltaTime);
 	const float after = shoveRemaining_ / kShoveDuration;
-	const float distance = kShoveDistance * (before * before - after * after);
-	transform.translate.x += shoveDirection_.x * distance;
-	transform.translate.z += shoveDirection_.y * distance;
+	const float fraction = before * before - after * after;
+	transform.translate.x += shoveDisplacement_.x * fraction;
+	transform.translate.z += shoveDisplacement_.y * fraction;
 }
 
 void PlayerMove::Update(Transform* transform, Vector2 inputDir, Vector2 aimDir, float deltaTime, float speedMultiplier, bool isHoldingEnemy) {

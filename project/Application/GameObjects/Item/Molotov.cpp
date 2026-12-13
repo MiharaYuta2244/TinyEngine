@@ -1,10 +1,11 @@
 #include "Molotov.h"
-#include "Utility/GameplayTuning.h"
 #include "Collision.h"
+#include "Effect/EffectGenerator.h"
 #include "EffectLibrary.h"
 #include "MathOperator.h"
 #include "MathUtility.h"
 #include "Particle.h"
+#include "Utility/GameplayTuning.h"
 #include <algorithm>
 #include <cmath>
 
@@ -20,13 +21,13 @@ struct MolotovSettings {
 };
 
 constexpr TuningJson::Field<MolotovSettings> kFields[] = {
-	{"throwSpeed", "Throw Speed", &MolotovSettings::throwSpeed, 0.0f, 40.0f},
-	{"throwVerticalSpeed", "Vertical Throw Speed", &MolotovSettings::throwVerticalSpeed, 0.0f, 20.0f},
-	{"throwHeightOffset", "Throw Height Offset", &MolotovSettings::throwHeightOffset, 0.0f, 5.0f},
-	{"gravity", "Gravity", &MolotovSettings::gravity, 1.0f, 60.0f},
-	{"fireRadius", "Fire Radius (next ignition)", &MolotovSettings::fireRadius, 0.1f, 15.0f},
-	{"fireDuration", "Fire Duration (s, next ignition)", &MolotovSettings::fireDuration, 0.1f, 30.0f},
-	{"damageDelay", "Player Exposure Before Damage (s)", &MolotovSettings::damageDelay, 0.0f, 30.0f},
+    {"throwSpeed",         "Throw Speed",                       &MolotovSettings::throwSpeed,         0.0f, 40.0f},
+    {"throwVerticalSpeed", "Vertical Throw Speed",              &MolotovSettings::throwVerticalSpeed, 0.0f, 20.0f},
+    {"throwHeightOffset",  "Throw Height Offset",               &MolotovSettings::throwHeightOffset,  0.0f, 5.0f },
+    {"gravity",            "Gravity",                           &MolotovSettings::gravity,            1.0f, 60.0f},
+    {"fireRadius",         "Fire Radius (next ignition)",       &MolotovSettings::fireRadius,         0.1f, 15.0f},
+    {"fireDuration",       "Fire Duration (s, next ignition)",  &MolotovSettings::fireDuration,       0.1f, 30.0f},
+    {"damageDelay",        "Player Exposure Before Damage (s)", &MolotovSettings::damageDelay,        0.0f, 30.0f},
 };
 
 auto& GetMolotovConfig() {
@@ -36,9 +37,7 @@ auto& GetMolotovConfig() {
 } // namespace
 
 #ifdef USE_IMGUI
-void Molotov::DrawSettingsImGui() {
-	GetMolotovConfig().DrawImGui("Molotov");
-}
+void Molotov::DrawSettingsImGui() { GetMolotovConfig().DrawImGui("Molotov"); }
 #endif
 
 Molotov::Molotov() = default;
@@ -71,9 +70,7 @@ float Molotov::GetThrowRange() const {
 	return tuning.throwSpeed * GetTimeToGround(GetThrowStartHeight() - kGroundY, tuning.throwVerticalSpeed, tuning.gravity);
 }
 
-float Molotov::GetThrowStartHeight() const {
-	return std::max(transform_.translate.y, kGroundY) + GetMolotovConfig().Get().throwHeightOffset;
-}
+float Molotov::GetThrowStartHeight() const { return std::max(transform_.translate.y, kGroundY) + GetMolotovConfig().Get().throwHeightOffset; }
 
 float Molotov::GetTimeToGround(float height, float verticalSpeed, float gravity) {
 	return (verticalSpeed + std::sqrt(verticalSpeed * verticalSpeed + 2.0f * gravity * std::max(0.0f, height))) / gravity;
@@ -95,6 +92,10 @@ void Molotov::Update(float deltaTime) {
 	}
 
 	fireTime_ = std::max(0.0f, fireTime_ - deltaTime);
+	if (!IsFireActive()) {
+		fireMarker_.reset();
+	}
+
 	for (auto& particle : particles_) {
 		particle->Update();
 	}
@@ -132,7 +133,8 @@ void Molotov::Ignite() {
 	const auto& tuning = GetMolotovConfig().Get();
 	inFlight_ = false;
 	broken_ = true;
-	fireTime_ = tuning.fireDuration;
+	fireDuration_ = tuning.fireDuration;
+	fireTime_ = fireDuration_;
 	fireRadius_ = tuning.fireRadius;
 
 	if (const auto* source = EffectLibrary::Get().Find("MolotovFire")) {
@@ -158,8 +160,7 @@ bool Molotov::OverlapsFire(const AABB& body) const {
 	const Vector3& center = transform_.translate;
 	const float dx = center.x - std::clamp(center.x, body.min.x, body.max.x);
 	const float dz = center.z - std::clamp(center.z, body.min.z, body.max.z);
-	return dx * dx + dz * dz <= fireRadius_ * fireRadius_ &&
-	    body.min.y <= center.y + 2.0f && body.max.y >= center.y - 0.5f;
+	return dx * dx + dz * dz <= fireRadius_ * fireRadius_ && body.min.y <= center.y + 2.0f && body.max.y >= center.y - 0.5f;
 }
 
 bool Molotov::UpdatePlayerExposure(bool inside, float deltaTime) {
@@ -178,6 +179,12 @@ void Molotov::Draw() {
 	if (!broken_) {
 		render_->Draw();
 	}
+
+	if (IsFireActive()) {
+		EffectGenerator::DrawArea(
+		    ctx_, fireMarker_, TinyEngine::Particle::AreaShape::Circle, transform_.translate, {fireRadius_, 0, fireRadius_}, {1.0f, 0.125f, 0.018f, 1}, fireTime_ / fireDuration_);
+	}
+
 	for (auto& particle : particles_) {
 		particle->Draw();
 	}

@@ -15,6 +15,7 @@
 #include "PiyoEffect.h"
 #include "Utility/VisualPalette.h"
 #include "VisionCone.h"
+#include <array>
 
 class EnemyWeaponManager;
 class Player;
@@ -76,6 +77,16 @@ public:
 
 	// ノックバックを始める
 	void StartKnockBack(Vector3 dir);
+	bool ConsumeImpact(Vector3& position) {
+		if (!impactPending_) {
+			return false;
+		}
+
+		impactPending_ = false;
+		position = impactPosition_;
+		return true;
+	}
+	bool HitWall() const { return hitWall_; }
 
 	// ノックバック中かどうかを取得
 	bool IsKnockBack() const { return std::abs(velocity_.x) > Knockback::kStopSpeed || std::abs(velocity_.z) > Knockback::kStopSpeed; }
@@ -181,6 +192,13 @@ private:
 	bool isDead_ = false;
 
 	// 速度ベクトル
+	void SignalImpact();
+	float flashTime_ = 0.0f;
+	bool impactPending_ = false;
+	bool hitWall_ = false;
+	Vector3 impactPosition_{};
+	std::array<Vector3, 4> trail_{};
+	size_t trailCount_ = 0;
 	Vector3 velocity_ = {0.0f, 0.0f, 0.0f};
 
 	std::unique_ptr<ObjectRender> render_; // 描画用インスタンス

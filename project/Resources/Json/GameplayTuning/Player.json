@@ -2,6 +2,7 @@
   "walkSpeed": 7.0,
   "runSpeed": 9.0,
   "dashSpeed": 11.0,
+  "punchStepDistance": 0.5,
   "grabRange": 3.5,
   "holdOffset": 1.5,
   "rotationSpeed": 5.0,

@@ -324,12 +324,7 @@ void EffectEditorScene::DrawInspector() {
 	EmitterData& e = fx->emitters[selectedEmitter_];
 	bool changed = DrawEmitterSettings(e);
 
-	if (e.moduleType == "Generic") {
-		changed |= DrawParams(e.params);
-	} else {
-		ImGui::Separator();
-		ImGui::TextWrapped("既存モジュール '%s' は固定パラメータです。ModuleをGenericにすると細かく編集可能。", e.moduleType.c_str());
-	}
+	changed |= DrawParams(e.params);
 
 	if (changed) {
 		MarkDirty();
@@ -387,12 +382,13 @@ bool EffectEditorScene::DrawEmitterSettings(EmitterData& e) {
 		c = true;
 	}
 
-	static const char* kMeshNames[] = {"Square", "Ring", "Cylinder", "Model"};
+	static const char* kMeshNames[] = {"Square", "Ring", "Cylinder", "Model", "ThinRing"};
 	int mesh = static_cast<int>(e.mesh);
 	if (ImGui::Combo("Mesh", &mesh, kMeshNames, IM_ARRAYSIZE(kMeshNames))) {
 		e.mesh = static_cast<ParticleMeshType>(mesh);
 		c = true;
 	}
+
 	if (e.mesh == ParticleMeshType::Model) {
 		c |= ModelCombo(e);
 	} else {
@@ -406,25 +402,15 @@ bool EffectEditorScene::DrawEmitterSettings(EmitterData& e) {
 		c = true;
 	}
 
-	// モジュール種別
-	const auto& types = EffectBuilder::GetModuleTypeNames();
-	if (ImGui::BeginCombo("Module", e.moduleType.c_str())) {
-		for (const auto& t : types) {
-			if (ImGui::Selectable(t.c_str(), t == e.moduleType)) {
-				e.moduleType = t;
-				c = true;
-			}
-		}
-		ImGui::EndCombo();
-	}
-
 	ImGui::Separator();
+
 	c |= ImGui::Checkbox("Burst (1回だけ発生)", &e.burst);
 	int count = static_cast<int>(e.count);
 	if (ImGui::DragInt("Count", &count, 1.0f, 1, 1024)) {
 		e.count = static_cast<uint32_t>(std::max(count, 1));
 		c = true;
 	}
+
 	if (!e.burst) {
 		c |= ImGui::Checkbox("Loop", &e.loop);
 		if (!e.loop) {
@@ -432,8 +418,11 @@ bool EffectEditorScene::DrawEmitterSettings(EmitterData& e) {
 		}
 		c |= ImGui::DragFloat("Frequency", &e.frequency, 0.005f, 0.001f, 10.0f);
 	}
+
 	c |= ImGui::DragFloat3("Offset", &e.offset.x, 0.05f);
+	c |= ImGui::Checkbox("Disk placement (XZ)", &e.diskXZ);
 	c |= ImGui::DragFloat3("Extent", &e.extent.x, 0.05f, 0.0f, 100.0f);
+
 	return c;
 }
 

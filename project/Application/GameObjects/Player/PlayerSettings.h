@@ -6,6 +6,7 @@ struct PlayerSettings {
 	float walkSpeed = 7.0f;
 	float runSpeed = 9.0f;
 	float dashSpeed = 11.0f;
+	float punchStepDistance = 0.5f;
 	float grabRange = 3.5f;
 	float holdOffset = 1.5f;
 	float rotationSpeed = 5.0f;

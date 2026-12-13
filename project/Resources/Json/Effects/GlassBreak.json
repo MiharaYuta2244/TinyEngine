@@ -1,0 +1,73 @@
+{
+    "name": "GlassBreak",
+    "emitters": [
+        {
+            "name": "Slivers",
+            "texture": "Shard.png",
+            "count": 39,
+            "burst": true,
+            "offset": { "x": 0, "y": 0, "z": 0 },
+            "params": {
+                "life": { "min": 0.24, "max": 0.57 },
+                "startSize": { "min": 0.044, "max": 0.11 },
+                "speed": { "min": 3, "max": 14 },
+                "colorStartA": { "x": 0.28, "y": 0.68, "z": 0.92, "w": 0.7 },
+                "colorStartB": { "x": 0.88, "y": 0.98, "z": 1, "w": 0.93 },
+                "colorEnd": { "x": 0.22, "y": 0.49, "z": 0.69, "w": 0 },
+                "shape": "CircleXZ",
+                "damping": 0.938,
+                "alignToVelocity": true,
+                "sizeAxis": { "x": 1, "y": 2.8, "z": 1 },
+                "sizeEase": 3,
+                "colorFadeStart": 0.16,
+                "yVelocity": { "min": 0.6, "max": 3.1 },
+                "gravity": { "x": 0, "y": -10, "z": 0 },
+                "endScale": 0.32
+            },
+            "blend": "Alpha"
+        },
+        {
+            "name": "Edge glints",
+            "texture": "Cross.png",
+            "count": 12,
+            "burst": true,
+            "offset": { "x": 0, "y": 0, "z": 0 },
+            "params": {
+                "life": { "min": 0.15, "max": 0.34 },
+                "startSize": { "min": 0.21, "max": 0.43 },
+                "speed": { "min": 2, "max": 7 },
+                "colorStartA": { "x": 0.48, "y": 0.85, "z": 1, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.96, "z": 0.81, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "shape": "CircleXZ",
+                "damping": 0.93,
+                "alignToVelocity": true,
+                "sizeAxis": { "x": 1, "y": 1, "z": 1 },
+                "sizeEase": 3,
+                "colorFadeStart": 0.16,
+                "yVelocity": { "min": 0.2, "max": 1.8 }
+            }
+        },
+        {
+            "name": "Fine chips",
+            "texture": "white.png",
+            "count": 18,
+            "burst": true,
+            "offset": { "x": 0, "y": 0, "z": 0 },
+            "params": {
+                "life": { "min": 0.12, "max": 0.28 },
+                "startSize": { "min": 0.018, "max": 0.035 },
+                "speed": { "min": 5, "max": 11 },
+                "colorStartA": { "x": 0.48, "y": 0.85, "z": 1, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.96, "z": 0.81, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "shape": "CircleXZ",
+                "damping": 0.92,
+                "alignToVelocity": true,
+                "sizeAxis": { "x": 1, "y": 5, "z": 1 },
+                "sizeEase": 3,
+                "colorFadeStart": 0.16
+            }
+        }
+    ]
+}

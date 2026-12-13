@@ -45,7 +45,7 @@ public:
 	AABB GetCollision() const { return collision_; }
 
 	// 泡エリアの当たり判定Getter
-	AABB GetBubbleArea() const { return bubbleArea_; }
+	AABB GetBubbleArea() const { return AABB::FromCenterAndHalfExtentsXZ(transform_.translate, bubbleHalfSize_); }
 
 	// 泡が現在有効かどうか
 	bool GetIsBubbleActive() const { return isBubbleActive_; }
@@ -105,7 +105,8 @@ private:
 	std::vector<std::unique_ptr<TinyEngine::Particle>> bubbleEffect_; // 泡のエフェクト
 
 	AABB collision_{};  // 本体の当たり判定
-	AABB bubbleArea_{}; // 泡の当たり判定
+	std::unique_ptr<TinyEngine::Particle> bubbleMarker_;
+	float bubbleDuration_ = 0.0f;
 
 	Vector3 velocity_ = {0.0f, 0.0f, 0.0f}; // 移動速度
 

@@ -1,0 +1,64 @@
+{
+    "name": "GuardRipple",
+    "emitters": [
+        {
+            "name": "Outer",
+            "texture": "white.png",
+            "count": 1,
+            "burst": true,
+            "offset": { "x": 0, "y": 0.05, "z": 0 },
+            "params": {
+                "life": { "min": 0.26, "max": 0.26 },
+                "startSize": { "min": 0.25, "max": 0.25 },
+                "speed": { "min": 0, "max": 0 },
+                "colorStartA": { "x": 0.2, "y": 0.84, "z": 1, "w": 1 },
+                "colorStartB": { "x": 0.2, "y": 0.84, "z": 1, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "endScale": 7.92,
+                "sizeEase": 7,
+                "colorEase": 3
+            },
+            "mesh": "ThinRing"
+        },
+        {
+            "name": "Inner",
+            "texture": "white.png",
+            "count": 1,
+            "burst": true,
+            "offset": { "x": 0, "y": 0.08, "z": 0 },
+            "params": {
+                "life": { "min": 0.37, "max": 0.37 },
+                "startSize": { "min": 0.25, "max": 0.25 },
+                "speed": { "min": 0, "max": 0 },
+                "colorStartA": { "x": 0.52, "y": 0.83, "z": 1, "w": 1 },
+                "colorStartB": { "x": 0.52, "y": 0.83, "z": 1, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "endScale": 5.64,
+                "sizeEase": 7,
+                "colorEase": 3
+            },
+            "mesh": "ThinRing"
+        },
+        {
+            "name": "Deflection",
+            "texture": "Shard.png",
+            "count": 9,
+            "burst": true,
+            "offset": { "x": 0, "y": 0.12, "z": 0 },
+            "params": {
+                "life": { "min": 0.11, "max": 0.19 },
+                "startSize": { "min": 0.023, "max": 0.049 },
+                "speed": { "min": 5, "max": 12 },
+                "colorStartA": { "x": 0.48, "y": 0.85, "z": 1, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.96, "z": 0.81, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "shape": "CircleXZ",
+                "damping": 0.91,
+                "alignToVelocity": true,
+                "sizeAxis": { "x": 1, "y": 4, "z": 1 },
+                "sizeEase": 3,
+                "colorFadeStart": 0.16
+            }
+        }
+    ]
+}

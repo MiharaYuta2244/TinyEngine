@@ -1,6 +1,7 @@
 #pragma once
 #include "Barricade/Barricade.h"
 #include "Decoration/Decoration.h"
+#include "Door/Door.h"
 #include "GameObjects/StageObjects/Glass/GlassShardScatter.h"
 #include "GameObjects/GameObjectManager.h"
 #include "GameObjects/Item/Soap.h"

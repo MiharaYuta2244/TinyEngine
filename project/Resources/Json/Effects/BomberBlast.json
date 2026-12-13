@@ -10,7 +10,6 @@
                 "y": 0,
                 "z": 0
             },
-            "moduleType": "Generic",
             "name": "Footprint",
             "texture": "BomberBlast.png",
             "blend": "Alpha",

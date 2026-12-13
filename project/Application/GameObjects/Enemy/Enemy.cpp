@@ -1,39 +1,42 @@
 #include "Enemy.h"
-#include "EnemySettings.h"
-#include "EnemySettingsMigration.h"
-#include "Utility/GameplayTuning.h"
-#include "Game/GameAudio.h"
-#include "EffectLibrary.h"
-#include "MathOperator.h"
-#include "ModelManager.h"
-#include "ChargeModule.h"
+#include "ChargeCylinderModule.h"
 #include "ColorPalette.h"
 #include "Effect/EffectGenerator.h"
+#include "EffectLibrary.h"
+#include "EnemySettings.h"
+#include "EnemySettingsMigration.h"
+#include "Game/GameAudio.h"
 #include "GameObjects/PlayTestConfig.h"
 #include "GameObjects/Player/Player.h"
 #include "Gameobjects/Enemy/Behavior/EnemyBehaviorFactory.h"
+#include "MathOperator.h"
+#include "ModelManager.h"
+#include "Utility/GameplayTuning.h"
+#include <algorithm>
+#include <cmath>
+#include <numbers>
 
 namespace {
 constexpr TuningJson::Field<EnemySettings> kFields[] = {
-	{"aimSpreadDegrees", "Aim Spread (+/- deg)", &EnemySettings::aimSpreadDegrees, 0.0f, 45.0f},
-	{"heldShotDelay", "Held Shot Delay (s)", &EnemySettings::heldShotDelay, 0.05f, 5.0f},
-	{"thrownHitboxScale", "Thrown Hitbox Scale (XZ)", &EnemySettings::thrownHitboxScale, 1.0f, 3.0f},
-	{"postChaseTurnRadius", "Post-Chase Turn Radius", &EnemySettings::postChaseTurnRadius, 0.0f, 30.0f},
-	{"visionRadius", "Vision Radius", &EnemySettings::visionRadius, 0.1f, 30.0f},
-	{"visionAngleDegrees", "Vision Angle (deg)", &EnemySettings::visionAngleDegrees, 1.0f, 180.0f},
-	{"hearingRadius", "Hearing Radius", &EnemySettings::hearingRadius, 0.0f, 30.0f},
-	{"hearingTurnSpeed", "Turn Speed Toward Sound", &EnemySettings::hearingTurnSpeed, 0.0f, 20.0f},
-	{"turnSpeed", "Turn Speed While Moving or Aiming", &EnemySettings::turnSpeed, 0.0f, 20.0f},
-	{"patrolSpeed", "Patrol Speed", &EnemySettings::patrolSpeed, 0.0f, 20.0f},
-	{"chaseSpeed", "Chase Speed", &EnemySettings::chaseSpeed, 0.0f, 30.0f},
-	{"lostSightDuration", "Time to Give Up Chase (s)", &EnemySettings::lostSightDuration, 0.0f, 15.0f},
-	{"pathUpdateInterval", "Path Recalculation Interval (s)", &EnemySettings::pathUpdateInterval, 0.05f, 5.0f},
-	{"shotInterval", "Standard Shot Interval (s)", &EnemySettings::shotInterval, 0.05f, 10.0f},
-	{"burnDuration", "Burn Duration (s, next ignition)", &EnemySettings::burnDuration, 0.1f, 20.0f},
-	{"burningSpeed", "Movement Speed While Burning", &EnemySettings::burningSpeed, 0.0f, 30.0f},
-	{"throwPower", "Throw Power", &EnemySettings::throwPower, 0.0f, 150.0f},
-	{"throwFriction", "Throw Friction", &EnemySettings::throwFriction, 0.1f, 15.0f},
-	{"downDuration", "Stun Duration (s)", &EnemySettings::downDuration, 0.1f, 20.0f},
+    {"aimSpreadDegrees",    "Aim Spread (+/- deg)",              &EnemySettings::aimSpreadDegrees,    0.0f,  45.0f },
+    {"heldShotDelay",       "Held Shot Delay (s)",               &EnemySettings::heldShotDelay,       0.05f, 5.0f  },
+    {"thrownHitboxScale",   "Thrown Hitbox Scale (XZ)",          &EnemySettings::thrownHitboxScale,   1.0f,  3.0f  },
+    {"postChaseTurnRadius", "Post-Chase Turn Radius",            &EnemySettings::postChaseTurnRadius, 0.0f,  30.0f },
+    {"visionRadius",        "Vision Radius",                     &EnemySettings::visionRadius,        0.1f,  30.0f },
+    {"visionAngleDegrees",  "Vision Angle (deg)",                &EnemySettings::visionAngleDegrees,  1.0f,  180.0f},
+    {"hearingRadius",       "Hearing Radius",                    &EnemySettings::hearingRadius,       0.0f,  30.0f },
+    {"hearingTurnSpeed",    "Turn Speed Toward Sound",           &EnemySettings::hearingTurnSpeed,    0.0f,  20.0f },
+    {"turnSpeed",           "Turn Speed While Moving or Aiming", &EnemySettings::turnSpeed,           0.0f,  20.0f },
+    {"patrolSpeed",         "Patrol Speed",                      &EnemySettings::patrolSpeed,         0.0f,  20.0f },
+    {"chaseSpeed",          "Chase Speed",                       &EnemySettings::chaseSpeed,          0.0f,  30.0f },
+    {"lostSightDuration",   "Time to Give Up Chase (s)",         &EnemySettings::lostSightDuration,   0.0f,  15.0f },
+    {"pathUpdateInterval",  "Path Recalculation Interval (s)",   &EnemySettings::pathUpdateInterval,  0.05f, 5.0f  },
+    {"shotInterval",        "Standard Shot Interval (s)",        &EnemySettings::shotInterval,        0.05f, 10.0f },
+    {"burnDuration",        "Burn Duration (s, next ignition)",  &EnemySettings::burnDuration,        0.1f,  20.0f },
+    {"burningSpeed",        "Movement Speed While Burning",      &EnemySettings::burningSpeed,        0.0f,  30.0f },
+    {"throwPower",          "Throw Power",                       &EnemySettings::throwPower,          0.0f,  150.0f},
+    {"throwFriction",       "Throw Friction",                    &EnemySettings::throwFriction,       0.1f,  15.0f },
+    {"downDuration",        "Stun Duration (s)",                 &EnemySettings::downDuration,        0.1f,  20.0f },
 };
 
 auto& GetEnemyConfig() {
@@ -62,9 +65,7 @@ nlohmann::json ReadLegacyEnemySettings(const char* type) {
 }
 
 #ifdef USE_IMGUI
-void EnemySettings::DrawImGui() {
-	GetEnemyConfig().DrawImGui("Enemy (shared)");
-}
+void EnemySettings::DrawImGui() { GetEnemyConfig().DrawImGui("Enemy (shared)"); }
 #endif
 
 using namespace TinyEngine;
@@ -135,6 +136,17 @@ void Enemy::Update(
 	}
 
 	// ノックバックの更新処理
+	flashTime_ = std::max(0.0f, flashTime_ - deltaTime);
+	if (IsKnockBack()) {
+		if (!trailCount_ || MathUtility::LengthSquared(transform_.translate - trail_[0]) >= 0.16f) {
+			std::move_backward(trail_.begin(), trail_.end() - 1, trail_.end());
+			trail_[0] = transform_.translate;
+			trailCount_ = std::min(trailCount_ + 1, trail_.size());
+		}
+	} else {
+		trailCount_ = 0;
+	}
+
 	UpdateKnockback(deltaTime);
 
 	// ダウン時(ピヨピヨ状態)の処理
@@ -170,8 +182,6 @@ void Enemy::Update(
 
 	// タイマーの更新(無敵・点滅)
 	UpdateTimers(deltaTime);
-
-	UpdateChargeEffect();
 
 	// 停止状態の時は早期リターン
 	if (!isMove_ && !IsBurning()) {
@@ -233,6 +243,7 @@ void Enemy::PostUpdate() {
 	// 押し戻しを反映したAABBの再計算
 	UpdateCollision();
 
+	UpdateChargeEffect();
 	// 正しい座標で描画用インスタンスの更新
 	render_->Update(transform_);
 
@@ -241,7 +252,11 @@ void Enemy::PostUpdate() {
 
 	// 銃はグリップを原点にし、銃口をローカルの+Zに向けている
 	const Vector3 hand = render_->GetObject3d()->GetBonePos(L"ボーン.007", true);
-	const Transform gunPose{transform_.scale, {0.0f, transform_.rotate.y, 0.0f}, hand};
+	const Transform gunPose{
+	    transform_.scale, {0.0f, transform_.rotate.y, 0.0f},
+         hand
+    };
+
 	renderGun_->Update(gunPose);
 
 	if (!IsDead()) {
@@ -257,11 +272,19 @@ void Enemy::PostUpdate() {
 }
 
 void Enemy::Draw(const VisualPalette& palette) {
+	render_->GetObject3d()->SetHitFlash(std::min(1.0f, flashTime_ / 0.055f));
+
+	if (isDead_ && flashTime_ > 0.0f) {
+		render_->Draw();
+	}
+
 	if (!isDead_) {
-		// 描画
-		if (isBlinkVisible_) {
+		if (isBlinkVisible_ || flashTime_ > 0.0f) {
 			render_->Draw();
 			renderGun_->Draw();
+			if (IsKnockBack()) {
+				render_->GetObject3d()->DrawAfterimages(trail_.data(), trailCount_);
+			}
 		}
 
 		// 「!」マークの描画
@@ -323,6 +346,12 @@ float Enemy::GetKnockBackPower() const { return EnemySettings::Get().throwPower;
 
 float Enemy::GetKnockBackFriction() const { return EnemySettings::Get().throwFriction; }
 
+void Enemy::SignalImpact() {
+	flashTime_ = 0.088f;
+	impactPending_ = true;
+	impactPosition_ = transform_.translate;
+}
+
 void Enemy::StartKnockBack(Vector3 dir) {
 	// 入力方向ベクトルを正規化
 	if (dir.x != 0.0f || dir.z != 0.0f) {
@@ -331,6 +360,8 @@ void Enemy::StartKnockBack(Vector3 dir) {
 		return;
 	}
 
+	SignalImpact();
+	trailCount_ = 0;
 	// 瞬時に初速を与える
 	const float power = GetKnockBackPower();
 	velocity_ = {dir.x * power, 0.0f, dir.z * power};
@@ -357,6 +388,7 @@ void Enemy::Damage() {
 		return;
 	}
 
+	SignalImpact();
 	hp_--;
 	if (hp_ <= 0) {
 		Kill();
@@ -562,14 +594,12 @@ void Enemy::UpdateMuzzleParticles() {
 
 void Enemy::UpdateChargeEffect() {
 	// チャージエフェクトはAIの「チャージ中」判定に完全に同期させる
-	const bool isCharging = ai_->IsCharging();
+	const bool isCharging = !isDead_ && !isDown_ && isMove_ && ai_->IsCharging();
 
 	// 生成
 	if (isCharging && !chargeParticle_) {
 		chargeParticle_ = std::make_unique<Particle>();
-		chargeParticle_->Initialize(ctx_, transform_.translate, "SolarGlow.png", std::make_unique<ChargeModule>(), nullptr, ParticleMeshType::Square);
-		chargeParticle_->SetEmitMode(true, 0.1f);
-		chargeParticle_->SetEmitterParam(3, 0.05f);
+		chargeParticle_->Initialize(ctx_, transform_.translate, "white.png", nullptr, nullptr, ParticleMeshType::Square);
 
 		chargeCylinderEffect_ = std::make_unique<Particle>();
 		chargeCylinderEffect_->Initialize(ctx_, transform_.translate, "gradationLine.png", std::make_unique<ChargeCylinderModule>(ai_.get(), &transform_), nullptr, ParticleMeshType::Cylinder);
@@ -585,8 +615,19 @@ void Enemy::UpdateChargeEffect() {
 
 	// 更新
 	if (chargeParticle_) {
-		chargeParticle_->SetTranslate(transform_.translate);
-		chargeParticle_->Update();
+		const float t = ai_->GetShotProgress();
+		const float radius = 0.58f + 1.65f * (1.0f - t) * (1.0f - t);
+		std::array<Particle::RenderInstance, 8> lines{};
+		for (size_t i = 0; i < lines.size(); ++i) {
+			const float angle = transform_.rotate.y + static_cast<float>(i) * std::numbers::pi_v<float> / 4.0f;
+			const Vector3 radial{std::sin(angle), 0, std::cos(angle)};
+			auto& line = lines[i];
+			line.transform.translate = transform_.translate + radial * radius + Vector3{0, 1.55f, 0};
+			line.transform.rotate = {std::numbers::pi_v<float> * 0.5f, angle, 0};
+			line.transform.scale = {0.016f + 0.016f * t, (i % 2 ? 0.16f : 0.34f) * (1.3f - t), 1};
+			line.color = {0.48f + t * 0.52f, 0.08f + t * t * 0.6f, 0.025f, 1};
+		}
+		chargeParticle_->SetRenderInstances(lines);
 	}
 	if (chargeCylinderEffect_) {
 		chargeCylinderEffect_->Update();
@@ -610,9 +651,7 @@ void Enemy::UpdateVisionCone(const std::vector<AABB>& obstacles, DoorManager* do
 	visionCone_->Update(obstacles, doorManager->GetObjects(), glassManager->GetObjects(), visionFrame);
 }
 
-void Enemy::UpdateKnockback(float deltaTime) {
-	transform_.translate += Knockback::Advance(velocity_, GetKnockBackFriction(), deltaTime);
-}
+void Enemy::UpdateKnockback(float deltaTime) { transform_.translate += Knockback::Advance(velocity_, GetKnockBackFriction(), deltaTime); }
 
 void Enemy::UpdateAnimation(Vector3 prevPos) {
 	const float dx = transform_.translate.x - prevPos.x;
@@ -627,6 +666,7 @@ void Enemy::OnCollisionEnter(const CollisionEvent& event, const CollisionContext
 
 	if (event.other.CompareTag(CollisionTag::Barricade) && event.otherPart == CollisionPart::Thrown) {
 		// バリケードに投げられると死亡
+		SignalImpact();
 		Kill();
 	} else if (event.other.CompareTag(CollisionTag::EnemyBullet)) {
 		// 敵の弾に当たったらダメージ
@@ -650,6 +690,8 @@ void Enemy::OnCollisionStay(const CollisionEvent& event, const CollisionContext&
 	case CollisionTag::Barricade:
 		// ノックバック中にステージオブジェクトに当たると死亡
 		if (event.otherPart == CollisionPart::Body && IsKnockBack()) {
+			hitWall_ = true;
+			flashTime_ = 0.088f;
 			Kill();
 			context.onEnemyDeath(*this);
 		}
@@ -665,7 +707,7 @@ void Enemy::OnCollisionStay(const CollisionEvent& event, const CollisionContext&
 		other.Damage();
 		StopKnockback();
 		other.StopKnockback();
-		
+
 		// 死んだ場合
 		if (IsDead()) {
 			context.onEnemyDeath(*this);

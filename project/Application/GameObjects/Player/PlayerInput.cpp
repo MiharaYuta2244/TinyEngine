@@ -2,7 +2,7 @@
 #include "InputBindings.h"
 #include "MathOperator.h"
 
-PlayerInputState PlayerInput::Poll(DirectInput* input, GamePad* gamePad, EngineContext* ctx, const Vector3& playerPos, bool isHolding) {
+PlayerInputState PlayerInput::Poll(DirectInput* input, GamePad* gamePad, EngineContext* ctx, const Vector3& playerPos, bool isHolding, bool bufferOnly) {
 	PlayerInputState s;
 
 	const bool usingGamePad = ctx && ctx->usingGamePad && gamePad && gamePad->GetState().connected;
@@ -14,6 +14,18 @@ PlayerInputState PlayerInput::Poll(DirectInput* input, GamePad* gamePad, EngineC
 	s.grabHeld = bindings.Down(GameAction::Grab, keyboardMouse, activeGamePad);
 	s.grabPressed = bindings.Pressed(GameAction::Grab, keyboardMouse, activeGamePad);
 
+	s.attackPressed = bindings.Pressed(GameAction::Attack, keyboardMouse, activeGamePad);
+	if (bufferOnly) {
+		bufferedAttack_ |= s.attackPressed;
+		bufferedGrab_ |= s.grabPressed;
+		return {};
+	}
+
+	s.attackPressed |= bufferedAttack_;
+	s.grabPressed |= bufferedGrab_;
+	s.grabHeld |= bufferedGrab_;
+	bufferedAttack_ = bufferedGrab_ = false;
+
 	if (bindings.toggleGrab) {
 		// 実際の掴み状態から判定し、投げた後や掴めなかった後は次の押下で掴めるようにする
 		s.grabHeld = isHolding != s.grabPressed;
@@ -22,7 +34,7 @@ PlayerInputState PlayerInput::Poll(DirectInput* input, GamePad* gamePad, EngineC
 
 	s.grabReleased = previousGrabHeld_ && !s.grabHeld;
 	previousGrabHeld_ = s.grabHeld;
-	s.attackPressed = bindings.Pressed(GameAction::Attack, keyboardMouse, activeGamePad);
+
 
 	if (usingGamePad) {
 		const auto& axes = gamePad->GetState().axes;

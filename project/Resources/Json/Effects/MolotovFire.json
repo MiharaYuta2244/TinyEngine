@@ -1,275 +1,125 @@
 {
-  "name": "MolotovFire",
-  "emitters": [
-    {
-      "name": "Ignition",
-      "texture": "MolotovFlame.png",
-      "duration": 0.1,
-      "count": 30,
-      "frequency": 0,
-      "extent": {
-        "x": 2.75,
-        "y": 0.06,
-        "z": 2.75
-      },
-      "offset": {
-        "x": 0,
-        "y": 0.48,
-        "z": 0
-      },
-      "params": {
-        "shape": "CircleXZ",
-        "initialRotateDeg": {
-          "x": 90,
-          "y": 0,
-          "z": 0
+    "name": "MolotovFire",
+    "emitters": [
+        {
+            "name": "Ignition",
+            "texture": "MolotovFlame.png",
+            "count": 32,
+            "burst": true,
+            "offset": { "x": 0, "y": 0.52, "z": 0 },
+            "params": {
+                "life": { "min": 0.25, "max": 0.51 },
+                "startSize": { "min": 0.52, "max": 0.94 },
+                "speed": { "min": 0.02, "max": 0.14 },
+                "colorStartA": { "x": 1, "y": 0.23, "z": 0.016, "w": 0.94 },
+                "colorStartB": { "x": 1, "y": 0.82, "z": 0.28, "w": 0.96 },
+                "colorEnd": { "x": 0.96, "y": 0.055, "z": 0.01, "w": 0 },
+                "shape": "CircleXZ",
+                "yVelocity": { "min": 1.7, "max": 3.1 },
+                "endScale": 0.24,
+                "sizeAxis": { "x": 0.68, "y": 1.25, "z": 1 }
+            },
+            "diskXZ": true,
+            "extent": { "x": 3.28, "y": 0.035, "z": 3.28 },
+            "blend": "Alpha"
         },
-        "life": {
-          "min": 0.45,
-          "max": 0.8
+        {
+            "name": "Coals",
+            "texture": "SolarGlow.png",
+            "count": 5,
+            "burst": false,
+            "offset": { "x": 0, "y": 0.21, "z": 0 },
+            "params": {
+                "life": { "min": 0.32, "max": 0.76 },
+                "startSize": { "min": 0.39, "max": 0.89 },
+                "speed": { "min": 0.02, "max": 0.14 },
+                "colorStartA": { "x": 0.55, "y": 0.024, "z": 0.003, "w": 1 },
+                "colorStartB": { "x": 0.86, "y": 0.123, "z": 0.012, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "shape": "CircleXZ",
+                "yVelocity": { "min": 0.04, "max": 0.14 },
+                "endScale": 1.32
+            },
+            "diskXZ": true,
+            "extent": { "x": 3.46, "y": 0.035, "z": 3.46 },
+            "blend": "Additive",
+            "frequency": 0.094,
+            "duration": 5
         },
-        "speed": {
-          "min": 0.05,
-          "max": 0.25
+        {
+            "name": "Flames",
+            "texture": "MolotovFlame.png",
+            "count": 6,
+            "burst": false,
+            "offset": { "x": 0, "y": 0.45, "z": 0 },
+            "params": {
+                "life": { "min": 0.38, "max": 0.72 },
+                "startSize": { "min": 0.43, "max": 0.77 },
+                "speed": { "min": 0.02, "max": 0.14 },
+                "colorStartA": { "x": 1, "y": 0.16, "z": 0.013, "w": 0.96 },
+                "colorStartB": { "x": 1, "y": 0.59, "z": 0.07, "w": 0.91 },
+                "colorEnd": { "x": 0.68, "y": 0.022, "z": 0.008, "w": 0 },
+                "shape": "CircleXZ",
+                "yVelocity": { "min": 1.2, "max": 2.3 },
+                "endScale": 0.21,
+                "sizeAxis": { "x": 0.72, "y": 1.36, "z": 1 },
+                "spinDeg": { "min": -17, "max": 17 },
+                "sizeEase": 3,
+                "colorFadeStart": 0.18
+            },
+            "diskXZ": true,
+            "extent": { "x": 3.38, "y": 0.035, "z": 3.38 },
+            "blend": "Alpha",
+            "frequency": 0.078,
+            "duration": 5
         },
-        "yVelocity": {
-          "min": 2.5,
-          "max": 4
+        {
+            "name": "Smoke",
+            "texture": "Dust.png",
+            "count": 2,
+            "burst": false,
+            "offset": { "x": 0, "y": 0.94, "z": 0 },
+            "params": {
+                "life": { "min": 0.53, "max": 0.94 },
+                "startSize": { "min": 0.31, "max": 0.51 },
+                "speed": { "min": 0.02, "max": 0.14 },
+                "colorStartA": { "x": 0.17, "y": 0.11, "z": 0.095, "w": 0.3 },
+                "colorStartB": { "x": 0.08, "y": 0.08, "z": 0.095, "w": 0.22 },
+                "colorEnd": { "x": 0.19, "y": 0.16, "z": 0.18, "w": 0 },
+                "shape": "CircleXZ",
+                "yVelocity": { "min": 1.3, "max": 2.2 },
+                "endScale": 1.84
+            },
+            "diskXZ": true,
+            "extent": { "x": 3.06, "y": 0.035, "z": 3.06 },
+            "blend": "Alpha",
+            "frequency": 0.18,
+            "duration": 5
         },
-        "startSize": {
-          "min": 0.55,
-          "max": 1.05
-        },
-        "endScale": 0.37,
-        "sizeAxis": {
-          "x": 0.77,
-          "y": 1.28,
-          "z": 1
-        },
-        "spinDeg": {
-          "min": -20,
-          "max": 20
-        },
-        "colorStartA": {
-          "x": 1,
-          "y": 0.62,
-          "z": 0.1,
-          "w": 0.92
-        },
-        "colorStartB": {
-          "x": 1,
-          "y": 0.3,
-          "z": 0.025,
-          "w": 0.85
-        },
-        "colorEnd": {
-          "x": 0.65,
-          "y": 0.055,
-          "z": 0.015,
-          "w": 0
+        {
+            "name": "Flecks",
+            "texture": "Shard.png",
+            "count": 5,
+            "burst": false,
+            "offset": { "x": 0, "y": 0.42, "z": 0 },
+            "params": {
+                "life": { "min": 0.28, "max": 0.69 },
+                "startSize": { "min": 0.018, "max": 0.044 },
+                "speed": { "min": 0.24, "max": 0.86 },
+                "colorStartA": { "x": 1, "y": 0.69, "z": 0.22, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.96, "z": 0.81, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "shape": "CircleXZ",
+                "yVelocity": { "min": 1.9, "max": 3.9 },
+                "sizeAxis": { "x": 1, "y": 3.45, "z": 1 },
+                "alignToVelocity": true,
+                "endScale": 0.15
+            },
+            "diskXZ": true,
+            "extent": { "x": 3.46, "y": 0.035, "z": 3.46 },
+            "blend": "Additive",
+            "frequency": 0.102,
+            "duration": 5
         }
-      },
-      "blend": "Alpha",
-      "burst": true
-    },
-    {
-      "name": "Flames",
-      "texture": "MolotovFlame.png",
-      "duration": 5,
-      "count": 7,
-      "frequency": 0.075,
-      "extent": {
-        "x": 2.8,
-        "y": 0.13,
-        "z": 2.8
-      },
-      "offset": {
-        "x": 0,
-        "y": 0.46,
-        "z": 0
-      },
-      "params": {
-        "shape": "CircleXZ",
-        "initialRotateDeg": {
-          "x": 90,
-          "y": 0,
-          "z": 0
-        },
-        "life": {
-          "min": 0.45,
-          "max": 0.8
-        },
-        "speed": {
-          "min": 0.05,
-          "max": 0.25
-        },
-        "yVelocity": {
-          "min": 1.25,
-          "max": 2.4
-        },
-        "startSize": {
-          "min": 0.48,
-          "max": 0.85
-        },
-        "endScale": 0.37,
-        "sizeAxis": {
-          "x": 0.77,
-          "y": 1.28,
-          "z": 1
-        },
-        "spinDeg": {
-          "min": -20,
-          "max": 20
-        },
-        "colorStartA": {
-          "x": 1,
-          "y": 0.62,
-          "z": 0.1,
-          "w": 0.92
-        },
-        "colorStartB": {
-          "x": 1,
-          "y": 0.3,
-          "z": 0.025,
-          "w": 0.85
-        },
-        "colorEnd": {
-          "x": 0.65,
-          "y": 0.055,
-          "z": 0.015,
-          "w": 0
-        }
-      },
-      "blend": "Alpha",
-      "burst": false
-    },
-    {
-      "name": "Smoke",
-      "texture": "Dust.png",
-      "duration": 4.7,
-      "count": 3,
-      "frequency": 0.15,
-      "extent": {
-        "x": 2.65,
-        "y": 0.1,
-        "z": 2.65
-      },
-      "offset": {
-        "x": 0,
-        "y": 1,
-        "z": 0
-      },
-      "params": {
-        "shape": "CircleXZ",
-        "initialRotateDeg": {
-          "x": 90,
-          "y": 0,
-          "z": 0
-        },
-        "life": {
-          "min": 0.8,
-          "max": 1.4
-        },
-        "speed": {
-          "min": 0.18,
-          "max": 0.55
-        },
-        "yVelocity": {
-          "min": 1.4,
-          "max": 2.1
-        },
-        "startSize": {
-          "min": 0.32,
-          "max": 0.67
-        },
-        "endScale": 1.85,
-        "spinDeg": {
-          "min": -40,
-          "max": 40
-        },
-        "colorStartA": {
-          "x": 0.16,
-          "y": 0.12,
-          "z": 0.1,
-          "w": 0.33
-        },
-        "colorStartB": {
-          "x": 0.27,
-          "y": 0.22,
-          "z": 0.17,
-          "w": 0.42
-        },
-        "colorEnd": {
-          "x": 0.22,
-          "y": 0.2,
-          "z": 0.18,
-          "w": 0
-        }
-      },
-      "blend": "Alpha",
-      "burst": false
-    },
-    {
-      "name": "Embers",
-      "texture": "SolarGlow.png",
-      "duration": 5,
-      "count": 6,
-      "frequency": 0.12,
-      "extent": {
-        "x": 2.85,
-        "y": 0.12,
-        "z": 2.85
-      },
-      "offset": {
-        "x": 0,
-        "y": 0.38,
-        "z": 0
-      },
-      "params": {
-        "shape": "CircleXZ",
-        "initialRotateDeg": {
-          "x": 90,
-          "y": 0,
-          "z": 0
-        },
-        "life": {
-          "min": 0.4,
-          "max": 1
-        },
-        "speed": {
-          "min": 0.2,
-          "max": 1.1
-        },
-        "yVelocity": {
-          "min": 1.6,
-          "max": 3.8
-        },
-        "startSize": {
-          "min": 0.025,
-          "max": 0.075
-        },
-        "endScale": 0.3,
-        "colorStartA": {
-          "x": 1,
-          "y": 0.66,
-          "z": 0.13,
-          "w": 1
-        },
-        "colorStartB": {
-          "x": 1,
-          "y": 0.44,
-          "z": 0.06,
-          "w": 1
-        },
-        "colorEnd": {
-          "x": 0.8,
-          "y": 0.1,
-          "z": 0.02,
-          "w": 0
-        }
-      },
-      "blend": "Additive",
-      "burst": false
-    }
-  ]
+    ]
 }

@@ -1,31 +1,35 @@
 #include "Player.h"
-#include "PlayerSettings.h"
-#include "Utility/GameplayTuning.h"
 #include "ColorPalette.h"
 #include "DebugCamera.h"
 #include "Effect/EffectGenerator.h"
+#include "EffectLibrary.h"
 #include "Game/GameAudio.h"
 #include "GameObjects/Enemy/EnemyManager.h"
 #include "GameObjects/Enemy/Weapon/EnemyBomb.h"
 #include "GameObjects/PlayTestConfig.h"
 #include "MathOperator.h"
 #include "MathUtility.h"
+#include "PlayerSettings.h"
 #include "PostEffectPipeline.h"
+#include "Utility/GameplayTuning.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <numbers>
 
 namespace {
 constexpr TuningJson::Field<PlayerSettings> kFields[] = {
-	{"walkSpeed", "Walk Speed", &PlayerSettings::walkSpeed, 0.0f, 30.0f},
-	{"runSpeed", "Run Speed", &PlayerSettings::runSpeed, 0.0f, 30.0f},
-	{"dashSpeed", "Dash Speed", &PlayerSettings::dashSpeed, 0.0f, 30.0f},
-	{"grabRange", "Grab Range", &PlayerSettings::grabRange, 0.1f, 10.0f},
-	{"holdOffset", "Hold Offset", &PlayerSettings::holdOffset, 0.1f, 5.0f},
-	{"rotationSpeed", "Turn Speed", &PlayerSettings::rotationSpeed, 0.0f, 20.0f},
-	{"heldRotationMultiplier", "Turn Multiplier While Holding", &PlayerSettings::heldRotationMultiplier, 0.0f, 2.0f},
-	{"heldMoveMultiplier", "Move Multiplier While Holding", &PlayerSettings::heldMoveMultiplier, 0.0f, 2.0f},
-	{"initialHP", "Starting HP (next stage)", &PlayerSettings::initialHP, 1.0f, PlayerSettings::kMaxHP},
-	{"invincibleDuration", "Invincibility After Hit (s)", &PlayerSettings::invincibleDuration, 0.0f, 10.0f},
+    {"walkSpeed",              "Walk Speed",                    &PlayerSettings::walkSpeed,              0.0f, 30.0f                 },
+    {"runSpeed",               "Run Speed",                     &PlayerSettings::runSpeed,               0.0f, 30.0f                 },
+    {"dashSpeed",              "Dash Speed",                    &PlayerSettings::dashSpeed,              0.0f, 30.0f                 },
+    {"punchStepDistance",      "Punch Step Distance",           &PlayerSettings::punchStepDistance,      0.0f, 5.0f                  },
+    {"grabRange",              "Grab Range",                    &PlayerSettings::grabRange,              0.1f, 10.0f                 },
+    {"holdOffset",             "Hold Offset",                   &PlayerSettings::holdOffset,             0.1f, 5.0f                  },
+    {"rotationSpeed",          "Turn Speed",                    &PlayerSettings::rotationSpeed,          0.0f, 20.0f                 },
+    {"heldRotationMultiplier", "Turn Multiplier While Holding", &PlayerSettings::heldRotationMultiplier, 0.0f, 2.0f                  },
+    {"heldMoveMultiplier",     "Move Multiplier While Holding", &PlayerSettings::heldMoveMultiplier,     0.0f, 2.0f                  },
+    {"initialHP",              "Starting HP (next stage)",      &PlayerSettings::initialHP,              1.0f, PlayerSettings::kMaxHP},
+    {"invincibleDuration",     "Invincibility After Hit (s)",   &PlayerSettings::invincibleDuration,     0.0f, 10.0f                 },
 };
 
 auto& GetPlayerConfig() {
@@ -37,9 +41,7 @@ auto& GetPlayerConfig() {
 const PlayerSettings& PlayerSettings::Get() { return GetPlayerConfig().Get(); }
 
 #ifdef USE_IMGUI
-void PlayerSettings::DrawImGui() {
-	GetPlayerConfig().DrawImGui("Player", ImGuiTreeNodeFlags_DefaultOpen);
-}
+void PlayerSettings::DrawImGui() { GetPlayerConfig().DrawImGui("Player", ImGuiTreeNodeFlags_DefaultOpen); }
 #endif
 
 using namespace TinyEngine;
@@ -76,6 +78,9 @@ void Player::Initialize(EngineContext* ctx, TinyEngine::DecalManager* bloodDecal
 	render_->GetObject3d()->PlayAnimation(sneakWalkAnimation);
 	render_->SetTransform(transform_);
 	render_->SetIsSkinning(true);
+
+	fistArc_ = std::make_unique<TinyEngine::Particle>();
+	fistArc_->Initialize(ctx, {}, "white.png", nullptr, nullptr, TinyEngine::ParticleMeshType::Square);
 
 	// 移動用インスタンス生成
 	move_ = std::make_unique<PlayerMove>();
@@ -234,6 +239,12 @@ void Player::Update(
 		animator_->PlayAction(PlayerAnim::Hold);
 	}
 
+	arcRemaining_ = std::max(0.0f, arcRemaining_ - deltaTime);
+
+	if (grabResult.shoved) {
+		arcRemaining_ = 0.18f;
+	}
+
 	if (grabResult.attacked) {
 		animator_->PlayAction(PlayerAnim::Push);
 	}
@@ -302,8 +313,50 @@ void Player::PostUpdate() {
 	UpdateVestFlight();
 	const bool clothed = HasVest();
 	animator_->SetClothed(clothed);
+	render_->GetObject3d()->SetWounds(GetMaxHP() - GetCurrentHP(), transform_.translate, transform_.rotate.y);
 	render_->Update(transform_);
+	if (arcRemaining_ > 0.0f) {
+		UpdateFistArc();
+	}
 	UpdateHealthHat();
+}
+
+void Player::UpdateFistArc() {
+	auto* model = render_->GetObject3d();
+	const Vector3 palms = (model->GetBonePos(L"ボーン.009", true) + model->GetBonePos(L"ボーン.018", true)) * 0.5f;
+	const Vector3 forward{std::sin(transform_.rotate.y), 0, std::cos(transform_.rotate.y)};
+	const float reach = std::clamp(MathUtility::Dot(palms - transform_.translate, forward), 0.8f, 2.2f);
+	const float t = 1.0f - arcRemaining_ / 0.18f;
+	const float radius = reach + 0.38f + t * 0.42f;
+	constexpr int segments = 44;
+	std::array<TinyEngine::Particle::RenderInstance, segments * 2> pieces{};
+
+	for (int i = 0; i < segments; ++i) {
+		const float u = (i + 0.5f) / segments;
+		const float angle = transform_.rotate.y + (u - 0.5f) * 2.52f;
+		const float taper = std::sin(u * std::numbers::pi_v<float>);
+		const float energy = (1.0f - t * t) * taper;
+		const Vector3 outward{std::sin(angle), 0, std::cos(angle)};
+
+		for (int j = 0; j < 2; ++j) {
+			auto& part = pieces[i * 2 + j];
+			part.transform.translate = Vector3{palms.x, std::max(1.1f, palms.y), palms.z} - forward * reach + outward * (radius - j * 0.12f * taper);
+			part.transform.rotate = {std::numbers::pi_v<float> / 2, angle, 0};
+			part.transform.scale = {radius * 1.32f / segments, (j ? 0.09f : 0.045f) * energy, 1};
+			part.color = j ? Vector4{energy, 0.105f * energy, 0.015f * energy, 1} : Vector4{energy, energy, energy * 0.78f, 1};
+		}
+	}
+
+	fistArc_->SetRenderInstances(pieces);
+}
+
+void Player::PlayGuardRipple(const Vector3& contact) {
+	const auto start = hitEffects_.size();
+	EffectLibrary::Get().Spawn(ctx_, "GuardRipple", contact, hitEffects_);
+
+	for (size_t i = start; i < hitEffects_.size(); ++i) {
+		hitEffects_[i]->Update();
+	}
 }
 
 void Player::UpdateHealthHat() {
@@ -394,11 +447,17 @@ void Player::Draw(const Vector4& playerColor) {
 	if (HasHat()) {
 		healthHat_.worn.Draw();
 	}
+
 	if (healthHat_.flightTimeRemaining > 0.0f) {
 		healthHat_.flying.Draw();
 	}
+
 	if (vestFlight_.timeRemaining > 0.0f) {
 		vestFlight_.render.Draw();
+	}
+
+	if (arcRemaining_ > 0.0f) {
+		fistArc_->Draw();
 	}
 }
 
@@ -421,9 +480,7 @@ void Player::DrawHealthBloom(const VisualPalette& palette) {
 	});
 }
 
-void Player::SetBloomIntensity(float intensity) {
-	bloomIntensity_ = std::max(0.0f, intensity);
-}
+void Player::SetBloomIntensity(float intensity) { bloomIntensity_ = std::max(0.0f, intensity); }
 
 bool Player::IsDead() const { return hp_->IsDead(); }
 
@@ -665,7 +722,10 @@ void Player::OnCollisionEnter(const CollisionEvent& event, const CollisionContex
 		// ダメージ処理
 		if (!BlocksWithShield(bomb.GetPosition() - GetPosition())) {
 			Damage(3);
+		} else {
+			PlayGuardRipple(GetPosition() + Vector3{lastMoveDirection_.x, 1.6f, lastMoveDirection_.y});
 		}
+
 		return;
 	}
 

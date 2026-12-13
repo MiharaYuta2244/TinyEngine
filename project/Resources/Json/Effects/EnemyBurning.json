@@ -13,7 +13,6 @@
             "frequency": 0.04500000178813934,
             "loop": false,
             "mesh": "Square",
-            "moduleType": "Generic",
             "name": "Body flames",
             "offset": {
                 "x": 0.0,
@@ -102,7 +101,6 @@
             "frequency": 0.0949999988079071,
             "loop": false,
             "mesh": "Square",
-            "moduleType": "Generic",
             "name": "Sparks",
             "offset": {
                 "x": 0.0,

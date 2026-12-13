@@ -9,12 +9,10 @@
 #include "ParticleTypes.h"
 #include "Transform.h"
 #include "VertexData.h"
-#include "modules/ParticleModuleHeader.h"
 #include <d3d12.h>
 #include <memory>
 #include <span>
 #include <string>
-#include <unordered_map>
 #include <wrl.h>
 
 namespace TinyEngine {
@@ -23,6 +21,13 @@ namespace TinyEngine {
 /// </summary>
 class Particle {
 public:
+	enum class AreaShape { Circle = 1, Rectangle = 2 };
+
+	void SetAreaMarker(AreaShape shape, float remaining) {
+		materialData_->areaShape = static_cast<int>(shape);
+		materialData_->areaRemaining = remaining;
+	}
+
 	struct RenderInstance {
 		Transform transform;
 		Vector4 color;
@@ -33,6 +38,7 @@ public:
 		uint32_t count;      // 発生数
 		float frequency;     // 発生頻度
 		float frequencyTime; // 頻度用時刻
+		bool diskXZ = false;
 	};
 
 private:
@@ -91,10 +97,6 @@ public:
 	void SetBlendMode(ParticleBlendMode mode) { blendMode_ = mode; }
 	void SetBurst(bool isBurst) { isBurst_ = isBurst; }
 
-	// モジュールごとのエミッタを登録する
-	void SetEmitterForModule(const std::string& moduleName, const Emitter& emitter);
-	bool HasModuleEmitter(const std::string& moduleName) const;
-
 	// discard閾値設定
 	void SetAlphaCutoff(float cutoff) {
 		material_.alphaCutoff = cutoff;
@@ -147,7 +149,7 @@ private:
 	// SRV作成
 	void CreateInstancingSRV(UINT srvIndex);
 
-	// エミッタの初期化（モジュール名指定オーバーロードあり）
+	// エミッタの初期化
 	void InitializeEmitter(Vector3 emitterPos);
 
 	// 加速度フィールドの初期化
@@ -213,9 +215,6 @@ private:
 
 	// デフォルトエミッタ
 	Emitter emitter_{};
-
-	// モジュールごとのエミッタ設定
-	std::unordered_map<std::string, Emitter> emitters_;
 
 	// パーティクルに加速度を与える範囲
 	AccelerationField accelerationField_;

@@ -14,6 +14,10 @@ struct Material
     float shotProgress;
     int enableWallPattern;
     int useTintedChargeWarning;
+    float hitFlash;
+    float woundCount;
+    float4 woundOriginYaw;
+    int silhouette;
 };
 
 struct DirectionalLight
@@ -283,5 +287,33 @@ PixelShaderOutput main(VertexShaderOutput input)
         }
     }
     
+    if (gMaterial.silhouette)
+    {
+        output.color = gMaterial.color;
+        return output;
+    }
+    
+    if (gMaterial.woundCount > 0)
+    {
+        float3 p = input.worldPosition - gMaterial.woundOriginYaw.xyz;
+        float s, c;
+        sincos(gMaterial.woundOriginYaw.w, s, c);
+        float2 q = float2(dot(p.xz, float2(c, -s)), dot(p.xz, float2(s, c)));
+        q.y += 0.24 * (p.y - 2.5);
+        float glow = 0;
+        [unroll]
+        for (int i = 0; i < 3; ++i)
+        {
+            float2 d = q - float2((i - 1) * 0.34, -0.14 + i * 0.14);
+            float t = dot(d, float2(0.56, 0.83));
+            float width = saturate(1.0 - abs(t) / 0.83);
+            float dist = abs(dot(d, float2(0.83, -0.56)) + 0.1 * t * t);
+            float mark = exp2(-dist * 17) + 2 * (1 - smoothstep(0.01, 0.06, dist));
+            glow += mark * width * saturate(gMaterial.woundCount - i);
+        }
+        output.color.rgb += float3(1.6, 0.31, 0.055) * glow;
+    }
+    
+    output.color.rgb = lerp(output.color.rgb, float3(1, 1, 1), saturate(gMaterial.hitFlash));
     return output;
 }

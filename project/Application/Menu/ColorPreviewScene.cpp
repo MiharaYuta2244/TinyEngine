@@ -2,7 +2,7 @@
 #include "AnimationLibrary.h"
 #include "GameObjects/StageObjects/Door/Door.h"
 #include "GameObjects/StageObjects/Glass/Glass.h"
-#include "ParticleModule.h"
+#include "ParticleTypes.h"
 #include "WinApp.h"
 #include <numbers>
 
@@ -59,8 +59,8 @@ void ColorPreviewScene::Initialize(EngineContext& ctx) {
     });
 
 	common->SetDefaultCamera(previousCamera);
-	chargeParticles_.Initialize(&ctx, kPreviewEnemyPosition, "SolarGlow.png", nullptr, nullptr, ParticleMeshType::Square);
-	chargeCylinder_.Initialize(&ctx, kPreviewEnemyPosition, "gradationLine.png", nullptr, nullptr, ParticleMeshType::Cylinder);
+	chargeParticles_.Initialize(&ctx, kPreviewEnemyPosition, "SolarGlow.png", nullptr, nullptr, TinyEngine::ParticleMeshType::Square);
+	chargeCylinder_.Initialize(&ctx, kPreviewEnemyPosition, "gradationLine.png", nullptr, nullptr, TinyEngine::ParticleMeshType::Cylinder);
 	chargeParticles_.SetCamera(&camera_);
 	chargeCylinder_.SetCamera(&camera_);
 	constexpr Vector4 chargeColor{1.0f, 0.2f, 0.2f, 1.0f};

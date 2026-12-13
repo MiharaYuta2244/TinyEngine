@@ -3,8 +3,8 @@
 #include "DecalManager.h"
 #include "DirectInput.h"
 #include "GameObjects/IGameObject.h"
-#include "GameObjects/Item/Soap.h"
 #include "GameObjects/Item/Molotov.h"
+#include "GameObjects/Item/Soap.h"
 #include "GameObjects/ObjectRender/ObjectRender.h"
 #include "GameTimer.h"
 #include "OBB.h"
@@ -36,8 +36,7 @@ public:
 
 	// 更新処理
 	void Update(
-	    float deltaTime, DirectInput* input, GamePad* gamePad, EnemyManager* enemyManager, const std::list<std::unique_ptr<Soap>>& soaps,
-	    const std::list<std::unique_ptr<Molotov>>& molotovs,
+	    float deltaTime, DirectInput* input, GamePad* gamePad, EnemyManager* enemyManager, const std::list<std::unique_ptr<Soap>>& soaps, const std::list<std::unique_ptr<Molotov>>& molotovs,
 	    const std::list<std::unique_ptr<Barricade>>& barricades);
 
 	// 当たり判定などの解決後に行う最終更新処理
@@ -60,6 +59,8 @@ public:
 
 	// ダメージ処理
 	void Damage(float value);
+	void PlayGuardRipple(const Vector3& contact);
+	void BufferHitStopInput(DirectInput* keyboard, GamePad* pad) { input_->Poll(keyboard, pad, ctx_, transform_.translate, grab_->IsHolding(), true); }
 	bool BlocksWithShield(const Vector3& towardAttack) const;
 
 	// 回復処理
@@ -147,6 +148,8 @@ private:
 	void UpdateVestFlight();
 	bool HasVest() const { return hp_->GetCurrentHP() >= 2.0f; }
 
+	void UpdateFistArc();
+
 private:
 	Vector2 velocity_;
 	OBB attackCol_;
@@ -196,6 +199,8 @@ private:
 
 	// 被弾時エフェクト
 	std::vector<std::unique_ptr<TinyEngine::Particle>> hitEffects_;
+	std::unique_ptr<TinyEngine::Particle> fistArc_;
+	float arcRemaining_ = 0.0f;
 
 	// 回復エフェクト
 	std::vector<std::unique_ptr<TinyEngine::Particle>> healEffects_;

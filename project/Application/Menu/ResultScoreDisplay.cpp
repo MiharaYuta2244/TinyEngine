@@ -2,8 +2,7 @@
 #include "UI/PanelSprite.h"
 #include "UI/TitlePalette.h"
 #include <algorithm>
-#include <iomanip>
-#include <sstream>
+#include <format>
 
 using namespace TinyEngine;
 
@@ -37,14 +36,8 @@ void ResultScoreDisplay::Initialize(EngineContext* ctx, bool isClear, float clea
 		int minutes = std::min(static_cast<int>(clearTime) / 60, 99); // 分は99まで
 		int seconds = static_cast<int>(clearTime) % 60;
 
-		std::wostringstream ts;
-		ts << std::setfill(L'0') << std::setw(2) << minutes << L':' << std::setw(2) << seconds;
-		timeStr = ts.str();
-
-		int clamped = std::min(std::max(killCount, 0), 999); // 3桁上限
-		std::wostringstream ks;
-		ks << std::setfill(L'0') << std::setw(3) << clamped << L"体";
-		killStr = ks.str();
+		timeStr = std::format(L"{}:{:02}", minutes, seconds);
+		killStr = std::format(L"{}体", std::clamp(killCount, 0, 999));
 	} else {
 		// ゲームオーバー時
 		timeStr = L"--:--";

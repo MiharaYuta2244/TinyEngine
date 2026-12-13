@@ -1,0 +1,64 @@
+{
+    "name": "MuzzleFlash",
+    "emitters": [
+        {
+            "name": "Smoke",
+            "texture": "Dust.png",
+            "count": 3,
+            "burst": true,
+            "offset": { "x": 0, "y": 0.02, "z": 0 },
+            "params": {
+                "life": { "min": 0.2, "max": 0.39 },
+                "startSize": { "min": 0.1, "max": 0.21 },
+                "speed": { "min": 1.7, "max": 4.6 },
+                "colorStartA": { "x": 0.58, "y": 0.55, "z": 0.53, "w": 0.28 },
+                "colorStartB": { "x": 0.83, "y": 0.77, "z": 0.68, "w": 0.33 },
+                "colorEnd": { "x": 0.44, "y": 0.44, "z": 0.48, "w": 0 },
+                "useSpawnDirection": true,
+                "spreadAngle": 21,
+                "gravity": { "x": 0, "y": 3, "z": 0 },
+                "damping": 0.94,
+                "endScale": 3.7,
+                "sizeEase": 4
+            },
+            "blend": "Alpha"
+        },
+        {
+            "name": "Spray",
+            "texture": "Circle.png",
+            "count": 14,
+            "burst": true,
+            "offset": { "x": 0, "y": 0.03, "z": 0 },
+            "params": {
+                "life": { "min": 0.095, "max": 0.2 },
+                "startSize": { "min": 0.019, "max": 0.053 },
+                "speed": { "min": 9, "max": 22 },
+                "colorStartA": { "x": 1, "y": 0.21, "z": 0.035, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.69, "z": 0.22, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "useSpawnDirection": true,
+                "spreadAngle": 19,
+                "damping": 0.925,
+                "sizeEase": 3
+            }
+        },
+        {
+            "name": "Core",
+            "texture": "AttractEffect.png",
+            "count": 1,
+            "burst": true,
+            "offset": { "x": 0, "y": 0.1, "z": 0 },
+            "params": {
+                "life": { "min": 0.096, "max": 0.096 },
+                "startSize": { "min": 1.55, "max": 1.55 },
+                "speed": { "min": 0, "max": 0 },
+                "colorStartA": { "x": 1, "y": 0.86, "z": 0.69, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.86, "z": 0.69, "w": 1 },
+                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
+                "endScale": 0.18,
+                "sizeEase": 4,
+                "colorEase": 3
+            }
+        }
+    ]
+}

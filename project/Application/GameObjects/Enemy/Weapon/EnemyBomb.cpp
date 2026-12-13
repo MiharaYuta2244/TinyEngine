@@ -1,5 +1,7 @@
 #include "EnemyBomb.h"
 #include "Effect/EffectGenerator.h"
+#include "MathOperator.h"
+#include "MathUtility.h"
 #include "Particle.h"
 
 EnemyBomb::~EnemyBomb() = default;
@@ -29,8 +31,7 @@ void EnemyBomb::Update(float deltaTime) {
 		bombTimer_.Update(deltaTime);
 		if (bombTimer_.IsEnd()) {
 			// 爆発した位置で範囲を確定する
-			UpdateBombCollision();
-			EffectGenerator::CreateBombExplosionEffect(ctx_, bombCollision_, bombEffect_);
+			EffectGenerator::CreateBombExplosionEffect(ctx_, GetBlastArea(), bombEffect_);
 		} else {
 			UpdateCollision();
 			render_->Update(transform_);
@@ -64,10 +65,3 @@ void EnemyBomb::UpdateCollision() {
 	collision_.min = {pos.x - (scale.x / 2.0f), pos.y - (scale.y / 2.0f), pos.z - (scale.z / 2.0f)};
 	collision_.max = {pos.x + (scale.x / 2.0f), pos.y + (scale.y / 2.0f), pos.z + (scale.z / 2.0f)};
 }
-
-void EnemyBomb::UpdateBombCollision() {
-	Vector3 pos = transform_.translate;
-	bombCollision_.min = {pos.x - (bombScale_.x / 2.0f), pos.y - (bombScale_.y / 2.0f), pos.z - (bombScale_.z / 2.0f)};
-	bombCollision_.max = {pos.x + (bombScale_.x / 2.0f), pos.y + (bombScale_.y / 2.0f), pos.z + (bombScale_.z / 2.0f)};
-}
-
