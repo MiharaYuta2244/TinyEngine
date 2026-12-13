@@ -1,10 +1,8 @@
 #pragma once
-#include "AnimationBundle.h"
 #include "BaseScene.h"
 #include "DecalManager.h"
 #include "EasingAnimation.h"
 #include "Font.h"
-#include "GameObjects/ObjectRender/ObjectRender.h"
 #include "GameObjects/StageMiniature/StageMiniature.h"
 #include "Sprite.h"
 #include "TextSprite.h"
@@ -86,13 +84,11 @@ private:
 	float cameraLateral_ = 2.5f; // カメラを左にずらす量
 
 	// モデル
-	std::array<std::unique_ptr<ObjectRender>, kStageCount> models_; // ステージモデル
-	float modelTime_ = 0.0f;                                        // モデルのアニメーション用タイマー
-	float modelScale_ = 1.5f;                                       // モデルのスケール
-	float modelHeight_ = 2.5f;                                      // モデルの高さ
-	float rotateSpeed_ = 0.6f;                                      // モデルの回転速度
-	float bobSpeed_ = 1.5f;                                         // 縦揺れの速度
-	float bobAmplitude_ = 0.3f;                                     // 振幅の強さ
+	float modelTime_ = 0.0f;    // モデルのアニメーション用タイマー
+	float modelHeight_ = 2.5f;  // モデルの高さ
+	float rotateSpeed_ = 0.6f;  // モデルの回転速度
+	float bobSpeed_ = 1.5f;     // 縦揺れの速度
+	float bobAmplitude_ = 0.3f; // 振幅の強さ
 
 	// デカール(マーカー・点線・選択リング)
 	std::unique_ptr<TinyEngine::DecalManager> decalManager_;
@@ -122,10 +118,6 @@ private:
 	// ステージを俯瞰から見たミニチュア
 	std::array<std::unique_ptr<StageMiniature>, kStageCount> miniatures_;
 	float miniScale_ = 0.012f;
-
-	// ステージ選択時のアニメーション
-	AnimationBundle<float> miniatureHeightAnim_;  // ミニチュアの高さ
-	AnimationBundle<float> miniatureRotateYAnim_; // ミニチュアのY軸回転
 
 	// 決定時のミニチュア演出
 	EasingAnimation<float> decideSpinAnim_;     // 回転

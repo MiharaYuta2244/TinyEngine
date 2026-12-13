@@ -341,7 +341,9 @@ std::string MenuLayoutStore::DrawImGui() {
 				ImGui::ColorEdit4("無効ボタンの文字", &layout.colors.inactiveControlText.x);
 				ImGui::ColorEdit4("見出しの文字", &layout.colors.heading.x);
 				ImGui::ColorEdit4("操作説明の文字", &layout.colors.help.x);
-				ImGui::ColorEdit4("タイトルの選択背景", &layout.colors.selector.x);
+				if (!layout.rowPanels && !selectedKey_.starts_with("title")) {
+					ImGui::ColorEdit4("選択背景", &layout.colors.selector.x);
+				}
 				ImGui::ColorEdit4("スクロールバーの背景", &layout.colors.scrollTrack.x);
 				ImGui::ColorEdit4("スクロールバーのつまみ", &layout.colors.scrollThumb.x);
 				if (selectedKey_ != "title" && ImGui::Button("この配色を他の設定階層にも反映")) {

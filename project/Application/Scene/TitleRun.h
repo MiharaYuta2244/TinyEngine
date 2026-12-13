@@ -1,6 +1,7 @@
 #pragma once
 #include "Object3d.h"
 #include "Sprite.h"
+#include "UI/TitlePalette.h"
 #include <array>
 #include <deque>
 #include <nlohmann/json.hpp>
@@ -12,7 +13,7 @@ struct TitleRunStyle {
 	Vector4 roadFar{0.83f, 0.0f, 0.003f, 1};
 	Vector4 roadNear{1.0f, 0.72f, 0.015f, 1};
 	Vector4 spectrum{1, 0.94f, 0.84f, 1};
-	Vector4 logo{0, 0, 0, 1};
+	Vector4 logo = TitlePalette::Logo;
 	Vector4 outline{1.0f, 0.68f, 0.23f, 1};
 	Vector4 smoke{1, 1, 1, 1};
 	bool overridePlayer = false;

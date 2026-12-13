@@ -10,7 +10,7 @@ void SpriteScaleWipeAnimator::Initialize(EngineContext* ctx, Vector2 basePos, Ve
 
 	// アニメーション用単色スプライト生成&初期化
 	sprite_ = std::make_unique<Sprite>();
-	InitializePanelSprite(*sprite_, ctx, basePos_, {0.0f, baseSize_.y}, TitlePalette::Blue);
+	InitializePanelSprite(*sprite_, ctx, basePos_, {0.0f, baseSize_.y}, TitlePalette::Logo);
 }
 
 void SpriteScaleWipeAnimator::Update(float deltaTime) {

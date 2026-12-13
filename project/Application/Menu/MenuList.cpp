@@ -10,25 +10,7 @@ void MenuList::Initialize(EngineContext* ctx, Font& font, DecideEffect& decideEf
 	ctx_ = ctx;
 	font_ = &font;
 	decideEffect_ = &decideEffect;
-
-	// 選択中背景スプライトの生成&初期化
-	selectorBg_ = std::make_unique<Sprite>();
-	selectorBg_->Initialize(ctx_, "white.png");
-	selectorBg_->SetColor({1.0f, 1.0f, 1.0f, 0.2f});
-	selectorBg_->SetSize(selectorBgSize_);
-	selectorBg_->SetAnchorPoint({0.5f, 0.5f});
 	selectorBgAnimationTime_ = kSelectorBgAnimationDuration;
-
-	// スクロールバーの生成&初期化
-	scrollTrack_ = std::make_unique<Sprite>();
-	scrollTrack_->Initialize(ctx_, "white.png");
-	scrollTrack_->SetColor(scrollTrackColor_);
-	scrollTrack_->SetAnchorPoint({0.0f, 0.0f});
-
-	scrollThumb_ = std::make_unique<Sprite>();
-	scrollThumb_->Initialize(ctx_, "white.png");
-	scrollThumb_->SetColor(scrollThumbColor_);
-	scrollThumb_->SetAnchorPoint({0.0f, 0.0f});
 }
 
 void MenuList::ResetState(bool resetSelection) {
@@ -59,7 +41,6 @@ void MenuList::AddItem(const std::wstring& label, std::function<void()> onSelect
 	item.text->Initialize(ctx_, font_, label);
 	item.text->SetAnchorPoint({0.5f, 0.5f});
 	item.text->SetScale(textScale_);
-	CreateRowVisuals(item);
 	items_.push_back(std::move(item));
 }
 
@@ -94,34 +75,24 @@ void MenuList::AddSliderItem(const std::wstring& label, std::function<float()> v
 }
 
 void MenuList::CreateControl(MenuItem& item) {
-	const auto create = [this]() {
-		auto sprite = std::make_unique<Sprite>();
-		sprite->Initialize(ctx_, "white.png");
-		sprite->SetAnchorPoint({0.5f, 0.5f});
-		return sprite;
-	};
-
-	CreateRowVisuals(item);
-	item.track = create();
-	item.background = create();
-	item.fill = create();
+	item.track = CreateSprite({0.5f, 0.5f});
+	item.fill = CreateSprite({0.5f, 0.5f});
 	item.valueText = std::make_unique<TextSprite>();
 	item.valueText->Initialize(ctx_, font_, L"");
-	item.offText = std::make_unique<TextSprite>();
-	item.offText->Initialize(ctx_, font_, L"Off");
+
+	if (item.toggleValue) {
+		item.offText = std::make_unique<TextSprite>();
+		item.offText->Initialize(ctx_, font_, L"Off");
+	} else {
+		item.background = CreateSprite({0.5f, 0.5f});
+	}
 }
 
-void MenuList::CreateRowVisuals(MenuItem& item) {
-	if (item.panel) {
-		return;
-	}
-
-	item.panel = std::make_unique<Sprite>();
-	item.panel->Initialize(ctx_, "white.png");
-	item.panel->SetAnchorPoint({0.5f, 0.5f});
-	item.edge = std::make_unique<Sprite>();
-	item.edge->Initialize(ctx_, "white.png");
-	item.edge->SetAnchorPoint({0.5f, 0.5f});
+std::unique_ptr<Sprite> MenuList::CreateSprite(Vector2 anchor) {
+	auto sprite = std::make_unique<Sprite>();
+	sprite->Initialize(ctx_, "white.png");
+	sprite->SetAnchorPoint(anchor);
+	return sprite;
 }
 
 void MenuList::DrawRowBackground(MenuItem& item, int index) {
@@ -131,6 +102,11 @@ void MenuList::DrawRowBackground(MenuItem& item, int index) {
 	const bool selected = index == currentIndex_;
 	const float height = std::max(offsetY_ - 4.0f, 1.0f);
 	const Vector2 center = {row.x - 20.0f + selectorBgSize_.x * 0.5f, row.y + offsetY_ * 0.5f};
+
+	if (!item.panel) {
+		item.panel = CreateSprite({0.5f, 0.5f});
+	}
+
 	item.panel->SetPosition(center);
 	item.panel->SetSize({selectorBgSize_.x, height});
 	item.panel->SetColor(selected ? colors.selectedRowBackground : colors.rowBackground);
@@ -138,11 +114,14 @@ void MenuList::DrawRowBackground(MenuItem& item, int index) {
 	item.panel->Draw();
 
 	if (selected) {
-		item.edge->SetPosition({center.x, center.y - height * 0.5f + 1.0f});
-		item.edge->SetSize({selectorBgSize_.x, 2.0f});
-		item.edge->SetColor(colors.accent);
-		item.edge->Update();
-		item.edge->Draw();
+		if (!selectedEdge_) {
+			selectedEdge_ = CreateSprite({0.5f, 0.5f});
+		}
+		selectedEdge_->SetPosition({center.x, center.y - height * 0.5f + 1.0f});
+		selectedEdge_->SetSize({selectorBgSize_.x, 2.0f});
+		selectedEdge_->SetColor(colors.accent);
+		selectedEdge_->Update();
+		selectedEdge_->Draw();
 	}
 }
 
@@ -198,7 +177,6 @@ void MenuList::DrawControl(MenuItem& item, int index) {
 	item.valueText->Draw();
 }
 void MenuList::BindLayout(const std::string& key, const MenuLayoutParameters* customDefaults) {
-	layoutKey_ = key;
 	MenuLayoutParameters defaults;
 	defaults.rowPanels = key != "title";
 
@@ -260,9 +238,6 @@ void MenuList::ApplyLayout() {
 	scrollBarOffsetX_ = layout_->scrollBarOffsetX;
 	normalColor_ = layout_->colors.text;
 	selectColor_ = layout_->colors.selectedText;
-	selectorBg_->SetColor(layout_->colors.selector);
-	scrollTrack_->SetColor(layout_->colors.scrollTrack);
-	scrollThumb_->SetColor(layout_->colors.scrollThumb);
 }
 
 Vector2 MenuList::GetRowPosition(int index) const {
@@ -472,7 +447,6 @@ bool MenuList::Update(DirectInput* input, GamePad* gamePad, float deltaTime, con
 
 	// スクロール更新
 	UpdateScroll(deltaTime);
-	UpdateScrollBar();
 
 	// 背景スプライトの座標を選択中アイテムに合わせる
 	if (currentIndex_ != indexBeforeInput || (titleStyle_ && (confirmed || changedControl))) {
@@ -490,6 +464,12 @@ void MenuList::Draw() {
 		const float progress = selectorBgAnimationTime_ / kSelectorBgAnimationDuration;
 		const float heightScale = 1.0f - (1.0f - kSelectorBgMinHeightScale) * std::sin(progress * std::numbers::pi_v<float>);
 		const auto rowPosition = GetRowPosition(currentIndex_);
+
+		if (!selectorBg_) {
+			selectorBg_ = CreateSprite({0.5f, 0.5f});
+		}
+
+		selectorBg_->SetColor(layout_ ? layout_->colors.selector : MenuPalette{}.selector);
 		selectorBg_->SetSize({selectorBgSize_.x, selectorBgSize_.y * heightScale});
 		selectorBg_->SetPosition({rowPosition.x + selectorOffset_.x, rowPosition.y + selectorOffset_.y});
 		selectorBg_->Update();
@@ -554,6 +534,7 @@ void MenuList::Draw() {
 
 	// スクロールバー
 	if (HasScrollBar()) {
+		UpdateScrollBar();
 		scrollTrack_->Draw();
 		scrollThumb_->Draw();
 	}
@@ -594,9 +575,14 @@ void MenuList::UpdateScroll(float deltaTime) {
 }
 
 void MenuList::UpdateScrollBar() {
-	if (!HasScrollBar()) {
-		return;
+	if (!scrollTrack_) {
+		scrollTrack_ = CreateSprite({0.0f, 0.0f});
+		scrollThumb_ = CreateSprite({0.0f, 0.0f});
 	}
+
+	const auto colors = layout_ ? layout_->colors : MenuPalette{};
+	scrollTrack_->SetColor(colors.scrollTrack);
+	scrollThumb_->SetColor(colors.scrollThumb);
 
 	const int count = static_cast<int>(items_.size());
 	const int maxTop = count - maxVisibleCount_;

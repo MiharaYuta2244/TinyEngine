@@ -10,7 +10,6 @@
 using namespace TinyEngine;
 
 namespace {
-const std::array<const char*, 3> kStageModels = {"Cube.obj", "Cube.obj", "Cube.obj"};
 const std::array<const char*, 3> kScreenshots = {"Stage1_Screenshot.png", "Stage2_Screenshot.png", "Stage3_Screenshot.png"};
 const char* kDotTexture = "Circle.png";    // 点線用
 const char* kMarkerTexture = "Circle.png"; // マーカー用
@@ -197,7 +196,6 @@ void StageSelectScene::Update() {
 		ImGui::DragFloat("Camera Pitch", &cameraPitch_, 0.01f);
 		ImGui::DragFloat("Camera Lateral", &cameraLateral_, 0.1f);
 		ImGui::DragFloat("Move Duration", &cameraMoveDuration_, 0.01f, 0.1f, 3.0f);
-		ImGui::DragFloat("Model Scale", &modelScale_, 0.05f);
 		ImGui::DragFloat("Model Height", &modelHeight_, 0.05f);
 		ImGui::DragFloat("Rotate Speed", &rotateSpeed_, 0.01f);
 		ImGui::DragFloat("Bob Amplitude", &bobAmplitude_, 0.01f);

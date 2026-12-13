@@ -39,7 +39,6 @@ private:
 	// グリッチノイズ用変数
 	float glitchTimer_ = 0.0f;
 	float elapsedTime_ = 0.0f;
-	const float kGlitchDuration = 0.1f;
 
 	// プレイヤー死亡時演出用RadialBlurのNumSamplesAnim
 	AnimationBundle<float> numSamplesAnim_;

@@ -212,12 +212,6 @@ private:
 	// 出血の間隔用タイマー
 	GameTimer bleedingTimer_;
 
-	// 出血の間隔
-	float bleedingInterval_ = 0.2f;
-
-	// プレイヤーの生存時間
-	float aliveTImer_ = 0.0f;
-
 	// HPに応じた発光色に共通のブルーム強度
 	float bloomIntensity_ = 0.85f;
 
@@ -230,7 +224,4 @@ private:
 
 	// 振動マネージャー
 	std::unique_ptr<GameRumbleController> rumbleManager_;
-
-	// 攻撃インターバル
-	GameTimer attackTimer_;
 };

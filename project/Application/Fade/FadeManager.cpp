@@ -188,8 +188,8 @@ void FadeManager::InitializeLogoStyle(EngineContext* ctx) {
 
 	makeRect(coverL_, TitlePalette::Background, {0.0f, 0.0f});
 	makeRect(coverR_, TitlePalette::Background, {0.0f, 0.0f});
-	makeRect(line_, TitlePalette::Gold, {0.0f, 0.0f});
-	makeRect(bar_, TitlePalette::Gold, {0.5f, 0.5f});
+	makeRect(line_, TitlePalette::Logo, {0.0f, 0.0f});
+	makeRect(bar_, TitlePalette::Logo, {0.5f, 0.5f});
 	bar_->SetRotation(kBarAngle);
 
 	// シーン遷移時のロゴ生成&初期化
@@ -254,7 +254,7 @@ void FadeManager::ApplyLogoCrop(float visibleLeft, float alpha) {
 	logo_->SetSize({vw, dispH});
 	logo_->SetTextureLeftTop({(vl - left) / logoScale_, 0.0f});
 	logo_->SetTextureSize({vw / logoScale_, logoTexSize_.y});
-	const auto& color = TitlePalette::Gold;
+	const auto& color = TitlePalette::Logo;
 	logo_->SetColor({color.x, color.y, color.z, alpha});
 }
 

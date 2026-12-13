@@ -16,6 +16,7 @@ void PauseScene::PrepareMenu(EngineContext* engineContext, PostEffectSettings* e
 	// メニュー項目の追加
 	menuList_->AddItem(L"再開", [this]() { ctx_.sceneTransition->PopScene(); });
 	menuList_->AddItem(L"オプション", [this]() { optionsOpen_ = true; optionMenu_->ResetState(); });
+	menuList_->AddItem(L"ステージをやりなおす", [this]() { ctx_.sceneTransition->ChangeScene(ctx_.sceneManager->GetCommonData()->currentStageKey, FadeStyle::Logo); });
 	menuList_->AddItem(L"タイトルへ戻る", [this]() { ctx_.sceneTransition->ChangeScene("Title", FadeStyle::Logo); });
 	menuList_->BindLayout("pause");
 	optionMenu_ = std::make_unique<OptionMenu>();

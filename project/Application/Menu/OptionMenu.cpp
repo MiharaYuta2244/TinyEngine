@@ -2,6 +2,7 @@
 #include "AudioManager.h"
 #include "ColorPreviewScene.h"
 #include "InputBindings.h"
+#include "UI/TitlePalette.h"
 #include "Utility/SettingsStorage.h"
 #include <algorithm>
 #include <cmath>
@@ -37,7 +38,6 @@ constexpr Vector2 kPreviewOrigin{500.0f, 178.0f};
 constexpr Vector2 kPreviewSize{684.0f, 384.75f};
 constexpr Vector2 kTitlePreviewOrigin{602.0f, 215.0f};
 constexpr Vector2 kTitlePreviewSize{576.0f, 324.0f};
-constexpr Vector4 kTitleFocus{1.0f, 0.45f, 0.38f, 1.0f};
 
 constexpr std::array<unsigned, 32> kSwatchRgb = {
     0x6f141f, 0x8a3e17, 0x776017, 0x235c23, 0x135e64, 0x173c79, 0x512675, 0x71305c, 0xe43343, 0xf37320, 0xf3c02a, 0x55b841, 0x17bba9, 0x3989ee, 0x8248da, 0xdc4897,
@@ -62,7 +62,7 @@ MenuLayoutParameters TitleLayout(bool colorEditor) {
 	layout.controlSize = colorEditor ? Vector2{140.0f, 16.0f} : Vector2{155.0f, 25.0f};
 	layout.scrollBarOffsetX = 555.0f;
 	layout.colors.text = {0.78f, 0.79f, 0.80f, 1.0f};
-	layout.colors.selectedText = kTitleFocus;
+	layout.colors.selectedText = TitlePalette::Logo;
 	layout.colors.accent = {0.28f, 0.44f, 0.70f, 1.0f};
 	layout.colors.controlBackground = {0.065f, 0.10f, 0.16f, 1.0f};
 	layout.colors.controlEmpty = {0.018f, 0.029f, 0.046f, 1.0f};
@@ -479,7 +479,7 @@ void OptionMenu::DrawColorEditor(const MenuPalette& colors) {
 		}
 
 		if (SameRgb(rgb, current)) {
-			DrawSprite(activeSwatch_, {pos.x - 2, pos.y - 2}, {kSwatchSize.x + 4, kSwatchSize.y + 4}, title ? kTitleFocus : Vector4{1.0f, 0.72f, 0.18f, 1.0f});
+			DrawSprite(activeSwatch_, {pos.x - 2, pos.y - 2}, {kSwatchSize.x + 4, kSwatchSize.y + 4}, title ? colors.selectedText : Vector4{1.0f, 0.72f, 0.18f, 1.0f});
 		}
 
 		DrawSprite(swatches_[i], pos, kSwatchSize, rgb);

@@ -2,6 +2,7 @@
 #include "Vector4.h"
 
 namespace TitlePalette {
+inline constexpr Vector4 Logo{1.0f, 125.0f / 255.0f, 0.0f, 1.0f};
 inline constexpr Vector4 Background{0.008f, 0.012f, 0.022f, 1.0f};
 inline constexpr Vector4 Panel{0.035f, 0.050f, 0.092f, 1.0f};
 inline constexpr Vector4 Inset{0.019f, 0.029f, 0.054f, 1.0f};

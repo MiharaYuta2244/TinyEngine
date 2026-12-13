@@ -57,10 +57,6 @@ void GamePlayScene::Initialize(const SceneContext& ctx) {
 	commonData_->currentStageNo = stageNo_;
 	commonData_->currentStageKey = "Stage" + std::to_string(stageNo_);
 
-	// デバッグカメラ
-	debugCamera_ = std::make_unique<Camera>();
-	debugCamera_->Initialize();
-
 	// プレイヤーの生成
 	player_ = std::make_unique<Player>();
 
@@ -183,12 +179,10 @@ void GamePlayScene::Initialize(const SceneContext& ctx) {
 	// 当たり判定管理インスタンス生成
 	collisionManager_ = std::make_unique<CollisionManager>();
 
-	// 操作方法UI
-	controlUI_ = std::make_unique<ControlUI>();
-	controlUI_->Initialize(ctx.engineContext, decalManager_.get());
-
 	// ステージ1の時のみ操作説明用のUIを表示
 	if (stagePath_ == "Stage1/") {
+		controlUI_ = std::make_unique<ControlUI>();
+		controlUI_->Initialize(ctx.engineContext, decalManager_.get());
 		controlUI_->AddAttackUIDecal({2, 2, 2});
 		controlUI_->AddHoldUIDecal({2, 2, 2});
 	}
@@ -345,11 +339,15 @@ void GamePlayScene::Update() {
 		}
 	}
 
-	controlUI_->Update();
+	if (controlUI_) {
+		controlUI_->Update();
+	}
 	if (ctx_.engineContext->editorVisible) {
 		stage_->DrawImGui();
 		enemyManager_->DrawImGui(*player_);
-		controlUI_->DrawImGui();
+		if (controlUI_) {
+			controlUI_->DrawImGui();
+		}
 		player_->DrawImGui();
 	}
 
@@ -584,6 +582,11 @@ void GamePlayScene::Draw() {
 }
 
 void GamePlayScene::Finalize() {
+	// 同じステージを再利用するときに前回のパーティクルを持ち越さない。
+	enemyDeathEffect_.clear();
+	glassBreakEffect_.clear();
+	soapBreakEffect_.clear();
+
 	// シーン終了時にエフェクトをデフォルトに戻す
 	if (postEffectController_) {
 		postEffectController_->Finalize();

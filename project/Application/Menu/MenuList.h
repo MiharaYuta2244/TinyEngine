@@ -16,7 +16,7 @@ struct MenuItem {
 	std::function<void()> onSelect;
 	std::unique_ptr<TinyEngine::TextSprite> text;
 	bool* toggleValue = nullptr;
-	std::unique_ptr<TinyEngine::Sprite> panel, edge, track, background, fill;
+	std::unique_ptr<TinyEngine::Sprite> panel, track, background, fill;
 	std::unique_ptr<TinyEngine::TextSprite> valueText, offText;
 	std::function<float()> sliderValue;
 	std::function<void(float)> setSliderValue;
@@ -79,7 +79,7 @@ public:
 private:
 	void ApplyLayout();
 	void CreateControl(MenuItem& item);
-	void CreateRowVisuals(MenuItem& item);
+	std::unique_ptr<TinyEngine::Sprite> CreateSprite(Vector2 anchor);
 	void DrawRowBackground(MenuItem& item, int index);
 	void DrawControl(MenuItem& item, int index);
 	bool HasRowPanel(const MenuItem& item) const;
@@ -103,7 +103,6 @@ private:
 
 private:
 	EngineContext* ctx_ = nullptr;
-	std::string layoutKey_;
 	MenuLayoutParameters* layout_ = nullptr;
 	Vector2 controlSize_ = {180.0f, 32.0f};
 	Vector2 selectorOffset_ = {0.0f, 30.0f};
@@ -135,7 +134,7 @@ private:
 	int verticalStickDirection_ = 0, horizontalStickDirection_ = 0;
 
 	// 選択中の背後に表示する矩形スプライト
-	std::unique_ptr<TinyEngine::Sprite> selectorBg_;
+	std::unique_ptr<TinyEngine::Sprite> selectorBg_, selectedEdge_;
 
 	// 決定アニメーション再生中かどうかのフラグ
 	bool isDecided_ = false;
@@ -172,6 +171,4 @@ private:
 	float scrollBarOffsetX_ = 520.0f;                      // startPos_.xからの横オフセット
 	float scrollBarWidth_ = 8.0f;                          // 幅
 	float scrollBarMinThumbHeight_ = 24.0f;                // つまみの最小の長さ
-	Vector4 scrollTrackColor_ = {1.0f, 1.0f, 1.0f, 0.15f}; // 背景色
-	Vector4 scrollThumbColor_ = {1.0f, 0.7f, 0.1f, 1.0f};  // つまみの色
 };

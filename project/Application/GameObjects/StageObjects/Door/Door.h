@@ -47,7 +47,6 @@ private:
 	AABB collision_{}; // 当たり判定
 	Vector4 color_ = {0.1f, 0.1f, 0.18f, 1.0f};
 	float time_ = 0.0f;
-	Vector2 collisionSize_ = {4.0f, 4.0f};
 	Vector3 marginPos_ = {0, 0, 2};
 	Transform transformSecond_{};
 
