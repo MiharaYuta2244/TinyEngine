@@ -2,103 +2,25 @@
     "name": "BlastSparks",
     "emitters": [
         {
-            "name": "Pressure wave",
-            "texture": "white.png",
-            "count": 1,
-            "burst": true,
-            "offset": { "x": 0, "y": 0.72, "z": 0 },
+            "name": "Embers",
+            "mesh": "Flame",
+            "blend": "Alpha",
+            "count": 4,
+            "offset": { "x": 0, "y": 0.38, "z": 0 },
             "params": {
-                "life": { "min": 0.36, "max": 0.36 },
-                "startSize": { "min": 0.25, "max": 0.25 },
-                "speed": { "min": 0, "max": 0 },
-                "colorStartA": { "x": 1, "y": 0.31, "z": 0.065, "w": 1 },
-                "colorStartB": { "x": 1, "y": 0.31, "z": 0.065, "w": 1 },
-                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
-                "endScale": 25.2,
-                "sizeEase": 7,
-                "colorEase": 3
-            },
-            "mesh": "ThinRing"
-        },
-        {
-            "name": "Sparks",
-            "texture": "Shard.png",
-            "count": 48,
-            "burst": true,
-            "offset": { "x": 0, "y": 1.24, "z": 0 },
-            "params": {
-                "life": { "min": 0.24, "max": 0.46 },
-                "startSize": { "min": 0.065, "max": 0.155 },
-                "speed": { "min": 5.4, "max": 11.2 },
-                "colorStartA": { "x": 1, "y": 0.21, "z": 0.035, "w": 1 },
-                "colorStartB": { "x": 1, "y": 0.86, "z": 0.69, "w": 1 },
-                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
                 "shape": "CircleXZ",
-                "damping": 0.932,
+                "initialRotateDeg": { "x": 0, "y": 0, "z": 0 },
+                "life": { "min": 0.25, "max": 0.39 },
+                "startSize": { "min": 0.12, "max": 0.2 },
+                "speed": { "min": 1.5, "max": 2.2 },
+                "yVelocity": { "min": 2.5, "max": 4.3 },
+                "endScale": 0.04,
+                "colorStartA": { "x": 1, "y": 0.19, "z": 0.025, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.57, "z": 0.05, "w": 1 },
+                "colorEnd": { "x": 0.78, "y": 0.045, "z": 0.015, "w": 0 },
                 "alignToVelocity": true,
-                "sizeAxis": { "x": 1, "y": 5.5, "z": 1 },
-                "sizeEase": 3,
-                "colorFadeStart": 0.16,
-                "yVelocity": { "min": 0.3, "max": 2.8 },
-                "endScale": 0.16
-            }
-        },
-        {
-            "name": "Cooling embers",
-            "texture": "SolarGlow.png",
-            "count": 43,
-            "burst": true,
-            "offset": { "x": 0, "y": 1.24, "z": 0 },
-            "params": {
-                "life": { "min": 0.37, "max": 0.84 },
-                "startSize": { "min": 0.14, "max": 0.33 },
-                "speed": { "min": 3.6, "max": 10.4 },
-                "colorStartA": { "x": 1, "y": 0.035, "z": 0.025, "w": 1 },
-                "colorStartB": { "x": 1, "y": 0.69, "z": 0.22, "w": 1 },
-                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
-                "shape": "CircleXZ",
-                "damping": 0.939,
-                "alignToVelocity": true,
-                "sizeAxis": { "x": 1, "y": 1, "z": 1 },
-                "sizeEase": 3,
-                "colorFadeStart": 0.16,
-                "yVelocity": { "min": 0.5, "max": 4.6 },
-                "endScale": 0.28
-            }
-        },
-        {
-            "name": "Fireball",
-            "texture": "SolarGlow.png",
-            "count": 1,
-            "burst": true,
-            "offset": { "x": 0, "y": 1.26, "z": 0 },
-            "params": {
-                "life": { "min": 0.36, "max": 0.36 },
-                "startSize": { "min": 1.15, "max": 1.15 },
-                "speed": { "min": 0, "max": 0 },
-                "colorStartA": { "x": 1, "y": 0.11, "z": 0.018, "w": 1 },
-                "colorStartB": { "x": 1, "y": 0.21, "z": 0.035, "w": 1 },
-                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
-                "endScale": 5.8,
-                "sizeEase": 7
-            }
-        },
-        {
-            "name": "Core",
-            "texture": "AttractEffect.png",
-            "count": 1,
-            "burst": true,
-            "offset": { "x": 0, "y": 1.65, "z": 0 },
-            "params": {
-                "life": { "min": 0.205, "max": 0.205 },
-                "startSize": { "min": 5.8, "max": 5.8 },
-                "speed": { "min": 0, "max": 0 },
-                "colorStartA": { "x": 1, "y": 0.83, "z": 0.55, "w": 1 },
-                "colorStartB": { "x": 1, "y": 0.83, "z": 0.55, "w": 1 },
-                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
-                "endScale": 0.18,
-                "sizeEase": 4,
-                "colorEase": 3
+                "sizeAxis": { "x": 0.74, "y": 1.6, "z": 0.74 },
+                "gravity": { "x": 0, "y": -10, "z": 0 }
             }
         }
     ]

@@ -25,7 +25,7 @@ public:
 	bool GetIsActive() const { return isActive_; }
 
 	// 演出が終了したかどうか
-	bool GetIsFinished() const { return isFinished_; }
+	bool GetIsFinished() const { return step_ >= maxStep_; }
 
 	// カメラ演出を強制的に終わらせる
 	void Skip();
@@ -43,14 +43,8 @@ private:
 	// 段階が切り替わる時間
 	GameTimer changeTimer_;
 
-	// 現在のY座標
-	float currentY_ = 0.0f;
-
 	// アクティブフラグ
 	bool isActive_ = false;
-
-	// 終了フラグ
-	bool isFinished_ = false;
 
 	// 切り替わる間隔
 	float changeDuration_ = 1.0f;

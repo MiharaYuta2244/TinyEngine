@@ -81,7 +81,7 @@ void Soap::Draw() {
 
 	if (isBubbleActive_) {
 		EffectGenerator::DrawArea(
-		    ctx_, bubbleMarker_, TinyEngine::Particle::AreaShape::Rectangle, transform_.translate, bubbleHalfSize_, {0.045f, 0.66f, 1.0f, 1}, 1.0f - bubbleTimer_.GetTimer() / bubbleDuration_);
+		    ctx_, bubbleMarker_, TinyEngine::ParticleStyle::FoamArea, transform_.translate, bubbleHalfSize_, {0.045f, 0.66f, 1.0f, 1}, 1.0f - bubbleTimer_.GetTimer() / bubbleDuration_);
 	}
 
 	// 泡エフェクト描画
@@ -200,9 +200,10 @@ void Soap::StopBubble() {
 void Soap::SpawnBubbleEffect(float duration) {
 	bubbleEffect_.clear();
 
-	// 発生範囲は当たり判定と揃える
+	// 球の半径と漂う分だけ内側で発生させ、判定の外周を隠さない
 	EffectBuilder::SpawnOptions opt;
-	opt.extent = Vector3{bubbleHalfSize_.x, 0.0f, bubbleHalfSize_.z};
+	constexpr float inset = 0.85f;
+	opt.extent = Vector3{bubbleHalfSize_.x * inset, 0.0f, bubbleHalfSize_.z * inset};
 
 	EffectLibrary::Get().Spawn(ctx_, "SoapBubble", transform_.translate, bubbleEffect_, opt);
 
@@ -233,8 +234,6 @@ void Soap::OnCollisionEnter(const CollisionEvent& event, const CollisionContext&
 			Stop();
 		} else if (event.selfPart == CollisionPart::Bubble && GetIsBubbleActive()) {
 			enemy.StartDown();
-			StopBubble();
-			isConsumed_ = true;
 		}
 		break;
 	}

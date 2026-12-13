@@ -2,99 +2,29 @@
     "name": "SoapBubble",
     "emitters": [
         {
-            "name": "Foam",
-            "texture": "Circle.png",
-            "count": 4,
-            "burst": false,
-            "offset": { "x": 0, "y": 0.21, "z": 0 },
-            "params": {
-                "life": { "min": 0.41, "max": 0.84 },
-                "startSize": { "min": 0.058, "max": 0.155 },
-                "speed": { "min": 0.02, "max": 0.14 },
-                "colorStartA": { "x": 0.15, "y": 0.74, "z": 1, "w": 0.58 },
-                "colorStartB": { "x": 0.88, "y": 0.99, "z": 1, "w": 0.78 },
-                "colorEnd": { "x": 0.43, "y": 0.86, "z": 1, "w": 0 },
-                "shape": "CircleXZ",
-                "yVelocity": { "min": 0.06, "max": 0.26 },
-                "endScale": 0.36,
-                "colorFadeStart": 0.23
-            },
-            "mesh": "Square",
-            "extent": { "x": 4, "y": 0, "z": 4 },
+            "name": "Bubbles",
+            "mesh": "Bubble",
             "blend": "Alpha",
-            "duration": 4,
-            "frequency": 0.089
-        },
-        {
-            "name": "Floating bubbles",
-            "texture": "white.png",
-            "count": 3,
-            "burst": false,
-            "offset": { "x": 0, "y": 0.31, "z": 0 },
-            "params": {
-                "life": { "min": 0.51, "max": 1.09 },
-                "startSize": { "min": 0.073, "max": 0.19 },
-                "speed": { "min": 0.02, "max": 0.14 },
-                "colorStartA": { "x": 0.15, "y": 0.74, "z": 1, "w": 0.58 },
-                "colorStartB": { "x": 0.88, "y": 0.99, "z": 1, "w": 0.78 },
-                "colorEnd": { "x": 0.43, "y": 0.86, "z": 1, "w": 0 },
-                "shape": "CircleXZ",
-                "yVelocity": { "min": 0.34, "max": 1.18 },
-                "endScale": 1.75,
-                "sizeEase": 4,
-                "colorFadeStart": 0.51
-            },
-            "mesh": "ThinRing",
-            "extent": { "x": 4, "y": 0, "z": 4 },
-            "blend": "Alpha",
-            "duration": 4,
-            "frequency": 0.092
-        },
-        {
-            "name": "Ripples",
-            "texture": "white.png",
-            "count": 1,
-            "burst": false,
-            "offset": { "x": 0, "y": 0.18, "z": 0 },
-            "params": {
-                "life": { "min": 0.35, "max": 0.58 },
-                "startSize": { "min": 0.13, "max": 0.22 },
-                "speed": { "min": 0, "max": 0 },
-                "colorStartA": { "x": 0.21, "y": 0.79, "z": 1, "w": 0.55 },
-                "colorStartB": { "x": 0.66, "y": 0.94, "z": 1, "w": 0.58 },
-                "colorEnd": { "x": 0.43, "y": 0.86, "z": 1, "w": 0 },
-                "endScale": 2.35,
-                "sizeEase": 4
-            },
-            "mesh": "ThinRing",
-            "extent": { "x": 4, "y": 0, "z": 4 },
-            "blend": "Alpha",
-            "duration": 4,
-            "frequency": 0.145
-        },
-        {
-            "name": "Iridescence",
-            "texture": "Cross.png",
             "count": 2,
+            "offset": { "x": 0, "y": 0.42, "z": 0 },
             "burst": false,
-            "offset": { "x": 0, "y": 0.38, "z": 0 },
-            "params": {
-                "life": { "min": 0.22, "max": 0.46 },
-                "startSize": { "min": 0.14, "max": 0.28 },
-                "speed": { "min": 0.02, "max": 0.14 },
-                "colorStartA": { "x": 0.25, "y": 0.63, "z": 1, "w": 1 },
-                "colorStartB": { "x": 0.77, "y": 0.69, "z": 1, "w": 1 },
-                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
-                "shape": "CircleXZ",
-                "yVelocity": { "min": 0.4, "max": 1 },
-                "sizeEase": 3,
-                "endScale": 0.08
-            },
-            "mesh": "Square",
-            "extent": { "x": 4, "y": 0, "z": 4 },
-            "blend": "Additive",
             "duration": 4,
-            "frequency": 0.126
+            "frequency": 0.19,
+            "extent": { "x": 3.4, "y": 0, "z": 3.4 },
+            "diskXZ": false,
+            "params": {
+                "shape": "CircleXZ",
+                "initialRotateDeg": { "x": 0, "y": 0, "z": 0 },
+                "life": { "min": 0.93, "max": 1.42 },
+                "startSize": { "min": 0.19, "max": 0.36 },
+                "speed": { "min": 0.01, "max": 0.08 },
+                "yVelocity": { "min": 0.3, "max": 0.86 },
+                "endScale": 1.21,
+                "colorStartA": { "x": 0.18, "y": 0.85, "z": 1, "w": 0.94 },
+                "colorStartB": { "x": 0.38, "y": 0.9, "z": 1, "w": 1 },
+                "colorEnd": { "x": 0.52, "y": 0.96, "z": 1, "w": 0 },
+                "colorFadeStart": 0.7
+            }
         }
     ]
 }

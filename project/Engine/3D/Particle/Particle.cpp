@@ -37,9 +37,26 @@ void Particle::Initialize(
 	srvIndex_ = ctx_->srvManager->Allocate();
 	CreateInstancingSRV(srvIndex_);
 
+	ParticleStyle style = ParticleStyle::Texture;
 	// 静的モデルは読み込み済みの頂点・インデックスとテクスチャを共有する
 	if (!model_) {
 		switch (meshType) {
+		case ParticleMeshType::Bubble:
+			style = ParticleStyle::Bubble;
+			modelData_ = CreateVolumePrimitive(texturePath, meshType);
+			break;
+		case ParticleMeshType::Flame:
+			style = ParticleStyle::Flame;
+			modelData_ = CreateVolumePrimitive(texturePath, meshType);
+			break;
+		case ParticleMeshType::BlastDome:
+			style = ParticleStyle::BlastDome;
+			modelData_ = CreateVolumePrimitive(texturePath, meshType);
+			break;
+		case ParticleMeshType::BlastArea:
+			style = ParticleStyle::BlastArea;
+			modelData_ = CreatePrimitive(texturePath);
+			break;
 		case ParticleMeshType::ThinRing:
 			modelData_ = CreateRingPrimitive(texturePath, 0.96f, 1.0f, 80);
 			break;
@@ -60,6 +77,7 @@ void Particle::Initialize(
 
 	// マテリアルの初期化
 	CreateMaterialData();
+	SetStyle(style);
 
 	// カメラをセットする
 	camera_ = ctx_->particleCommon->GetDefaultCamera();
@@ -156,7 +174,6 @@ void Particle::Draw() {
 		return;
 	}
 
-
 	// 3Dオブジェクト描画準備。3Dオブジェクトの描画に共通のグラフィックスコマンドを積む
 	ctx_->particleCommon->DrawSettingCommon(blendMode_);
 
@@ -220,6 +237,74 @@ ModelData Particle::CreatePrimitive(const std::string& texturePath) {
 	modelData.materials[0].textureFilePath = "Resources/Textures/" + texturePath;
 
 	return modelData;
+}
+
+// Y軸に沿って断面をつなぐ。UVのVに高さを持たせ、炎と爆風の色分けに使う
+ModelData Particle::CreateVolumePrimitive(const std::string& texturePath, ParticleMeshType meshType) {
+	struct Section {
+		float y, radius, bend;
+	};
+
+	static constexpr Section flame[] = {
+	    {0.0f,  0.0f,  0.0f  },
+        {0.12f, 0.72f, 0.0f  },
+        {0.31f, 1.0f,  0.0f  },
+        {0.55f, 0.67f, -0.12f},
+        {0.77f, 0.34f, 0.14f },
+        {1.0f,  0.0f,  0.56f },
+	};
+
+	const bool isFlame = meshType == ParticleMeshType::Flame;
+	const bool isBubble = meshType == ParticleMeshType::Bubble;
+	const int sides = isFlame ? 8 : (isBubble ? 16 : 24);
+	const int bands = isFlame ? 5 : (isBubble ? 10 : 6);
+	constexpr float pi = std::numbers::pi_v<float>;
+	auto section = [&](int i) -> Section {
+		if (isFlame) {
+			return flame[i];
+		}
+		const float t = static_cast<float>(i) / bands;
+		const float angle = (isBubble ? t - 0.5f : t * 0.5f) * pi;
+		const bool pole = i == bands || (isBubble && i == 0);
+		return {std::sin(angle), pole ? 0.0f : std::cos(angle), 0.0f};
+	};
+
+	ModelData data;
+	data.materials.resize(1);
+	data.materials[0].textureFilePath = "Resources/Textures/" + texturePath;
+	data.vertices.reserve(sides * bands * 6);
+	auto vertex = [&](Section ring, int side) {
+		const float u = static_cast<float>(side) / sides;
+		const float angle = 2.0f * pi * u;
+		const float x = ring.radius * std::cos(angle);
+		const float z = ring.radius * std::sin(angle);
+		return VertexData{
+		    .position = {x + ring.bend, ring.y, z, 1.0f},
+              .texcoord = {u, isBubble ? 0.5f + 0.5f * ring.y : ring.y},
+              .normal = {x, ring.y, z}
+        };
+	};
+
+	for (int i = 0; i < bands; ++i) {
+		const Section bottom = section(i);
+		const Section top = section(i + 1);
+
+		for (int j = 0; j < sides; ++j) {
+			const auto a = vertex(bottom, j);
+			const auto b = vertex(top, j);
+			const auto c = vertex(top, j + 1);
+			const auto d = vertex(bottom, j + 1);
+
+			if (top.radius > 0.0f) {
+				data.vertices.insert(data.vertices.end(), {a, b, c});
+			}
+
+			if (bottom.radius > 0.0f) {
+				data.vertices.insert(data.vertices.end(), {a, c, d});
+			}
+		}
+	}
+	return data;
 }
 
 ModelData TinyEngine::Particle::CreateRingPrimitive(const std::string& texturePath, float innerRadius, float outerRadius, uint32_t segments) {
@@ -352,7 +437,7 @@ void Particle::CreateVertexData() {
 
 void Particle::CreateMaterialData() {
 	// マテリアル用のリソースを作る。今回はcolor1つ分のサイズを用意する
-	materialResource_ = DirectXUtils::CreateBufferResource(ctx_->particleCommon->GetDxCommon()->GetDevice(), sizeof(Material));
+	materialResource_ = DirectXUtils::CreateBufferResource(ctx_->particleCommon->GetDxCommon()->GetDevice(), sizeof(ParticleMaterial));
 	// 書き込むためのアドレスを取得
 	materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
 	// 三角形の色
@@ -454,8 +539,7 @@ void Particle::CoordinateTransformation(const Transform& transform) {
 	Matrix4x4 scaleMatrix = MathUtility::MakeScaleMatrix(transform.scale);
 
 	Matrix4x4 rotateMatrix = MathUtility::Multiply(
-	    MathUtility::MakePitchRotateMatrix(transform.rotate.x),
-	    MathUtility::Multiply(MathUtility::MakeYawRotateMatrix(transform.rotate.y), MathUtility::MakeRollRotateMatrix(transform.rotate.z)));
+	    MathUtility::MakePitchRotateMatrix(transform.rotate.x), MathUtility::Multiply(MathUtility::MakeYawRotateMatrix(transform.rotate.y), MathUtility::MakeRollRotateMatrix(transform.rotate.z)));
 
 	Matrix4x4 translateMatrix = MathUtility::MakeTranslateMatrix(transform.translate);
 

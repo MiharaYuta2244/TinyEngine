@@ -382,7 +382,7 @@ bool EffectEditorScene::DrawEmitterSettings(EmitterData& e) {
 		c = true;
 	}
 
-	static const char* kMeshNames[] = {"Square", "Ring", "Cylinder", "Model", "ThinRing"};
+	static const char* kMeshNames[] = {"Square", "Ring", "Cylinder", "Model", "ThinRing", "Bubble", "Flame", "BlastDome", "BlastArea"};
 	int mesh = static_cast<int>(e.mesh);
 	if (ImGui::Combo("Mesh", &mesh, kMeshNames, IM_ARRAYSIZE(kMeshNames))) {
 		e.mesh = static_cast<ParticleMeshType>(mesh);

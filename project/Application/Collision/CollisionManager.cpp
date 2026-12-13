@@ -295,7 +295,6 @@ void CollisionManager::CheckCollisions(Player& player, EnemyManager& enemyManage
 			// 泡と敵の当たり判定
 			if (soap->GetIsBubbleActive() && Collision::Intersect(enemy->GetBodyCol(), soap->GetBubbleArea())) {
 				NotifyContact(*soap, Bubble, *enemy, Body, context);
-				break;
 			}
 		}
 	}

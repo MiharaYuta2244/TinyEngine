@@ -2,43 +2,44 @@
     "name": "BomberBlast",
     "emitters": [
         {
-            "mesh": "Square",
-            "burst": true,
-            "loop": false,
-            "extent": {
-                "x": 0,
-                "y": 0,
-                "z": 0
-            },
-            "name": "Footprint",
-            "texture": "BomberBlast.png",
+            "name": "Blast radius",
+            "mesh": "BlastArea",
             "blend": "Alpha",
             "count": 1,
-            "offset": {
-                "x": 0,
-                "y": 0.12,
-                "z": 0
-            },
+            "offset": { "x": 0, "y": 0.16, "z": 0 },
             "params": {
-                "life": {
-                    "min": 0.55,
-                    "max": 0.55
-                },
-                "speed": {
-                    "min": 0,
-                    "max": 0
-                },
-                "startSize": {
-                    "min": 1,
-                    "max": 1
-                },
+                "shape": "CircleXZ",
+                "initialRotateDeg": { "x": 90, "y": 0, "z": 0 },
+                "life": { "min": 0.34, "max": 0.34 },
+                "startSize": { "min": 1, "max": 1 },
+                "speed": { "min": 0, "max": 0 },
+                "yVelocity": { "min": 0, "max": 0 },
                 "endScale": 1,
-                "initialRotateDeg": {
-                    "x": 90,
-                    "y": 0,
-                    "z": 0
-                },
-                "colorFadeStart": 0.290909
+                "colorStartA": { "x": 1, "y": 0.14, "z": 0.032, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.14, "z": 0.032, "w": 1 },
+                "colorEnd": { "x": 1, "y": 0.14, "z": 0.032, "w": 0 },
+                "colorFadeStart": 0.59
+            }
+        },
+        {
+            "name": "Shock dome",
+            "mesh": "BlastDome",
+            "blend": "Alpha",
+            "count": 1,
+            "offset": { "x": 0, "y": 0.19, "z": 0 },
+            "params": {
+                "shape": "CircleXZ",
+                "initialRotateDeg": { "x": 0, "y": 0, "z": 0 },
+                "life": { "min": 0.38, "max": 0.38 },
+                "startSize": { "min": 0.16, "max": 0.16 },
+                "speed": { "min": 0, "max": 0 },
+                "yVelocity": { "min": 0, "max": 0 },
+                "endScale": 5.25,
+                "colorStartA": { "x": 1, "y": 0.14, "z": 0.032, "w": 1 },
+                "colorStartB": { "x": 1, "y": 0.14, "z": 0.032, "w": 1 },
+                "colorEnd": { "x": 1, "y": 0.26, "z": 0.04, "w": 0 },
+                "sizeAxis": { "x": 1, "y": 0.62, "z": 1 },
+                "sizeEase": 7
             }
         }
     ]

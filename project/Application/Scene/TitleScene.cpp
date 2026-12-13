@@ -183,6 +183,7 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 	pausePreview_->AddItem(L"再開", []() {}, true);
 	pausePreview_->AddItem(L"オプション", []() {}, true);
 	pausePreview_->AddItem(L"ステージをやりなおす", []() {}, true);
+	pausePreview_->AddItem(L"ステージセレクトに戻る", []() {}, true);
 	pausePreview_->AddItem(L"タイトルへ戻る", []() {}, true);
 	pausePreview_->BindLayout("pause");
 	previewFont_ = std::make_unique<Font>();

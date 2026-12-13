@@ -21,10 +21,8 @@ namespace TinyEngine {
 /// </summary>
 class Particle {
 public:
-	enum class AreaShape { Circle = 1, Rectangle = 2 };
-
-	void SetAreaMarker(AreaShape shape, float remaining) {
-		materialData_->areaShape = static_cast<int>(shape);
+	void SetStyle(ParticleStyle style, float remaining = 0.0f) {
+		materialData_->style = static_cast<int>(style);
 		materialData_->areaRemaining = remaining;
 	}
 
@@ -118,6 +116,7 @@ public:
 private:
 	// 四角形の作成
 	ModelData CreatePrimitive(const std::string& texturePath);
+	static ModelData CreateVolumePrimitive(const std::string& texturePath, ParticleMeshType meshType);
 
 	// リング状モデルの作成
 	ModelData CreateRingPrimitive(const std::string& texturePath, float innerRadius = 0.2f, float outerRadius = 1.0f, uint32_t segments = 32);

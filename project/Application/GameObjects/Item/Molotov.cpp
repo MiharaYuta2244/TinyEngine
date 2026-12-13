@@ -182,7 +182,7 @@ void Molotov::Draw() {
 
 	if (IsFireActive()) {
 		EffectGenerator::DrawArea(
-		    ctx_, fireMarker_, TinyEngine::Particle::AreaShape::Circle, transform_.translate, {fireRadius_, 0, fireRadius_}, {1.0f, 0.125f, 0.018f, 1}, fireTime_ / fireDuration_);
+		    ctx_, fireMarker_, TinyEngine::ParticleStyle::FireArea, transform_.translate, {fireRadius_, 0, fireRadius_}, {1.0f, 0.125f, 0.018f, 1}, fireTime_ / fireDuration_);
 	}
 
 	for (auto& particle : particles_) {

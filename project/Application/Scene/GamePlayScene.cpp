@@ -398,18 +398,23 @@ void GamePlayScene::Update() {
 		};
 		cameraZoomController_->Start(ctx_.currentCamera->GetTranslation(), ctx_.currentCamera->GetEuler(), stageCenterPos);
 
+		// 演出中の決定入力はスキップにだけ使い、最終段階で次の入力を待つ
+		const auto& pad = ctx_.gamePad->GetState();
+		const bool decide = ctx_.keyboard->KeyTriggered(DIK_SPACE) || (pad.connected && pad.buttonsPressed.a);
+		if (!isTransitionRequested_ && decide) {
+			if (cameraZoomController_->GetIsFinished()) {
+				commonData_->isClear = false;
+				ctx_.sceneTransition->ChangeScene("Result", FadeStyle::Logo);
+				isTransitionRequested_ = true;
+			} else {
+				cameraZoomController_->Skip();
+			}
+		}
+
 		// カメラ演出更新
 		Vector3 nextPos = cameraZoomController_->Update(deltaTime);
 		ctx_.currentCamera->SetTranslation(nextPos);
 		ctx_.currentCamera->SetEuler(cameraZoomController_->GetRotation());
-
-		if (!isTransitionRequested_ && cameraZoomController_->GetIsFinished()) {
-			ctx_.sceneTransition->ChangeScene("Result", FadeStyle::Logo);
-			isTransitionRequested_ = true;
-
-			// クリアしたかどうかを記録
-			commonData_->isClear = false;
-		}
 	}
 
 	if (controlUI_) {
@@ -501,7 +506,7 @@ void GamePlayScene::Update() {
 	std::erase_if(soapBreakEffect_, [](const std::unique_ptr<TinyEngine::Particle>& p) { return p->IsFinished(); });
 
 	// カメラの追従
-	if (!isDebugCameraActive_) {
+	if (!isDebugCameraActive_ && !player_->IsDead()) {
 		ctx_.currentCamera->UpdateFollow(player_->GetPosition(), player_->GetRotation(), offsetDistance_, cameraPosY_, cameraAngle_, tiltSpeed_, deltaTime);
 	}
 
@@ -517,11 +522,6 @@ void GamePlayScene::Update() {
 	// カメラの更新
 	if (isDebugCameraActive_) {
 		ctx_.currentCamera->Update(*ctx_.keyboard, *ctx_.gamePad);
-	}
-
-	// カメラのズーム演出をスキップ
-	if (ctx_.keyboard->KeyTriggered(DIK_SPACE) && cameraZoomController_->GetIsActive()) {
-		cameraZoomController_->Skip();
 	}
 
 	// フラッシュエフェクト更新

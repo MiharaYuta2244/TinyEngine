@@ -9,7 +9,7 @@ class EffectGenerator {
 public:
 	// 床の範囲表示。外周は固定し、残り時間を内周の目盛りで表示する。
 	static void DrawArea(
-	    EngineContext* ctx, std::unique_ptr<TinyEngine::Particle>& marker, TinyEngine::Particle::AreaShape shape, const Vector3& center, const Vector3& halfSize, const Vector4& tint, float remaining);
+	    EngineContext* ctx, std::unique_ptr<TinyEngine::Particle>& marker, TinyEngine::ParticleStyle style, const Vector3& center, const Vector3& halfSize, const Vector4& tint, float remaining);
 
 	// ヒットエフェクトの生成
 	static void CreateHitEffect(EngineContext* ctx, const Vector3& pos, std::vector<std::unique_ptr<TinyEngine::Particle>>& container);

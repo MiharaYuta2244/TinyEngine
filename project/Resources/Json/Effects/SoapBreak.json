@@ -2,66 +2,24 @@
     "name": "SoapBreak",
     "emitters": [
         {
-            "name": "Pop",
-            "texture": "white.png",
-            "count": 1,
-            "burst": true,
-            "offset": { "x": 0, "y": 0.2, "z": 0 },
+            "name": "Splash",
+            "mesh": "Bubble",
+            "blend": "Alpha",
+            "count": 7,
+            "offset": { "x": 0, "y": 0.4, "z": 0 },
             "params": {
-                "life": { "min": 0.265, "max": 0.265 },
-                "startSize": { "min": 0.25, "max": 0.25 },
-                "speed": { "min": 0, "max": 0 },
-                "colorStartA": { "x": 0.2, "y": 0.84, "z": 1, "w": 1 },
-                "colorStartB": { "x": 0.2, "y": 0.84, "z": 1, "w": 1 },
-                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
-                "endScale": 6.72,
-                "sizeEase": 7,
-                "colorEase": 3
-            },
-            "mesh": "ThinRing"
-        },
-        {
-            "name": "Foam",
-            "texture": "Circle.png",
-            "count": 23,
-            "burst": true,
-            "offset": { "x": 0, "y": 0.18, "z": 0 },
-            "params": {
-                "life": { "min": 0.19, "max": 0.42 },
-                "startSize": { "min": 0.056, "max": 0.14 },
-                "speed": { "min": 2, "max": 6 },
-                "colorStartA": { "x": 0.56, "y": 0.84, "z": 1, "w": 0.6 },
-                "colorStartB": { "x": 0.95, "y": 1, "z": 1, "w": 0.84 },
-                "colorEnd": { "x": 0.7, "y": 0.91, "z": 1, "w": 0 },
                 "shape": "CircleXZ",
-                "damping": 0.92,
-                "alignToVelocity": true,
-                "sizeAxis": { "x": 1, "y": 1, "z": 1 },
-                "sizeEase": 3,
-                "colorFadeStart": 0.16,
-                "yVelocity": { "min": 1, "max": 4 }
-            },
-            "blend": "Alpha"
-        },
-        {
-            "name": "Glisten",
-            "texture": "Cross.png",
-            "count": 6,
-            "burst": true,
-            "offset": { "x": 0, "y": 0.24, "z": 0 },
-            "params": {
-                "life": { "min": 0.22, "max": 0.4 },
-                "startSize": { "min": 0.17, "max": 0.35 },
-                "speed": { "min": 2, "max": 5 },
-                "colorStartA": { "x": 0.48, "y": 0.85, "z": 1, "w": 1 },
-                "colorStartB": { "x": 1, "y": 0.96, "z": 0.81, "w": 1 },
-                "colorEnd": { "x": 0, "y": 0, "z": 0, "w": 0 },
-                "shape": "CircleXZ",
-                "damping": 0.93,
-                "alignToVelocity": true,
-                "sizeAxis": { "x": 1, "y": 1, "z": 1 },
-                "sizeEase": 3,
-                "colorFadeStart": 0.16
+                "initialRotateDeg": { "x": 0, "y": 0, "z": 0 },
+                "life": { "min": 0.36, "max": 0.61 },
+                "startSize": { "min": 0.15, "max": 0.32 },
+                "speed": { "min": 2.2, "max": 5.5 },
+                "yVelocity": { "min": 1.4, "max": 3.3 },
+                "endScale": 0.42,
+                "colorStartA": { "x": 0.18, "y": 0.85, "z": 1, "w": 0.94 },
+                "colorStartB": { "x": 0.79, "y": 1, "z": 1, "w": 1 },
+                "colorEnd": { "x": 0.52, "y": 0.96, "z": 1, "w": 0 },
+                "gravity": { "x": 0, "y": -5, "z": 0 },
+                "colorFadeStart": 0.52
             }
         }
     ]

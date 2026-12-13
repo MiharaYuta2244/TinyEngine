@@ -370,6 +370,7 @@ void Enemy::StartKnockBack(Vector3 dir) {
 
 	SignalImpact();
 	trailCount_ = 0;
+
 	// 瞬時に初速を与える
 	const float power = GetKnockBackPower();
 	velocity_ = {dir.x * power, 0.0f, dir.z * power};

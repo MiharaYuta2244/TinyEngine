@@ -8,6 +8,6 @@ struct ParticleMaterial {
 	Matrix4x4 uvTransform;
 	float alphaCutoff;
 	std::int32_t replaceRgb = 0;
-	std::int32_t areaShape = 0;
+	std::int32_t style = 0;
 	float areaRemaining = 0.0f;
 };

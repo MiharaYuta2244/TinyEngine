@@ -1502,6 +1502,13 @@
                         0.0
                     ],
                     "textScale": 1.0
+                },
+                {
+                    "offset": [
+                        0.0,
+                        0.0
+                    ],
+                    "textScale": 1.0
                 }
             ],
             "navigationRepeatInterval": 0.09000000357627869,
@@ -1522,7 +1529,7 @@
                 44.0
             ],
             "textScale": 1.0,
-            "visibleCount": 4
+            "visibleCount": 5
         },
         "title": {
             "adjustmentRepeatInterval": 0.03999999910593033,

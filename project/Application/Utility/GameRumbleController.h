@@ -44,6 +44,6 @@ private:
 
 	// イベント別の振動パラメータ
 	RumbleParam playerDamageParam_{0.5f, 0.5f, 0.2f};
-	RumbleParam enemyDeathParam_{0.3f, 0.3f, 0.2f};
+	RumbleParam enemyDeathParam_{0.7f, 0.2f, 0.2f};
 	RumbleParam glassBreakParam_{0.2f, 0.2f, 0.15f};
 };

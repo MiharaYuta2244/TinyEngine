@@ -19,7 +19,7 @@ template<class Container> void CreateBlastEffect(EngineContext* ctx, const Blast
 }
 } // namespace
 
-void EffectGenerator::DrawArea(EngineContext* ctx, std::unique_ptr<Particle>& marker, Particle::AreaShape shape, const Vector3& center, const Vector3& halfSize, const Vector4& tint, float remaining) {
+void EffectGenerator::DrawArea(EngineContext* ctx, std::unique_ptr<Particle>& marker, ParticleStyle style, const Vector3& center, const Vector3& halfSize, const Vector4& tint, float remaining) {
 	if (!marker) {
 		marker = std::make_unique<Particle>();
 		marker->Initialize(ctx, {}, "white.png", nullptr, nullptr, ParticleMeshType::Square);
@@ -31,7 +31,7 @@ void EffectGenerator::DrawArea(EngineContext* ctx, std::unique_ptr<Particle>& ma
 	instance.transform.rotate.x = std::numbers::pi_v<float> * 0.5f;
 	instance.transform.scale = {halfSize.x, halfSize.z, 1.0f};
 	instance.color = tint;
-	marker->SetAreaMarker(shape, std::clamp(remaining, 0.0f, 1.0f));
+	marker->SetStyle(style, std::clamp(remaining, 0.0f, 1.0f));
 	marker->SetRenderInstances({&instance, 1});
 	marker->Draw();
 }

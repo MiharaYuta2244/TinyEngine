@@ -10,7 +10,6 @@ void CameraDeathZoomController::Start(const Vector3& startPos, const Vector3& st
 	}
 
 	// Y演出
-	currentY_ = startPos.y;
 	step_ = 0;
 	changeTimer_.Initialize(changeDuration_);
 
@@ -23,11 +22,10 @@ void CameraDeathZoomController::Start(const Vector3& startPos, const Vector3& st
 	totalElapsed_ = 0.0f;
 
 	isActive_ = true;
-	isFinished_ = false;
 }
 
 Vector3 CameraDeathZoomController::Update(float deltaTime) {
-	// XZ座標・回転の補間
+	// 回転の補間
 	totalElapsed_ += deltaTime;
 	float totalDuration = static_cast<float>(maxStep_) * changeDuration_;
 	float rotT = 0.0f;
@@ -40,27 +38,19 @@ Vector3 CameraDeathZoomController::Update(float deltaTime) {
 	currentEuler_.y = startEuler_.y;
 	currentEuler_.z = 0.0f;
 
-	// Y座標
-	if (step_ >= maxStep_) {
-		isFinished_ = true;
-	} else {
+	// 高さが変わるたびに、ステージ中央までの距離を等分して進む
+	if (!GetIsFinished()) {
 		changeTimer_.Update(deltaTime);
 		if (changeTimer_.IsEnd()) {
-			currentY_ += addAmount_;
 			step_++;
 			changeTimer_.Initialize(changeDuration_);
 		}
 	}
 
-	// XZ座標
-	float x = startPos_.x;
-	float z = startPos_.z;
-	if (step_ >= maxStep_) {
-		x = targetPos_.x;
-		z = targetPos_.z;
-	}
-
-	return {x, currentY_, z};
+	const float progress = static_cast<float>(step_) / static_cast<float>(maxStep_);
+	Vector3 position = MathUtility::Lerp(startPos_, targetPos_, progress);
+	position.y = startPos_.y + addAmount_ * step_;
+	return position;
 }
 
 void CameraDeathZoomController::Skip() {

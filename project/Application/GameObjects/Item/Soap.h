@@ -68,7 +68,7 @@ public:
 
 	// 破壊されたかどうかのGetter
 	bool IsBroken() const { return isBroken_; }
-	bool IsConsumed() const { return isConsumed_; }
+	bool IsConsumed() const { return isBroken_ && !isBubbleActive_ && bubbleEffect_.empty(); }
 
 	// 投げるスピードのGetter/Setter
 	float GetThrowSpeed() const;
@@ -132,7 +132,6 @@ private:
 
 	// 破壊された瞬間のフラグ
 	bool justBroken_ = false;
-	bool isConsumed_ = false;
 
 	// アウトライン
 	InteractionOutline outline_;
