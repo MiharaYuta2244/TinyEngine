@@ -56,7 +56,7 @@ std::vector<Obstacle> CollectObstacles(Stage& stage) {
 		}
 	}
 
-	appendObstacles(stage.GetGlassManager()->GetObjects(), false);
+	appendObstacles(stage.GetGlassManager()->GetObjects(), true);
 	appendObstacles(stage.GetCageManager()->GetObjects(), false);
 	return obstacles;
 }

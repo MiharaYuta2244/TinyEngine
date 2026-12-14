@@ -653,7 +653,8 @@ void GamePlayScene::Draw() {
 
 void GamePlayScene::Finalize() {
 	EndAttempt("abandon");
-	// 同じステージを再利用するときに前回のパーティクルを持ち越さない。
+
+	// 同じステージを再利用するときに前回のパーティクルを持ち越さない
 	enemyDeathEffect_.clear();
 	glassBreakEffect_.clear();
 	soapBreakEffect_.clear();
@@ -670,14 +671,16 @@ void GamePlayScene::Finalize() {
 void GamePlayScene::OnEnemyDeath(Enemy& enemy) {
 	++commonData_->killCount;
 	GenerateEnemyDeathEffect(&enemy);
+
 	if (enemy.HitWall()) {
-		// Kill() already places the persistent blood decal at this position.
 		EffectLibrary::Get().Spawn(ctx_.engineContext, "WallImpact", enemy.GetPos(), enemyDeathEffect_);
 	}
+
 	if (killTintTime_ <= 0.0f) {
 		hitStop_ = 0.052f;
 		killTintTime_ = 0.15f;
 	}
+
 	if (auto* rumble = player_->GetRumbleManager()) {
 		rumble->TriggerEnemyDeath();
 	}
@@ -690,8 +693,10 @@ void GamePlayScene::OnEnemyDeath(Enemy& enemy) {
 			player_->PlayGuardRipple(player_->GetPosition() + Vector3{facing.x, 1.6f, facing.y});
 			return;
 		}
+
 		player_->Damage(player_->GetMaxHP());
 		TriggerPlayerHitEffect();
+
 		if (!ctx_.currentCamera->GetIsShake()) {
 			ctx_.currentCamera->StartShake(0.5f, 0.5f);
 		}

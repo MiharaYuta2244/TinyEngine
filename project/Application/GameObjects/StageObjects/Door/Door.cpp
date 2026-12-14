@@ -2,6 +2,8 @@
 #include "Logger.h"
 #include "MathOperator.h"
 #include "MathUtility.h"
+#include <algorithm>
+#include <cmath>
 
 int Door::index = 0;
 
@@ -20,6 +22,7 @@ void Door::Initialize(EngineContext* ctx, const Transform& transform) {
 	}
 
 	CalcTransform();
+	UpdateCollision();
 }
 
 void Door::Update(float deltaTime, Vector3 playerPos) {
@@ -116,52 +119,20 @@ void Door::CalcTransform() {
 }
 
 void Door::UpdateCollision() {
-	// 1枚目のドアのAABB
-	Vector3 halfSize1 = {
-	    transform_.scale.x * 0.5f,
-	    transform_.scale.y * 0.5f,
-	    transform_.scale.z * 0.5f,
+	// Y軸回転後の半幅を求め、2枚のドアをまとめた範囲に広げる
+	const float sinY = std::abs(std::sin(transform_.rotate.y));
+	const float cosY = std::abs(std::cos(transform_.rotate.y));
+	const auto& scale = transform_.scale;
+	const Vector3 halfSize = {
+	    cosY * std::abs(scale.x) + sinY * std::abs(scale.z),
+	    std::abs(scale.y),
+	    sinY * std::abs(scale.x) + cosY * std::abs(scale.z),
 	};
 
-	AABB door1;
-	door1.min = {
-	    transform_.translate.x - halfSize1.x,
-	    transform_.translate.y - halfSize1.y,
-	    transform_.translate.z - halfSize1.z,
-	};
-	door1.max = {
-	    transform_.translate.x + halfSize1.x,
-	    transform_.translate.y + halfSize1.y,
-	    transform_.translate.z + halfSize1.z,
-	};
-
-	// 2枚目のドアのAABB
-	Vector3 halfSize2 = {
-	    transformSecond_.scale.x * 0.5f,
-	    transformSecond_.scale.y * 0.5f,
-	    transformSecond_.scale.z * 0.5f,
-	};
-
-	AABB door2;
-	door2.min = {
-	    transformSecond_.translate.x - halfSize2.x,
-	    transformSecond_.translate.y - halfSize2.y,
-	    transformSecond_.translate.z - halfSize2.z,
-	};
-	door2.max = {
-	    transformSecond_.translate.x + halfSize2.x,
-	    transformSecond_.translate.y + halfSize2.y,
-	    transformSecond_.translate.z + halfSize2.z,
-	};
-
-	// 2枚のドアをまとめたAABB
-	collision_.min.x = std::min(door1.min.x, door2.min.x);
-	collision_.min.y = std::min(door1.min.y, door2.min.y);
-	collision_.min.z = std::min(door1.min.z, door2.min.z);
-
-	collision_.max.x = std::max(door1.max.x, door2.max.x);
-	collision_.max.y = std::max(door1.max.y, door2.max.y);
-	collision_.max.z = std::max(door1.max.z, door2.max.z);
+	const auto& first = transform_.translate;
+	const auto& second = transformSecond_.translate;
+	collision_.min = {std::min(first.x, second.x) - halfSize.x, first.y - halfSize.y, std::min(first.z, second.z) - halfSize.z};
+	collision_.max = {std::max(first.x, second.x) + halfSize.x, first.y + halfSize.y, std::max(first.z, second.z) + halfSize.z};
 }
 
 void Door::DrawExtraImGui() {
