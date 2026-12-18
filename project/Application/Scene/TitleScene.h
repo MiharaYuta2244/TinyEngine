@@ -24,6 +24,7 @@ public:
 private:
 	void UpdateBackdrop(float deltaTime, bool interacted);
 	void DrawTitle();
+	void InitializeSurvey();
 	void PrepareTitleTransition();
 	bool ShowsWorldPanel() const;
 	std::optional<Vector2> ProjectMenuPointer();
@@ -54,6 +55,12 @@ private:
 
 	// タイトルロゴ
 	std::unique_ptr<TinyEngine::Sprite> titleLogo_;
+
+	struct SurveyPanel {
+		TinyEngine::Sprite background, qr;
+		TinyEngine::TextSprite heading, instruction, participant;
+	};
+	std::optional<SurveyPanel> survey_;
 
 	// 背景
 	Camera backdropCamera_;

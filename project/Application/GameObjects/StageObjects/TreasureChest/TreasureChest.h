@@ -42,6 +42,7 @@ public:
 
 private:
 	struct Reward {
+		int playtestChest = 0;
 		ObjectRender render;
 		Vector3 center{};
 		Vector3 modelCenter{};

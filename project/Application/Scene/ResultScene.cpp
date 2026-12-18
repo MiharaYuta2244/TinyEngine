@@ -1,5 +1,6 @@
 #include "ResultScene.h"
 #include "Game/GameAudio.h"
+#include "GameObjects/PlayTestConfig.h"
 #include "MathUtility.h"
 #include "SceneManager.h"
 #include "UI/TitlePalette.h"
@@ -26,9 +27,9 @@ struct PanelLayout {
 
 // 判定、記録、操作をそれぞれ別のブロックの前面に配置する
 constexpr std::array kPanels{
-    PanelLayout{{88.0f, 136.0f}, {544.0f, 354.0f}, {10.15f, 6.60f}, {-5.65f, 1.75f, 0.20f}, {0.09f, 0.28f, -0.065f}, TitlePalette::Border},
-    PanelLayout{{656.0f, 136.0f}, {536.0f, 354.0f}, {10.00f, 6.60f}, {5.55f, 1.70f, 0.65f}, {-0.06f, -0.25f, 0.045f}, TitlePalette::Border},
-    PanelLayout{{72.0f, 510.0f}, {1136.0f, 100.0f}, {21.10f, 1.85f}, {0.0f, -3.75f, 0.75f}, {0.25f, -0.10f, -0.025f}, TitlePalette::Panel},
+    PanelLayout{{88.0f, 136.0f},  {544.0f, 354.0f},  {10.15f, 6.60f}, {-5.65f, 1.75f, 0.20f}, {0.09f, 0.28f, -0.065f},  TitlePalette::Border},
+    PanelLayout{{656.0f, 136.0f}, {536.0f, 354.0f},  {10.00f, 6.60f}, {5.55f, 1.70f, 0.65f},  {-0.06f, -0.25f, 0.045f}, TitlePalette::Border},
+    PanelLayout{{72.0f, 510.0f},  {1136.0f, 100.0f}, {21.10f, 1.85f}, {0.0f, -3.75f, 0.75f},  {0.25f, -0.10f, -0.025f}, TitlePalette::Panel },
 };
 } // namespace
 
@@ -37,7 +38,7 @@ void ResultScene::Initialize(const SceneContext& ctx) {
 	commonData_ = ctx_.sceneManager->GetCommonData();
 
 	// クリア時は記録を更新する
-	if (commonData_->isClear) {
+	if (!PlaytestConfig::enabled && commonData_->isClear) {
 		commonData_->ReportClear(commonData_->currentStageNo, commonData_->clearTime, commonData_->killCount);
 	}
 
@@ -49,7 +50,11 @@ void ResultScene::Initialize(const SceneContext& ctx) {
 	previousDirectionalLight_ = lighting->GetDirectionalLight();
 	previousPointLight_ = lighting->GetPointLight();
 	previousSpotLight_ = lighting->GetSpotLight();
-	lighting->SetDirectionalLightParam({{1.0f, 1.0f, 1.0f, 1.0f}, {0.16f, 0.88f, 0.45f}, 0.85f});
+	lighting->SetDirectionalLightParam({
+	    {1.0f, 1.0f, 1.0f, 1.0f},
+        {0.16f, 0.88f, 0.45f},
+        0.85f
+    });
 	auto pointLight = previousPointLight_;
 	auto spotLight = previousSpotLight_;
 	pointLight.intensity = 0.0f;
@@ -77,12 +82,12 @@ void ResultScene::Initialize(const SceneContext& ctx) {
 
 	// フォントの生成&初期化
 	font_ = std::make_unique<Font>();
-	font_->Initialize(ctx.engineContext, L"Dela Gothic One", 30, L"STAGE 0123456789リトライタイトル次のステージ");
+	font_->Initialize(ctx.engineContext, L"Dela Gothic One", 30, L"STAGE PLOGER0123456789リトライタイトル次のステージ終了してアンケートへ");
 	titleFont_ = std::make_unique<Font>();
 	titleFont_->Initialize(ctx.engineContext, L"Dela Gothic One", 72);
 
 	stageText_ = TextSprite{};
-	stageText_.Initialize(ctx.engineContext, font_.get(), std::format(L"STAGE {:02}", commonData_->currentStageNo));
+	stageText_.Initialize(ctx.engineContext, font_.get(), PlaytestConfig::enabled ? L"STAGE 01   " + Playtest::log.Label() : std::format(L"STAGE {:02}", commonData_->currentStageNo));
 	stageText_.SetPosition({120.0f, 230.0f});
 	stageText_.SetScale(0.85f);
 	stageText_.SetColor(TitlePalette::MutedText);
@@ -103,8 +108,17 @@ void ResultScene::Initialize(const SceneContext& ctx) {
 	// ボタングループの生成&初期化
 	buttons_ = std::make_unique<ButtonGroup>();
 	buttons_->Initialize(ButtonGroup::Layout::Horizontal);
-	buttons_->Add(ctx.engineContext, font_.get(), L"リトライ", {264.0f, 560.0f}, [this]() { ctx_.sceneTransition->ChangeScene(commonData_->currentStageKey, FadeStyle::Logo); });
-	buttons_->Add(ctx.engineContext, font_.get(), L"タイトル", {640.0f, 560.0f}, [this]() { ctx_.sceneTransition->ChangeScene("Title", FadeStyle::Logo); });
+	buttons_->Add(ctx.engineContext, font_.get(), L"リトライ", {PlaytestConfig::enabled ? 420.0f : 264.0f, 560.0f}, [this]() {
+		ctx_.sceneTransition->ChangeScene(commonData_->currentStageKey, FadeStyle::Logo);
+	});
+	buttons_->Add(ctx.engineContext, font_.get(), PlaytestConfig::enabled ? L"終了してアンケートへ" : L"タイトル", {PlaytestConfig::enabled ? 860.0f : 640.0f, 560.0f}, [this]() {
+		ctx_.sceneTransition->ChangeScene("Title", FadeStyle::Logo);
+	});
+
+	if (PlaytestConfig::enabled) {
+		return;
+	}
+
 	buttons_->Add(ctx.engineContext, font_.get(), L"次のステージ", {1016.0f, 560.0f}, [this]() {
 		ctx_.sceneTransition->ChangeScene("Stage" + std::to_string(commonData_->currentStageNo + 1), FadeStyle::Logo);
 	});

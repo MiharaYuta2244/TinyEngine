@@ -1,3 +1,4 @@
+#include "GameObjects/PlayTestConfig.h"
 #include "GamePlayScene.h"
 #include "Effect/EffectGenerator.h"
 #include "EffectLibrary.h"
@@ -205,12 +206,14 @@ void GamePlayScene::Initialize(const SceneContext& ctx) {
 	hits_ = heals_ = 0;
 	nextSampleTime_ = 5.0f;
 	attemptActive_ = true;
+	Playtest::log.Begin(player_->GetCurrentHP(), commonData_->postEffectSettings.numericHealthDisplay);
 	LogAttempt("attempt_start", std::format("enemies={} goal_x={:.2f} goal_z={:.2f}", enemyManager_->GetEnemies().size(), goalPos.x, goalPos.z));
 	player_->SetHealthObserver([this](float before, float after) {
 		if (!attemptActive_) {
 			return;
 		}
 
+		Playtest::log.Health(after);
 		const bool hit = after < before;
 
 		if (hit) {
@@ -237,6 +240,7 @@ void GamePlayScene::EndAttempt(const char* result) {
 	}
 
 	attemptActive_ = false;
+	Playtest::log.End(result, commonData_->killCount);
 	LogAttempt("attempt_end", std::format("result={} kills={} hits={} heals={}", result, commonData_->killCount, hits_, heals_));
 }
 
@@ -283,6 +287,7 @@ void GamePlayScene::Update() {
 	// ゴールしていなければクリアタイムを加算
 	if (!stage_->GetGoal()->GetIsGoal() && !player_->IsDead()) {
 		commonData_->clearTime += deltaTime;
+		Playtest::log.Tick(commonData_->clearTime, commonData_->postEffectSettings.numericHealthDisplay);
 		if (attemptActive_ && commonData_->clearTime >= nextSampleTime_) {
 			LogAttempt("position");
 			nextSampleTime_ += 5.0f;

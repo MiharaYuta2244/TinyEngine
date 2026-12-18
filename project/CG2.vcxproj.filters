@@ -363,6 +363,9 @@
     <ClCompile Include="Application\GameObjects\IGameObject.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="Application\GameObjects\PlayTestConfig.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
     <ClCompile Include="Application\Editor\SceneEditor.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>

@@ -1,5 +1,5 @@
 {
-  "aimSpreadDegrees": 12.0,
+  "aimSpreadDegrees": 7.0,
   "heldShotDelay": 0.9,
   "thrownHitboxScale": 1.25,
   "postChaseTurnRadius": 8.0,

@@ -152,6 +152,7 @@ private:
 	std::optional<ShotContext> pendingShot_;
 	bool aimPendingShotAtTarget_ = true;
 	bool isFirstShot_ = true;   // 警戒開始後まだ撃っていないか
+	bool visionBlocked_ = false;
 	bool canSeePlayer_ = false; // 直近のフレームでプレイヤーが見えていたか
 
 	// 経路探索用

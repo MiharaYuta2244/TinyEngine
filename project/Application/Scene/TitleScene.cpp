@@ -1,7 +1,7 @@
 #include "TitleScene.h"
 #include "AudioManager.h"
 #include "Game/GameAudio.h"
-#include "GameObjects/PlaytestConfig.h"
+#include "GameObjects/PlayTestConfig.h"
 #include "MathUtility.h"
 #include "SceneManager.h"
 #include "UI/TitlePalette.h"
@@ -163,7 +163,16 @@ void TitleScene::Initialize(const SceneContext& ctx) {
 	// メニューの生成&初期化
 	menu_ = std::make_unique<MenuList>();
 	menu_->Initialize(ctx.engineContext, titleMenuFont_, decideEffect_);
-	menu_->AddItem(L"ゲーム開始", [this]() { ctx_.sceneTransition->ChangeScene("StageSelect", FadeStyle::Logo); });
+	std::wstring startLabel = L"ゲーム開始";
+
+	if (PlaytestConfig::enabled) {
+		// 次の番号を採番する前に、遊び終えた人の番号を回答欄に残す
+		InitializeSurvey();
+		Playtest::log.PrepareParticipant();
+		startLabel += L" " + Playtest::log.Label();
+	}
+
+	menu_->AddItem(startLabel, [this]() { ctx_.sceneTransition->ChangeScene(PlaytestConfig::enabled ? "Stage1" : "StageSelect", FadeStyle::Logo); });
 	menu_->AddItem(L"オプション", [this]() {
 		menuState_ = TitleMenuState::Option;
 		optionMenu_->ResetState();
@@ -288,7 +297,7 @@ void TitleScene::Update() {
 
 #if defined(NDEBUG) || defined(_DEBUG)
 	// エフェクトエディタシーンへの遷移
-	if (ctx_.engineContext->editorVisible && menuState_ == TitleMenuState::Main && ctx_.keyboard->KeyTriggered(DIK_F5)) {
+	if (!PlaytestConfig::enabled && ctx_.engineContext->editorVisible && menuState_ == TitleMenuState::Main && ctx_.keyboard->KeyTriggered(DIK_F5)) {
 		ctx_.sceneTransition->ChangeScene("EffectEditor", FadeStyle::Logo);
 	}
 #endif
@@ -613,10 +622,53 @@ void TitleScene::DrawWorldPanels() {
 	}
 }
 
+void TitleScene::InitializeSurvey() {
+	auto& panel = survey_.emplace();
+	auto* engine = ctx_.engineContext;
+	constexpr float center = 1040.0f;
+	panel.background.Initialize(engine, "white.png");
+	panel.background.SetPosition({850.0f, 116.0f});
+	panel.background.SetSize({380.0f, 488.0f});
+	panel.background.SetColor(TitlePalette::Inset);
+	panel.background.Update();
+
+	// 添付画像の白い余白を含め、縦横比を保ったまま表示する
+	panel.qr.Initialize(engine, "PlaytestSurvey.png");
+	panel.qr.SetPosition({center - 156.0f, 212.0f});
+	panel.qr.SetSize({312.0f, 313.0f});
+	panel.qr.Update();
+
+	auto line = [&](TextSprite& text, const std::wstring& label, float y, float scale, const Vector4& color) {
+		text.Initialize(engine, &settingsMenuFont_, label);
+		text.SetAnchorPoint({0.5f, 0.5f});
+		text.SetPosition({center, y});
+		text.SetScale(std::min(scale, 348.0f / text.GetTextSize().x));
+		text.SetColor(color);
+		text.Update();
+	};
+
+	line(panel.heading, L"プレイ後アンケート", 150.0f, 1.0f, TitlePalette::Gold);
+	line(panel.instruction, L"スマホでQRコードを読み取ってください", 188.0f, 0.7f, TitlePalette::Text);
+
+	if (Playtest::log.HasAttempt()) {
+		line(panel.participant, L"回答用の参加番号  " + Playtest::log.Label(), 563.0f, 0.9f, TitlePalette::Gold);
+	} else {
+		line(panel.participant, L"プレイ後にご協力ください", 563.0f, 0.8f, TitlePalette::Text);
+	}
+}
+
 void TitleScene::DrawTitle() {
 	run_.Draw();
 	titleLogo_->Draw();
 	menu_->Draw();
+
+	if (survey_) {
+		survey_->background.Draw();
+		survey_->qr.Draw();
+		survey_->heading.Draw();
+		survey_->instruction.Draw();
+		survey_->participant.Draw();
+	}
 }
 
 void TitleScene::PrepareTitleTransition() {

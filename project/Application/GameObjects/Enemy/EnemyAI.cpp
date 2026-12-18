@@ -1,3 +1,4 @@
+#include "GameObjects/PlayTestConfig.h"
 #include "EnemyAI.h"
 #include "Game/GameAudio.h"
 #include "AStarPathfinder.h"
@@ -124,6 +125,7 @@ void EnemyAI::UpdateNormal(float deltaTime, Player* player, const std::vector<AA
 	const auto& tuning = EnemySettings::Get();
 	// 視界チェックを行い、見つけたら警戒状態へ遷移
 	if (CheckPlayerInVision(player, obstacles, doorManager, glassManager)) {
+		Playtest::log.Event("detected");
 		state_ = State::Vigilance;
 		return;
 	}
@@ -243,6 +245,10 @@ void EnemyAI::UpdateVigilance(
 			TinyEngine::AudioManager::Get().PlaySE(GameAudio::SE::Shot, 0.3f);
 		}
 	} else {
+		if (shotTimer_ > 0.0f) {
+			Playtest::log.Event(visionBlocked_ ? "charge_blocked" : "charge_left", 0, GetShotProgress());
+		}
+
 		// shotTimerをリセット
 		shotTimer_ = 0.0f;
 
@@ -363,6 +369,8 @@ bool EnemyAI::CheckPlayerInVision(Player* player, const std::vector<AABB>& obsta
 	Vector3 playerPos = player->GetPosition();
 	Vector3 enemyPos = transform_->translate;
 
+	visionBlocked_ = false;
+
 	// 高さを無視した2D平面上で計算
 	Vector3 toPlayer = playerPos - enemyPos;
 	toPlayer.y = 0.0f;
@@ -397,7 +405,8 @@ bool EnemyAI::CheckPlayerInVision(Player* player, const std::vector<AABB>& obsta
 	// 遮蔽物判定（レイキャスト / 線分とAABB）
 	for (const auto& obstacle : obstacles) {
 		if (IsSegmentIntersectAABB(enemyPos, playerPos, obstacle)) {
-			return false; // 壁に遮られている
+			visionBlocked_ = true;
+			return false;
 		}
 	}
 
@@ -407,7 +416,8 @@ bool EnemyAI::CheckPlayerInVision(Player* player, const std::vector<AABB>& obsta
 		if (!door->GetIsOpen()) {
 			AABB doorCol = door->GetCollision();
 			if (IsSegmentIntersectAABB(enemyPos, playerPos, doorCol)) {
-				return false; // 壁に遮られている
+				visionBlocked_ = true;
+				return false;
 			}
 		}
 	}
@@ -417,7 +427,8 @@ bool EnemyAI::CheckPlayerInVision(Player* player, const std::vector<AABB>& obsta
 	for (const auto& glass : glasses) {
 		AABB glassCol = glass->GetCollision();
 		if (IsSegmentIntersectAABB(enemyPos, playerPos, glassCol)) {
-			return false; // 壁に遮られている
+			visionBlocked_ = true;
+			return false;
 		}
 	}
 
@@ -501,6 +512,7 @@ std::optional<Vector3> EnemyAI::FirePendingShot(const Vector3& muzzle, std::uint
 
 	shot.beamDirection = {std::sin(yaw), 0.0f, std::cos(yaw)};
 	behavior_->Shot(shot);
+	Playtest::log.Event(shot.firedWhileHeld ? "held_shot" : "shot");
 	hasShotInHold_ = hasShotInHold_ || shot.firedWhileHeld;
 	return shot.beamDirection;
 }

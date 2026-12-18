@@ -1,3 +1,4 @@
+#include "GameObjects/PlayTestConfig.h"
 #include "TreasureChest.h"
 #include "Collision.h"
 #include "Effect/EffectGenerator.h"
@@ -95,6 +96,9 @@ void TreasureChest::Open(Player& player, bool hasStageVest) {
 	const float hp = player.GetCurrentHP();
 	if (hp < player.GetMaxHP()) {
 		LaunchReward(hp >= 2.0f || hasStageVest, player.GetPosition(), effectPosition);
+		reward_->playtestChest = Playtest::log.OpenChest(true);
+	} else {
+		Playtest::log.OpenChest(false);
 	}
 }
 
@@ -242,6 +246,7 @@ bool TreasureChest::TryCollectReward(Player& player, const AABB& playerBounds) {
 		return false;
 	}
 
+	Playtest::log.Event("pickup", reward_->playtestChest);
 	player.Heal(1.0f, false);
 	reward_.reset();
 	return true;
